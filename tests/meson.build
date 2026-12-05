@@ -121,6 +121,8 @@ if boost_test.found()
 endif
 
 if get_option('tv-generators').enabled()
+  test_defines = ['-DFAEST_TESTS']
+
   executable(
     'generate_bavc_tv',
     files('generate_bavc_tv.cpp', 'test_utils.cpp'),
