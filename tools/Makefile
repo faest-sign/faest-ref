@@ -1,7 +1,7 @@
 CC?=gcc
 CXX?=g++
-CFLAGS+=-g -O3 -std=gnu11 -march=native -Wno-psabi
-CPPFLAGS+=-I. -Isha3 -DNDEBUG -DHAVE_OPENSSL -DFAEST_EXPORT=
+CFLAGS+=-g -O3 -std=gnu11 -march=native -Wno-psabi {CFLAGS}
+CPPFLAGS+=-I. -Isha3 -DNDEBUG -DHAVE_OPENSSL -DFAEST_EXPORT= {CPPFLAGS}
 
 SOURCES=$(filter-out randomness.c,$(wildcard *.c)) $(wildcard sha3/*.c)
 EXECUTABLE_APITEST=tests/api_test

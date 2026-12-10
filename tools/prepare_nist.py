@@ -1,29 +1,30 @@
 # SPDX-License-Identifier: MIT
 
-import sys
+import os
 import shutil
 import subprocess
-import os
+import sys
 from pathlib import Path
 
 
-def generate(
-    project_root: Path, build_root: Path, target_root: Path, param_name: str
-) -> None:
-    target = (target_root / "Reference_Implementation" / param_name).absolute()
-    target_kat = (target_root / "KAT" / param_name).absolute()
+def copy_to(
+    project_root: Path,
+    build_root: Path,
+    target: Path,
+    param_name: str,
+    cflags: str = "",
+    cppflags: str = "",
+):
     print(
         f"Preparing {param_name}: root: {project_root}, build root: {build_root}, target: {target}"
     )
-    target.mkdir(parents=True, exist_ok=True)
-    target_kat.mkdir(parents=True, exist_ok=True)
 
     target_sha3 = target / "sha3"
     target_sha3.mkdir(parents=True, exist_ok=True)
-    target_nist_kat = target / "NIST-KATs"
-    target_nist_kat.mkdir(parents=True, exist_ok=True)
     target_tests = target / "tests"
     target_tests.mkdir(parents=True, exist_ok=True)
+    target_nist_kat = target / "NIST-KATs"
+    target_nist_kat.mkdir(parents=True, exist_ok=True)
 
     sha3_sources = project_root / "sha3"
     test_sources = project_root / "tests"
@@ -36,8 +37,14 @@ def generate(
         shutil.copy(header, target)
 
     # copy generated files
-    for build_source in (f"{param_name}.c", f"{param_name}.h", "parameters.h", "faest_aes_128.c",
-                         "faest_aes_192.c", "faest_aes_256.c"):
+    for build_source in (
+        f"{param_name}.c",
+        f"{param_name}.h",
+        "parameters.h",
+        "faest_aes_128.c",
+        "faest_aes_192.c",
+        "faest_aes_256.c",
+    ):
         shutil.copy(build_root / build_source, target)
     build_param = build_root / f"{param_name}"
     for build_source in ("crypto_sign.c", "crypto_sign.h", "api.h"):
@@ -66,19 +73,41 @@ def generate(
     # copy NIST files
     for tool_source in ("rng.c", "rng.h", "PQCgenKAT_sign.c"):
         shutil.copy(tools_sources / tool_source, target_nist_kat)
-    for tool_source in ("Makefile",):
-        shutil.copy(tools_sources / tool_source, target)
+
+    # create Makefile
+    with (
+        open(tools_sources / "Makefile", "r") as s,
+        open(target / "Makefile", "w") as d,
+    ):
+        makefile = s.read()
+        d.write(makefile.format(CFLAGS=cflags, CPPFLAGS=cppflags))
+
+
+def generate(
+    project_root: Path, build_root: Path, target_root: Path, param_name: str
+) -> None:
+    target_ref = (target_root / "Reference_Implementation" / param_name).absolute()
+    # target_opt = (target_root / "Additional_Implementation" / param_name).absolute()
+    target_kat = (target_root / "KAT" / param_name).absolute()
+    target_ref.mkdir(parents=True, exist_ok=True)
+    # target_opt.mkdir(parents=True, exist_ok=True)
+    target_kat.mkdir(parents=True, exist_ok=True)
+
+    target_nist_kat = target_ref / "NIST-KATs"
+    target_nist_kat.mkdir(parents=True, exist_ok=True)
+
+    copy_to(project_root, build_root, target_ref, param_name)
 
     # build and create KATs
     print(f"Building {param_name}")
     cpu_count = os.cpu_count()
     subprocess.check_call(
         ["make"] if cpu_count is None else ["make", "-j", str(max(2, cpu_count - 1))],
-        cwd=target,
+        cwd=target_ref,
     )
     print(f"Generating KATs for {param_name}")
     subprocess.check_call(target_nist_kat / "PQCgenKAT_sign", cwd=target_kat)
-    subprocess.check_call(["make", "clean"], cwd=target)
+    subprocess.check_call(["make", "clean"], cwd=target_ref)
 
 
 def main():
