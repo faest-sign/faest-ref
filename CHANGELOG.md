@@ -1,6 +1,6 @@
 # Changelog
 
-## Version 3.0.3 -- 2026-XX-XX
+## Version 3.0.3 -- 2026-10-22
 
 * Add SSE2 / AVX2+PCLMUL / NEON implementation of the finite field arithmetic (compile-time selection).
 * Add ARM AES implementation (runtime dispatch).
