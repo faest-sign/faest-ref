@@ -79,8 +79,12 @@ int rand_bytes(uint8_t* dst, size_t len) {
 #include <errno.h>
 
 #if defined(__linux__)
-#include <linux/random.h>
-#include <sys/ioctl.h>
+#include <linux/version.h>
+#if LINUX_VERSION_CODE >= KERNEL_VERSION(5, 6, 0)
+#define FAEST_USE_DEV_RANDOM
+#else
+#include <poll.h>
+#endif
 #endif
 
 #if !defined(O_NOFOLLOW)
@@ -90,34 +94,70 @@ int rand_bytes(uint8_t* dst, size_t len) {
 #define O_CLOEXEC 0
 #endif
 
-int rand_bytes(uint8_t* dst, size_t len) {
+static int open_random_device(const char* path) {
   int fd;
-  while ((fd = open("/dev/urandom", O_RDONLY | O_NOFOLLOW | O_CLOEXEC, 0)) == -1) {
+  while ((fd = open(path, O_RDONLY | O_NOFOLLOW | O_CLOEXEC, 0)) == -1) {
     // check if we should restart
     if (errno != EINTR) {
       return -1;
     }
   }
 #if O_CLOEXEC == 0
-  fcntl(fd, F_SETFD, fcntl(fd, F_GETFD) | FD_CLOEXEC);
-#endif
-
-#if defined(__linux__)
-  int cnt = 0;
-  if (ioctl(fd, RNDGETENTCNT, &cnt) == -1) {
-    // not ready
+  const int flags = fcntl(fd, F_GETFD);
+  if (flags == -1 || fcntl(fd, F_SETFD, flags | FD_CLOEXEC) == -1) {
     close(fd);
     return -1;
   }
 #endif
+  return fd;
+}
+
+int rand_bytes(uint8_t* dst, size_t len) {
+  if (!len) {
+    return 0;
+  }
+
+#if defined(FAEST_USE_DEV_RANDOM)
+  const int fd = open_random_device("/dev/random");
+#else
+  // before Linux 5.6, check if /dev/random is ready and only then use /dev/urandom
+#if defined(__linux__)
+  const int random_fd = open_random_device("/dev/random");
+  if (random_fd == -1) {
+    return -1;
+  }
+
+  struct pollfd pfd = {random_fd, POLLIN, 0};
+  int poll_ret;
+  do {
+    poll_ret = poll(&pfd, 1, -1);
+  } while (poll_ret == -1 && (errno == EINTR || errno == EAGAIN));
+  close(random_fd);
+
+  if (poll_ret != 1 || !(pfd.revents & POLLIN) || (pfd.revents & (POLLERR | POLLHUP | POLLNVAL))) {
+    return -1;
+  }
+#endif
+
+  const int fd = open_random_device("/dev/urandom");
+#endif
+  if (fd == -1) {
+    return -1;
+  }
 
   while (len) {
-    const ssize_t ret = read(fd, dst, len);
+    const size_t chunk_size = MIN(SIZE_MAX >> 1, len);
+    const ssize_t ret       = read(fd, dst, chunk_size);
     if (ret == -1) {
       if (errno == EAGAIN || errno == EINTR) {
         // retry
         continue;
       }
+      close(fd);
+      return -1;
+    }
+
+    if (ret == 0) {
       close(fd);
       return -1;
     }
