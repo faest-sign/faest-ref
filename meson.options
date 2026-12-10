@@ -50,7 +50,7 @@ option(
 option(
   'fields',
   type: 'combo',
-  choices: ['auto', 'u64', 'vector', 'sse2', 'avx2', 'neon'],
+  choices: ['auto', 'u64', 'vector', 'sse2', 'avx2', 'avx512', 'neon'],
   value: 'auto',
   description: 'Select finite fields implementation',
 )

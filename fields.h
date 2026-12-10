@@ -110,6 +110,7 @@ ATTR_CONST ATTR_ALWAYS_INLINE ATTR_ARTIFICIAL static inline bf64_t bf64_from_bit
   return bit & 1;
 }
 
+#define FAEST_FIELDS_USE_AVX512 5
 #define FAEST_FIELDS_USE_NEON 4
 #define FAEST_FIELDS_USE_AVX2 3
 #define FAEST_FIELDS_USE_SSE2 2
@@ -121,7 +122,12 @@ ATTR_CONST ATTR_ALWAYS_INLINE ATTR_ARTIFICIAL static inline bf64_t bf64_from_bit
 // dispatch based on CPU features. Hence, we select the best option that is supported by
 // compile-time settings.
 #if !defined(FAEST_FIELDS)
-#if defined(HAVE_AVX2) && defined(HAVE_PCLMUL) && __AVX2__ && __PCLMUL__
+#if defined(HAVE_AVX512F) && defined(HAVE_VPCLMULQDQ) && defined(__AVX512F__) &&                   \
+    defined(__VPCLMULQDQ__)
+// IF AVX512/VPCLMULQDQ is supported, and we are building with both enabled, use the AVX512
+// implementation.
+#define FAEST_FIELDS FAEST_FIELDS_USE_AVX512
+#elif defined(HAVE_AVX2) && defined(HAVE_PCLMUL) && __AVX2__ && __PCLMUL__
 // If AVX2/PCLMUL is supported, and we are building with both enabled, use the AVX2 implementation.
 #define FAEST_FIELDS FAEST_FIELDS_USE_AVX2
 #elif defined(HAVE_SSE2) && __SSE2__
@@ -141,7 +147,9 @@ ATTR_CONST ATTR_ALWAYS_INLINE ATTR_ARTIFICIAL static inline bf64_t bf64_from_bit
 #endif // !FAEST_FIELDS
 
 // Use the selected implementation.
-#if FAEST_FIELDS == FAEST_FIELDS_USE_AVX2
+#if FAEST_FIELDS == FAEST_FIELDS_USE_AVX512
+#include "fields_avx512.h"
+#elif FAEST_FIELDS == FAEST_FIELDS_USE_AVX2
 #include "fields_avx2.h"
 #elif FAEST_FIELDS == FAEST_FIELDS_USE_SSE2
 #include "fields_sse2.h"

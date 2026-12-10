@@ -142,6 +142,40 @@ int main() {
 )
 conf_data.set('HAVE_AVX2', supports_avx2)
 
+# check if compiler supports AVX-512F
+avx512f_flag = cc.get_supported_arguments('-mavx512f')
+supports_avx512f = cc.links(
+  '''
+#include <immintrin.h>
+
+int main() {
+  __m512i value = _mm512_set1_epi64(1);
+  value = _mm512_xor_si512(value, value);
+  return _mm_cvtsi128_si32(_mm512_castsi512_si128(value));
+}
+''',
+  name: 'compiler supports AVX-512F',
+  args: [avx512f_flag],
+)
+conf_data.set('HAVE_AVX512F', supports_avx512f)
+
+# check VPCLMULQDQ
+vpclmulqdq_flag = cc.get_supported_arguments('-mvpclmulqdq')
+supports_vpclmulqdq = cc.links(
+  '''
+#include <immintrin.h>
+
+int main() {
+  __m256i value = _mm256_setzero_si256();
+  value = _mm256_clmulepi64_epi128(value, value, 0x00);
+  return _mm_cvtsi128_si32(_mm256_castsi256_si128(value));
+}
+''',
+  name: 'compiler supports VPCLMULQDQ',
+  args: [vpclmulqdq_flag, cc.get_supported_arguments('-mavx')],
+)
+conf_data.set('HAVE_VPCLMULQDQ', supports_vpclmulqdq)
+
 # check if compiler supports PCLMUL
 pclmul_flag = cc.get_supported_arguments('-mpclmul')
 supports_pclmul = cc.links(
@@ -773,7 +807,17 @@ endif
 
 # select fields implementation
 fields_impl = get_option('fields')
-if fields_impl == 'avx2'
+if fields_impl == 'avx512'
+  if not supports_avx512f or not supports_vpclmulqdq
+    error(
+      'avx512 selected as fields implementation, but AVX-512F or VPCLMULQDQ is not supported.',
+    )
+  endif
+  c_flags += avx512f_flag + vpclmulqdq_flag
+  cpp_flags += cpp.get_supported_arguments(['-mavx512f', '-mvpclmulqdq'])
+  defines += ['-DFAEST_FIELDS=FAEST_FIELDS_USE_AVX512']
+  faest_sources += files('fields_avx512.c')
+elif fields_impl == 'avx2'
   if not supports_avx2 or not supports_pclmul
     error(
       'avx2 selected as fields implementation, but AVX2 or PCLMUL is not supported.',
@@ -802,6 +846,7 @@ elif fields_impl == 'u64'
 else
   faest_sources += files(
     'fields_avx2.c',
+    'fields_avx512.c',
     'fields_neon.c',
     'fields_sse2.c',
     'fields_u64.c',

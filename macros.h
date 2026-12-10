@@ -168,6 +168,8 @@
 #define ATTR_TARGET_AESNI __attribute__((target("sse2,aes")))
 #define ATTR_TARGET_AESNI_AVX2 __attribute__((target("avx2,aes")))
 #define ATTR_TARGET_PCLMUL __attribute__((target("pclmul")))
+#define ATTR_TARGET_AVX512F __attribute__((target("avx512f")))
+#define ATTR_TARGET_VPCLMULQDQ __attribute__((target("vpclmulqdq")))
 #if !defined(__aarch64__) && !defined(_M_ARM64) && !defined(_M_ARM64EC)
 #define ATTR_TARGET_NEON __attribute__((target("fpu=neon")))
 #define ATTR_TARGET_ARM_AES
@@ -182,6 +184,8 @@
 #define ATTR_TARGET_AESNI
 #define ATTR_TARGET_AESNI_AVX2
 #define ATTR_TARGET_PCLMUL
+#define ATTR_TARGET_AVX512F
+#define ATTR_TARGET_VPCLMULQDQ
 #define ATTR_TARGET_NEON
 #define ATTR_TARGET_ARM_AES
 #endif
