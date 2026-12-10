@@ -49,6 +49,7 @@ For the reference implementation, all benchmarks can be executed via `bench.sh`.
 For AES, the following implementations will be used (in order of preference and
 availability):
 
+* VAES on x86 and x86-64 for PRG and multi-block OWF operations
 * AES-NI (on x86 and x86-64) and ARM cryptographic extension (on AArch64)
 * OpenSSL
 * bcrypt (on Windows)
@@ -76,6 +77,7 @@ is the recommended implementation on x86-64.
 
 Multiple implementation of finite field arithmetic is included in the reference implementations:
 
+* `avx512`: Uses AVX-512F and VPCLMULQDQ instructions
 * `avx2`: Uses AVX2 and PCLMUL instructions (all hardware supporting AVX2 also
   supports PCLMUL, but in virtual environments this may not be the case)
 * `sse2`: Uses SSE2 instructions
@@ -84,11 +86,6 @@ Multiple implementation of finite field arithmetic is included in the reference 
 * `u64`: Uses `uint64_t`
 
 These implementations are currently selected at compile time depending on the
-available CPU features. No runtime dispatching is implemented. If the target is
-known to support AVX2 and PCLMUL, `avx2` is the recommended implementation on
-x86-64. If AVX2 and PCLMUL are not available, `sse2` is the default
-implementation on `x86-64`. On ARM targets with NEON enabled, `neon` is the
-default. On other architectures, `vector` is used if possible.
-
-Note manually selecting specific field implementations may require adjusting
-the compilers flags accordingly.
+available CPU features. No runtime dispatching is implemented. Note manually
+selecting specific field implementations may require adjusting the compilers
+flags accordingly.
