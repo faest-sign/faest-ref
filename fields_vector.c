@@ -239,6 +239,7 @@ void bf192_square(bf192_t* dst, const bf192_t* lhs) {
   BF_VALUE(*dst, 0) = square[0];
   BF_VALUE(*dst, 1) = square[1];
   BF_VALUE(*dst, 2) = square[2];
+  BF_VALUE(*dst, 3) = 0;
 }
 
 void bf192_mul_inplace(bf192_t* lhs, const bf192_t* rhs) {
@@ -492,12 +493,15 @@ bf576_shift_right_64(bf576_t v1) {
   BF_VALUE(ret.inner[0], 0) = 0;
   BF_VALUE(ret.inner[0], 1) = BF_VALUE(v1.inner[0], 0);
   BF_VALUE(ret.inner[0], 2) = BF_VALUE(v1.inner[0], 1);
+  BF_VALUE(ret.inner[0], 3) = 0;
   BF_VALUE(ret.inner[1], 0) = BF_VALUE(v1.inner[0], 2);
   BF_VALUE(ret.inner[1], 1) = BF_VALUE(v1.inner[1], 0);
   BF_VALUE(ret.inner[1], 2) = BF_VALUE(v1.inner[1], 1);
+  BF_VALUE(ret.inner[1], 3) = 0;
   BF_VALUE(ret.inner[2], 0) = BF_VALUE(v1.inner[1], 2);
   BF_VALUE(ret.inner[2], 1) = BF_VALUE(v1.inner[2], 0);
   BF_VALUE(ret.inner[2], 2) = BF_VALUE(v1.inner[2], 1);
+  BF_VALUE(ret.inner[2], 3) = 0;
   return ret;
 }
 #endif
