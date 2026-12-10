@@ -220,8 +220,8 @@ int main() {
 conf_data.set(
   'HAVE_ARM_AES',
   get_option('arm-aes').require(
-    supports_arm_aes,
-    error_message: 'AES ARM support enabled but not available',
+    supports_arm_aes and host_machine.endian() == 'little',
+    error_message: 'AES ARM support requires compiler support and little-endian mode',
   ).allowed(),
 )
 

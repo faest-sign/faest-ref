@@ -10,6 +10,7 @@
 #endif
 
 #include "macros.h"
+#include "endian_compat.h"
 
 #include <stddef.h>
 
@@ -74,7 +75,8 @@
 #if defined(__aarch64__) || defined(_M_ARM64) || defined(_M_ARM64EC)
 #define HAVE_NEON
 // TODO: fix detection of compiler support
-#if defined(__ARM_FEATURE_AES) || defined(__ARM_FEATURE_CRYPTO)
+#if defined(FAEST_IS_LITTLE_ENDIAN) &&                                                              \
+    (defined(__ARM_FEATURE_AES) || defined(__ARM_FEATURE_CRYPTO))
 #define HAVE_ARM_AES
 #endif
 #elif (defined(__arm__) || defined(_M_ARM)) && __has_include(<arm_neon.h>)
@@ -122,8 +124,6 @@ void* faest_aligned_alloc(size_t alignment, size_t size) ATTR_MALLOC(faest_align
 
 FAEST_END_C_DECL
 #endif /* HAVE_ALIGNED_ALLOC */
-
-#include "endian_compat.h"
 
 #if defined(OQS)
 #define faest_timingsafe_bcmp(a, b, len) OQS_MEM_secure_bcmp((a), (b), (len))
