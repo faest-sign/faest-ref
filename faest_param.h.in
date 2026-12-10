@@ -156,6 +156,7 @@ FAEST_EXPORT int FAEST_CALLING_CONVENTION faest_@PARAM_L@_verify(const uint8_t* 
 
 /**
  * Check that a key pair is valid.
+ * This functions is a helper and is not covered by constant-time guarantees.
  *
  * @param[in] sk The private key to check.
  * @param[in] pk The public key to check.
