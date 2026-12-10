@@ -1327,6 +1327,7 @@ int generic_aes_ecb_encrypt(generic_aes_ecb_t* ctx, uint8_t* ciphertext, const u
       aes_encrypt(&ctx->round_keys, state, AES_BLOCK_WORDS, AES_ROUNDS_256);
       store_state(ciphertext, state, AES_BLOCK_WORDS);
     }
+    break;
   }
   case 192: {
     for (; blocks; --blocks, plaintext += IV_SIZE, ciphertext += IV_SIZE) {
@@ -1335,6 +1336,7 @@ int generic_aes_ecb_encrypt(generic_aes_ecb_t* ctx, uint8_t* ciphertext, const u
       aes_encrypt(&ctx->round_keys, state, AES_BLOCK_WORDS, AES_ROUNDS_192);
       store_state(ciphertext, state, AES_BLOCK_WORDS);
     }
+    break;
   }
   default: {
     for (; blocks; --blocks, plaintext += IV_SIZE, ciphertext += IV_SIZE) {
