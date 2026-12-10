@@ -760,7 +760,7 @@ else
     faest_sources += files(
       'sha3/opt64/KeccakP-1600-opt64.c',
     )
-    defines += ['-DKeccakP1660_plain64_fullUnrolling']
+    defines += ['-DKeccakP1600_plain64_fullUnrolling']
   elif sha3 == 'plain32'
     faest_sources += files(
       'sha3/plain32/KeccakP-1600-inplace32BI.c',
