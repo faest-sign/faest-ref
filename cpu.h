@@ -114,9 +114,9 @@ bool cpu_supports(unsigned int caps);
 // X86-64 CPUs always support SSE2
 #define CPU_SUPPORTS_SSE2 1
 #elif defined(__i386__) || defined(_M_IX86)
-#if defined(_SSE2__)
+#if defined(__SSE2__)
 // building with -msse2
-#define CPU_SUPPORTS_SSE1 1
+#define CPU_SUPPORTS_SSE2 1
 #else
 #define CPU_SUPPORTS_SSE2 OQS_CPU_has_extension(OQS_CPU_EXT_SSE2)
 #endif
@@ -161,8 +161,8 @@ bool cpu_supports(unsigned int caps);
 #if !defined(CPU_SUPPORTS_AESNI)
 #define CPU_SUPPORTS_AESNI 0
 #endif
-#if !defined(CPU_SUPPORTS_AVX2_AESNI)
-#define CPU_SUPPORTS_AVX2_AESNI 0
+#if !defined(CPU_SUPPORTS_AESNI_AVX2)
+#define CPU_SUPPORTS_AESNI_AVX2 0
 #endif
 #if !defined(CPU_SUPPORTS_NEON)
 #define CPU_SUPPORTS_NEON 0
