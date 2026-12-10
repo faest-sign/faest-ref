@@ -9,6 +9,7 @@
 #include <stdio.h>
 
 #include "macros.h"
+#include "compat.h"
 #include "endian_compat.h"
 
 #if defined(WITH_SHAKE_OPENSSL)
@@ -187,10 +188,9 @@ static inline void hash_squeeze(hash_context* ctx, uint8_t* buffer, size_t bufle
   Keccak_HashSqueeze(ctx, buffer, buflen << 3);
 }
 
-#define hash_clear(ctx)                                                                            \
-  {                                                                                                \
-    (void)ctx;                                                                                     \
-  }
+static inline void hash_clear(hash_context* ctx) {
+  faest_explicit_bzero(ctx, sizeof(*ctx));
+}
 
 FAEST_END_C_DECL
 
