@@ -8,8 +8,10 @@
 
 #include "fields.h"
 
+#include "utils.h"
+
 #if FAEST_FIELDS == FAEST_FIELDS_USE_U64
-#define bf64_bit_to_mask(value, bit) -((((uint64_t)(value)) >> (bit)) & 1)
+#define bf64_get_bit(value, bit) ((((uint64_t)(value)) >> (bit)) & UINT64_C(1))
 
 // Square a 64-bit polynomial over GF(2) by inserting a zero between each pair of input bits.
 static inline void bf_square_expand(uint64_t* dst, uint64_t value) {
@@ -64,10 +66,39 @@ static void bf_square_reduce_10_5_2(uint64_t* square) {
   }
 }
 
-static inline void bf128_and_64(bf128_t* dst, const bf128_t* lhs, bf64_t rhs) {
+ATTR_ALWAYS_INLINE static inline void bf128_select_if(bf128_t* dst, const bf128_t* lhs,
+                                                      uint64_t selection_bit) {
+#if defined(__clang__) && (defined(__x86_64__) || defined(_M_X64))
+  uint64_t mask = selection_bit;
+  uint64_t r0   = lhs->values[0];
+  uint64_t r1   = lhs->values[1];
+  __asm__("neg{q %0| %0}\n\t"
+          "and{q %0, %1| %1, %0}\n\t"
+          "and{q %0, %2| %2, %0}"
+          : "+&r"(mask), "+r"(r0), "+r"(r1)
+          :
+          : "cc");
+  dst->values[0] = r0;
+  dst->values[1] = r1;
+#elif defined(__clang__) && (defined(__i386__) || defined(_M_IX86))
+  uint32_t mask = (uint32_t)selection_bit;
+  uint32_t result;
+#define BF128_SELECT_WORD(offset)                                                                  \
+  "mov{l " #offset "(%[src]), %[result]| %[result], DWORD PTR [%[src] + " #offset "]}\n\t"         \
+  "and{l %[mask], %[result]| %[result], %[mask]}\n\t"                                              \
+  "mov{l %[result], " #offset "(%[dst])| DWORD PTR [%[dst] + " #offset "], %[result]}\n\t"
+  __asm__("neg{l %[mask]| %[mask]}\n\t" BF128_SELECT_WORD(0) BF128_SELECT_WORD(4)
+              BF128_SELECT_WORD(8) BF128_SELECT_WORD(12)
+          : [mask] "+&r"(mask), [result] "=&r"(result)
+          : [src] "r"(lhs), [dst] "r"(dst)
+          : "cc", "memory");
+#undef BF128_SELECT_WORD
+#else
+  const uint64_t rhs = -(uint64_t)selection_bit;
   for (unsigned int i = 0; i != ARRAY_SIZE(lhs->values); ++i) {
     dst->values[i] = lhs->values[i] & rhs;
   }
+#endif
 }
 
 ATTR_CONST
@@ -78,23 +109,23 @@ static inline bf128_t bf128_shift_left_1(bf128_t value) {
 }
 
 ATTR_PURE ATTR_ALWAYS_INLINE ATTR_ARTIFICIAL static inline uint64_t
-bf128_bit_to_uint64_mask(const bf128_t* value, unsigned int bit) {
+bf128_get_bit(const bf128_t* value, unsigned int bit) {
   const unsigned int byte_idx = bit / 64;
   const unsigned int bit_idx  = bit % 64;
 
-  return -((BF_VALUE(*value, byte_idx) >> bit_idx) & 1);
+  return (BF_VALUE(*value, byte_idx) >> bit_idx) & UINT64_C(1);
 }
 
 void bf128_mul(bf128_t* dst, const bf128_t* lhs, const bf128_t* rhs) {
   bf128_t tmp = *lhs;
-  bf128_and_64(dst, lhs, bf128_bit_to_uint64_mask(rhs, 0));
+  bf128_select_if(dst, lhs, bf128_get_bit(rhs, 0));
   for (unsigned int idx = 1; idx != 128; ++idx) {
-    const uint64_t mask = bf128_bit_to_uint64_mask(&tmp, 128 - 1);
-    tmp                 = bf128_shift_left_1(tmp);
-    BF_VALUE(tmp, 0) ^= (mask & BF128_MODULUS);
+    const uint64_t selection_bit = bf128_get_bit(&tmp, 128 - 1);
+    tmp                          = bf128_shift_left_1(tmp);
+    BF_VALUE(tmp, 0) ^= ct_select_if_u64(BF128_MODULUS, selection_bit);
 
     bf128_t tmp1;
-    bf128_and_64(&tmp1, &tmp, bf128_bit_to_uint64_mask(rhs, idx));
+    bf128_select_if(&tmp1, &tmp, bf128_get_bit(rhs, idx));
     bf128_add_inplace(dst, &tmp1);
   }
 }
@@ -112,48 +143,48 @@ void bf128_square(bf128_t* dst, const bf128_t* lhs) {
 
 void bf128_mul_inplace(bf128_t* lhs, const bf128_t* rhs) {
   bf128_t tmp = *lhs;
-  bf128_and_64(lhs, lhs, bf128_bit_to_uint64_mask(rhs, 0));
+  bf128_select_if(lhs, lhs, bf128_get_bit(rhs, 0));
   for (unsigned int idx = 1; idx != 128; ++idx) {
-    const uint64_t mask = bf128_bit_to_uint64_mask(&tmp, 128 - 1);
-    tmp                 = bf128_shift_left_1(tmp);
-    BF_VALUE(tmp, 0) ^= (mask & BF128_MODULUS);
+    const uint64_t selection_bit = bf128_get_bit(&tmp, 128 - 1);
+    tmp                          = bf128_shift_left_1(tmp);
+    BF_VALUE(tmp, 0) ^= ct_select_if_u64(BF128_MODULUS, selection_bit);
 
     bf128_t tmp1;
-    bf128_and_64(&tmp1, &tmp, bf128_bit_to_uint64_mask(rhs, idx));
+    bf128_select_if(&tmp1, &tmp, bf128_get_bit(rhs, idx));
     bf128_add_inplace(lhs, &tmp1);
   }
 }
 
 void bf128_mul_64_inplace(bf128_t* lhs, bf64_t rhs) {
   bf128_t tmp = *lhs;
-  bf128_and_64(lhs, lhs, bf64_bit_to_mask(rhs, 0));
+  bf128_select_if(lhs, lhs, bf64_get_bit(rhs, 0));
   for (unsigned int idx = 1; idx != 64; ++idx) {
-    const uint64_t mask = bf128_bit_to_uint64_mask(&tmp, 128 - 1);
-    tmp                 = bf128_shift_left_1(tmp);
-    BF_VALUE(tmp, 0) ^= (mask & BF128_MODULUS);
+    const uint64_t selection_bit = bf128_get_bit(&tmp, 128 - 1);
+    tmp                          = bf128_shift_left_1(tmp);
+    BF_VALUE(tmp, 0) ^= ct_select_if_u64(BF128_MODULUS, selection_bit);
 
     bf128_t tmp1;
-    bf128_and_64(&tmp1, &tmp, bf64_bit_to_mask(rhs, idx));
+    bf128_select_if(&tmp1, &tmp, bf64_get_bit(rhs, idx));
     bf128_add_inplace(lhs, &tmp1);
   }
 }
 
 void bf128_mul_bit(bf128_t* dst, const bf128_t* lhs, uint8_t rhs) {
-  bf128_and_64(dst, lhs, -((uint64_t)rhs & 1));
+  bf128_select_if(dst, lhs, rhs & 1);
 }
 
 void bf128_mul_bit_8(bf128_t* dst, const bf128_t* lhs, uint8_t rhs) {
   const bf128_t value = *lhs;
   for (unsigned int i = 0; i != 8; ++i) {
-    bf128_and_64(&dst[i], &value, -((uint64_t)(rhs >> i) & 1));
+    bf128_select_if(&dst[i], &value, (rhs >> i) & 1);
   }
 }
 
 #if defined(FAEST_TESTS)
 static inline void bf128_dbl_inplace(bf128_t* lhs) {
-  uint64_t mask = bf128_bit_to_uint64_mask(lhs, 128 - 1);
-  *lhs          = bf128_shift_left_1(*lhs);
-  BF_VALUE(*lhs, 0) ^= (mask & BF128_MODULUS);
+  const uint64_t selection_bit = bf128_get_bit(lhs, 128 - 1);
+  *lhs                         = bf128_shift_left_1(*lhs);
+  BF_VALUE(*lhs, 0) ^= ct_select_if_u64(BF128_MODULUS, selection_bit);
 }
 
 void bf128_sum_poly(bf128_t* dst, const bf128_t* xs) {
@@ -164,10 +195,42 @@ void bf128_sum_poly(bf128_t* dst, const bf128_t* xs) {
   }
 }
 #endif
-static inline void bf192_and_64(bf192_t* dst, const bf192_t* lhs, bf64_t rhs) {
+ATTR_ALWAYS_INLINE static inline void bf192_select_if(bf192_t* dst, const bf192_t* lhs,
+                                                      uint64_t selection_bit) {
+#if defined(__clang__) && (defined(__x86_64__) || defined(_M_X64))
+  uint64_t mask = selection_bit;
+  uint64_t r0   = lhs->values[0];
+  uint64_t r1   = lhs->values[1];
+  uint64_t r2   = lhs->values[2];
+  __asm__("neg{q %0| %0}\n\t"
+          "and{q %0, %1| %1, %0}\n\t"
+          "and{q %0, %2| %2, %0}\n\t"
+          "and{q %0, %3| %3, %0}"
+          : "+&r"(mask), "+r"(r0), "+r"(r1), "+r"(r2)
+          :
+          : "cc");
+  dst->values[0] = r0;
+  dst->values[1] = r1;
+  dst->values[2] = r2;
+#elif defined(__clang__) && (defined(__i386__) || defined(_M_IX86))
+  uint32_t mask = (uint32_t)selection_bit;
+  uint32_t result;
+#define BF192_SELECT_WORD(offset)                                                                  \
+  "mov{l " #offset "(%[src]), %[result]| %[result], DWORD PTR [%[src] + " #offset "]}\n\t"         \
+  "and{l %[mask], %[result]| %[result], %[mask]}\n\t"                                              \
+  "mov{l %[result], " #offset "(%[dst])| DWORD PTR [%[dst] + " #offset "], %[result]}\n\t"
+  __asm__("neg{l %[mask]| %[mask]}\n\t" BF192_SELECT_WORD(0) BF192_SELECT_WORD(4)
+              BF192_SELECT_WORD(8) BF192_SELECT_WORD(12) BF192_SELECT_WORD(16) BF192_SELECT_WORD(20)
+          : [mask] "+&r"(mask), [result] "=&r"(result)
+          : [src] "r"(lhs), [dst] "r"(dst)
+          : "cc", "memory");
+#undef BF192_SELECT_WORD
+#else
+  const uint64_t rhs = -(uint64_t)selection_bit;
   for (unsigned int i = 0; i != ARRAY_SIZE(lhs->values); ++i) {
     dst->values[i] = lhs->values[i] & rhs;
   }
+#endif
 }
 
 ATTR_CONST
@@ -179,23 +242,23 @@ static inline bf192_t bf192_shift_left_1(bf192_t value) {
 }
 
 ATTR_PURE ATTR_ALWAYS_INLINE ATTR_ARTIFICIAL static inline uint64_t
-bf192_bit_to_uint64_mask(const bf192_t* value, unsigned int bit) {
+bf192_get_bit(const bf192_t* value, unsigned int bit) {
   const unsigned int byte_idx = bit / 64;
   const unsigned int bit_idx  = bit % 64;
 
-  return -((BF_VALUE(*value, byte_idx) >> bit_idx) & 1);
+  return (BF_VALUE(*value, byte_idx) >> bit_idx) & UINT64_C(1);
 }
 
 void bf192_mul(bf192_t* dst, const bf192_t* lhs, const bf192_t* rhs) {
   bf192_t tmp = *lhs;
-  bf192_and_64(dst, lhs, bf192_bit_to_uint64_mask(rhs, 0));
+  bf192_select_if(dst, lhs, bf192_get_bit(rhs, 0));
   for (unsigned int idx = 1; idx != 192; ++idx) {
-    const uint64_t mask = bf192_bit_to_uint64_mask(&tmp, 192 - 1);
-    tmp                 = bf192_shift_left_1(tmp);
-    BF_VALUE(tmp, 0) ^= (mask & BF192_MODULUS);
+    const uint64_t selection_bit = bf192_get_bit(&tmp, 192 - 1);
+    tmp                          = bf192_shift_left_1(tmp);
+    BF_VALUE(tmp, 0) ^= ct_select_if_u64(BF192_MODULUS, selection_bit);
 
     bf192_t tmp1;
-    bf192_and_64(&tmp1, &tmp, bf192_bit_to_uint64_mask(rhs, idx));
+    bf192_select_if(&tmp1, &tmp, bf192_get_bit(rhs, idx));
     bf192_add_inplace(dst, &tmp1);
   }
 }
@@ -214,48 +277,48 @@ void bf192_square(bf192_t* dst, const bf192_t* lhs) {
 
 void bf192_mul_inplace(bf192_t* lhs, const bf192_t* rhs) {
   bf192_t tmp = *lhs;
-  bf192_and_64(lhs, lhs, bf192_bit_to_uint64_mask(rhs, 0));
+  bf192_select_if(lhs, lhs, bf192_get_bit(rhs, 0));
   for (unsigned int idx = 1; idx != 192; ++idx) {
-    const uint64_t mask = bf192_bit_to_uint64_mask(&tmp, 192 - 1);
-    tmp                 = bf192_shift_left_1(tmp);
-    BF_VALUE(tmp, 0) ^= (mask & BF192_MODULUS);
+    const uint64_t selection_bit = bf192_get_bit(&tmp, 192 - 1);
+    tmp                          = bf192_shift_left_1(tmp);
+    BF_VALUE(tmp, 0) ^= ct_select_if_u64(BF192_MODULUS, selection_bit);
 
     bf192_t tmp1;
-    bf192_and_64(&tmp1, &tmp, bf192_bit_to_uint64_mask(rhs, idx));
+    bf192_select_if(&tmp1, &tmp, bf192_get_bit(rhs, idx));
     bf192_add_inplace(lhs, &tmp1);
   }
 }
 
 void bf192_mul_64_inplace(bf192_t* lhs, bf64_t rhs) {
   bf192_t tmp = *lhs;
-  bf192_and_64(lhs, lhs, bf64_bit_to_mask(rhs, 0));
+  bf192_select_if(lhs, lhs, bf64_get_bit(rhs, 0));
   for (unsigned int idx = 1; idx != 64; ++idx) {
-    const uint64_t mask = bf192_bit_to_uint64_mask(&tmp, 192 - 1);
-    tmp                 = bf192_shift_left_1(tmp);
-    BF_VALUE(tmp, 0) ^= (mask & BF192_MODULUS);
+    const uint64_t selection_bit = bf192_get_bit(&tmp, 192 - 1);
+    tmp                          = bf192_shift_left_1(tmp);
+    BF_VALUE(tmp, 0) ^= ct_select_if_u64(BF192_MODULUS, selection_bit);
 
     bf192_t tmp1;
-    bf192_and_64(&tmp1, &tmp, bf64_bit_to_mask(rhs, idx));
+    bf192_select_if(&tmp1, &tmp, bf64_get_bit(rhs, idx));
     bf192_add_inplace(lhs, &tmp1);
   }
 }
 
 void bf192_mul_bit(bf192_t* dst, const bf192_t* lhs, uint8_t rhs) {
-  bf192_and_64(dst, lhs, -((uint64_t)rhs & 1));
+  bf192_select_if(dst, lhs, rhs & 1);
 }
 
 void bf192_mul_bit_8(bf192_t* dst, const bf192_t* lhs, uint8_t rhs) {
   const bf192_t value = *lhs;
   for (unsigned int i = 0; i != 8; ++i) {
-    bf192_and_64(&dst[i], &value, -((uint64_t)(rhs >> i) & 1));
+    bf192_select_if(&dst[i], &value, (rhs >> i) & 1);
   }
 }
 
 #if defined(FAEST_TESTS)
 static inline void bf192_dbl_inplace(bf192_t* lhs) {
-  uint64_t mask = bf192_bit_to_uint64_mask(lhs, 192 - 1);
-  *lhs          = bf192_shift_left_1(*lhs);
-  BF_VALUE(*lhs, 0) ^= (mask & BF192_MODULUS);
+  const uint64_t selection_bit = bf192_get_bit(lhs, 192 - 1);
+  *lhs                         = bf192_shift_left_1(*lhs);
+  BF_VALUE(*lhs, 0) ^= ct_select_if_u64(BF192_MODULUS, selection_bit);
 }
 
 void bf192_sum_poly(bf192_t* dst, const bf192_t* xs) {
@@ -266,10 +329,46 @@ void bf192_sum_poly(bf192_t* dst, const bf192_t* xs) {
   }
 }
 #endif
-ATTR_ALWAYS_INLINE static inline void bf256_and_64(bf256_t* dst, const bf256_t* lhs, bf64_t rhs) {
+ATTR_ALWAYS_INLINE static inline void bf256_select_if(bf256_t* dst, const bf256_t* lhs,
+                                                      uint64_t selection_bit) {
+#if defined(__clang__) && (defined(__x86_64__) || defined(_M_X64))
+  uint64_t mask = selection_bit;
+  uint64_t r0   = lhs->values[0];
+  uint64_t r1   = lhs->values[1];
+  uint64_t r2   = lhs->values[2];
+  uint64_t r3   = lhs->values[3];
+  __asm__("neg{q %0| %0}\n\t"
+          "and{q %0, %1| %1, %0}\n\t"
+          "and{q %0, %2| %2, %0}\n\t"
+          "and{q %0, %3| %3, %0}\n\t"
+          "and{q %0, %4| %4, %0}"
+          : "+&r"(mask), "+r"(r0), "+r"(r1), "+r"(r2), "+r"(r3)
+          :
+          : "cc");
+  dst->values[0] = r0;
+  dst->values[1] = r1;
+  dst->values[2] = r2;
+  dst->values[3] = r3;
+#elif defined(__clang__) && (defined(__i386__) || defined(_M_IX86))
+  uint32_t mask = (uint32_t)selection_bit;
+  uint32_t result;
+#define BF256_SELECT_WORD(offset)                                                                  \
+  "mov{l " #offset "(%[src]), %[result]| %[result], DWORD PTR [%[src] + " #offset "]}\n\t"         \
+  "and{l %[mask], %[result]| %[result], %[mask]}\n\t"                                              \
+  "mov{l %[result], " #offset "(%[dst])| DWORD PTR [%[dst] + " #offset "], %[result]}\n\t"
+  __asm__("neg{l %[mask]| %[mask]}\n\t" BF256_SELECT_WORD(0) BF256_SELECT_WORD(4)
+              BF256_SELECT_WORD(8) BF256_SELECT_WORD(12) BF256_SELECT_WORD(16) BF256_SELECT_WORD(20)
+                  BF256_SELECT_WORD(24) BF256_SELECT_WORD(28)
+          : [mask] "+&r"(mask), [result] "=&r"(result)
+          : [src] "r"(lhs), [dst] "r"(dst)
+          : "cc", "memory");
+#undef BF256_SELECT_WORD
+#else
+  const uint64_t rhs = -(uint64_t)selection_bit;
   for (unsigned int i = 0; i != ARRAY_SIZE(lhs->values); ++i) {
     dst->values[i] = lhs->values[i] & rhs;
   }
+#endif
 }
 
 ATTR_CONST
@@ -289,16 +388,24 @@ bf256_bit_to_uint64_mask(const bf256_t* value, unsigned int bit) {
   return -((BF_VALUE(*value, byte_idx) >> bit_idx) & 1);
 }
 
+ATTR_PURE ATTR_ALWAYS_INLINE ATTR_ARTIFICIAL static inline uint32_t
+bf256_get_bit(const bf256_t* value, unsigned int bit) {
+  const unsigned int byte_idx = bit / 64;
+  const unsigned int bit_idx  = bit % 64;
+
+  return (BF_VALUE(*value, byte_idx) >> bit_idx) & UINT64_C(1);
+}
+
 void bf256_mul(bf256_t* dst, const bf256_t* lhs, const bf256_t* rhs) {
   bf256_t tmp = *lhs;
-  bf256_and_64(dst, lhs, bf256_bit_to_uint64_mask(rhs, 0));
+  bf256_select_if(dst, lhs, bf256_get_bit(rhs, 0));
   for (unsigned int idx = 1; idx != 256; ++idx) {
-    const uint64_t mask = bf256_bit_to_uint64_mask(&tmp, 256 - 1);
-    tmp                 = bf256_shift_left_1(tmp);
-    BF_VALUE(tmp, 0) ^= (mask & BF256_MODULUS);
+    const uint64_t selection_bit = bf256_get_bit(&tmp, 256 - 1);
+    tmp                          = bf256_shift_left_1(tmp);
+    BF_VALUE(tmp, 0) ^= ct_select_if_u64(BF256_MODULUS, selection_bit);
 
     bf256_t tmp1;
-    bf256_and_64(&tmp1, &tmp, bf256_bit_to_uint64_mask(rhs, idx));
+    bf256_select_if(&tmp1, &tmp, bf256_get_bit(rhs, idx));
     bf256_add_inplace(dst, &tmp1);
   }
 }
@@ -318,41 +425,40 @@ void bf256_square(bf256_t* dst, const bf256_t* lhs) {
 
 void bf256_mul_inplace(bf256_t* lhs, const bf256_t* rhs) {
   bf256_t tmp = *lhs;
-
-  bf256_and_64(lhs, lhs, bf256_bit_to_uint64_mask(rhs, 0));
+  bf256_select_if(lhs, lhs, bf256_get_bit(rhs, 0));
   for (unsigned int idx = 1; idx != 256; ++idx) {
-    const uint64_t mask = bf256_bit_to_uint64_mask(&tmp, 256 - 1);
-    tmp                 = bf256_shift_left_1(tmp);
-    BF_VALUE(tmp, 0) ^= (mask & BF256_MODULUS);
+    const uint64_t selection_bit = bf256_get_bit(&tmp, 256 - 1);
+    tmp                          = bf256_shift_left_1(tmp);
+    BF_VALUE(tmp, 0) ^= ct_select_if_u64(BF256_MODULUS, selection_bit);
 
     bf256_t tmp1;
-    bf256_and_64(&tmp1, &tmp, bf256_bit_to_uint64_mask(rhs, idx));
+    bf256_select_if(&tmp1, &tmp, bf256_get_bit(rhs, idx));
     bf256_add_inplace(lhs, &tmp1);
   }
 }
 
 void bf256_mul_64_inplace(bf256_t* lhs, bf64_t rhs) {
   bf256_t tmp = *lhs;
-  bf256_and_64(lhs, lhs, bf64_bit_to_mask(rhs, 0));
+  bf256_select_if(lhs, lhs, bf64_get_bit(rhs, 0));
   for (unsigned int idx = 1; idx != 64; ++idx) {
     const uint64_t mask = bf256_bit_to_uint64_mask(&tmp, 256 - 1);
     tmp                 = bf256_shift_left_1(tmp);
     BF_VALUE(tmp, 0) ^= (mask & BF256_MODULUS);
 
     bf256_t tmp1;
-    bf256_and_64(&tmp1, &tmp, bf64_bit_to_mask(rhs, idx));
+    bf256_select_if(&tmp1, &tmp, bf64_get_bit(rhs, idx));
     bf256_add_inplace(lhs, &tmp1);
   }
 }
 
 void bf256_mul_bit(bf256_t* dst, const bf256_t* lhs, uint8_t rhs) {
-  bf256_and_64(dst, lhs, -((uint64_t)rhs & 1));
+  bf256_select_if(dst, lhs, rhs & 1);
 }
 
 void bf256_mul_bit_8(bf256_t* dst, const bf256_t* lhs, uint8_t rhs) {
   const bf256_t value = *lhs;
   for (unsigned int i = 0; i != 8; ++i) {
-    bf256_and_64(&dst[i], &value, -((uint64_t)(rhs >> i) & 1));
+    bf256_select_if(&dst[i], &value, (rhs >> i) & 1);
   }
 }
 
@@ -371,10 +477,53 @@ void bf256_sum_poly(bf256_t* dst, const bf256_t* xs) {
   }
 }
 #endif
-static inline void bf384_and_64(bf384_t* dst, const bf384_t* lhs, bf64_t rhs) {
+ATTR_ALWAYS_INLINE static inline void bf384_select_if(bf384_t* dst, const bf384_t* lhs,
+                                                      uint64_t selection_bit) {
+#if defined(__clang__) && (defined(__x86_64__) || defined(_M_X64))
+  uint64_t mask = selection_bit;
+  uint64_t r0   = lhs->values[0];
+  uint64_t r1   = lhs->values[1];
+  uint64_t r2   = lhs->values[2];
+  uint64_t r3   = lhs->values[3];
+  uint64_t r4   = lhs->values[4];
+  uint64_t r5   = lhs->values[5];
+  __asm__("neg{q %0| %0}\n\t"
+          "and{q %0, %1| %1, %0}\n\t"
+          "and{q %0, %2| %2, %0}\n\t"
+          "and{q %0, %3| %3, %0}\n\t"
+          "and{q %0, %4| %4, %0}\n\t"
+          "and{q %0, %5| %5, %0}\n\t"
+          "and{q %0, %6| %6, %0}"
+          : "+&r"(mask), "+r"(r0), "+r"(r1), "+r"(r2), "+r"(r3), "+r"(r4), "+r"(r5)
+          :
+          : "cc");
+  dst->values[0] = r0;
+  dst->values[1] = r1;
+  dst->values[2] = r2;
+  dst->values[3] = r3;
+  dst->values[4] = r4;
+  dst->values[5] = r5;
+#elif defined(__clang__) && (defined(__i386__) || defined(_M_IX86))
+  uint32_t mask = (uint32_t)selection_bit;
+  uint32_t result;
+#define BF384_SELECT_WORD(offset)                                                                  \
+  "mov{l " #offset "(%[src]), %[result]| %[result], DWORD PTR [%[src] + " #offset "]}\n\t"         \
+  "and{l %[mask], %[result]| %[result], %[mask]}\n\t"                                              \
+  "mov{l %[result], " #offset "(%[dst])| DWORD PTR [%[dst] + " #offset "], %[result]}\n\t"
+  __asm__("neg{l %[mask]| %[mask]}\n\t" BF384_SELECT_WORD(0) BF384_SELECT_WORD(4)
+              BF384_SELECT_WORD(8) BF384_SELECT_WORD(12) BF384_SELECT_WORD(16) BF384_SELECT_WORD(20)
+                  BF384_SELECT_WORD(24) BF384_SELECT_WORD(28) BF384_SELECT_WORD(32)
+                      BF384_SELECT_WORD(36) BF384_SELECT_WORD(40) BF384_SELECT_WORD(44)
+          : [mask] "+&r"(mask), [result] "=&r"(result)
+          : [src] "r"(lhs), [dst] "r"(dst)
+          : "cc", "memory");
+#undef BF384_SELECT_WORD
+#else
+  const uint64_t rhs = -(uint64_t)selection_bit;
   for (unsigned int i = 0; i != ARRAY_SIZE(lhs->values); ++i) {
     dst->values[i] = lhs->values[i] & rhs;
   }
+#endif
 }
 
 ATTR_CONST
@@ -387,33 +536,88 @@ static inline bf384_t bf384_shift_left_1(bf384_t value) {
 }
 
 ATTR_PURE ATTR_ALWAYS_INLINE ATTR_ARTIFICIAL static inline uint64_t
-bf384_bit_to_uint64_mask(const bf384_t* value, unsigned int bit) {
+bf384_get_bit(const bf384_t* value, unsigned int bit) {
   const unsigned int byte_idx = bit / 64;
   const unsigned int bit_idx  = bit % 64;
 
-  return -((BF_VALUE(*value, byte_idx) >> bit_idx) & 1);
+  return (BF_VALUE(*value, byte_idx) >> bit_idx) & UINT64_C(1);
 }
 
 void bf384_mul_128_inplace(bf384_t* lhs, const bf128_t* rhs) {
   bf384_t tmp = *lhs;
-  bf384_and_64(lhs, lhs, bf128_bit_to_uint64_mask(rhs, 0));
+  bf384_select_if(lhs, lhs, bf128_get_bit(rhs, 0));
   for (unsigned int idx = 1; idx != 128; ++idx) {
-    const uint64_t mask = bf384_bit_to_uint64_mask(&tmp, 384 - 1);
-    tmp                 = bf384_shift_left_1(tmp);
-    BF_VALUE(tmp, 0) ^= mask & BF384_MODULUS;
+    const uint64_t selection_bit = bf384_get_bit(&tmp, 384 - 1);
+    tmp                          = bf384_shift_left_1(tmp);
+    BF_VALUE(tmp, 0) ^= ct_select_if_u64(BF384_MODULUS, selection_bit);
 
     bf384_t tmp1;
-    bf384_and_64(&tmp1, &tmp, bf128_bit_to_uint64_mask(rhs, idx));
+    bf384_select_if(&tmp1, &tmp, bf128_get_bit(rhs, idx));
     bf384_add_inplace(lhs, &tmp1);
   }
 }
 
 // GF(2^576)
 
-static inline void bf576_and_64(bf576_t* dst, const bf576_t* lhs, bf64_t rhs) {
+ATTR_ALWAYS_INLINE static inline void bf576_select_if(bf576_t* dst, const bf576_t* lhs,
+                                                      uint64_t selection_bit) {
+#if defined(__clang__) && (defined(__x86_64__) || defined(_M_X64))
+  uint64_t mask = selection_bit;
+  uint64_t r0   = lhs->values[0];
+  uint64_t r1   = lhs->values[1];
+  uint64_t r2   = lhs->values[2];
+  uint64_t r3   = lhs->values[3];
+  uint64_t r4   = lhs->values[4];
+  uint64_t r5   = lhs->values[5];
+  uint64_t r6   = lhs->values[6];
+  uint64_t r7   = lhs->values[7];
+  uint64_t r8   = lhs->values[8];
+  __asm__("neg{q %0| %0}\n\t"
+          "and{q %0, %1| %1, %0}\n\t"
+          "and{q %0, %2| %2, %0}\n\t"
+          "and{q %0, %3| %3, %0}\n\t"
+          "and{q %0, %4| %4, %0}\n\t"
+          "and{q %0, %5| %5, %0}\n\t"
+          "and{q %0, %6| %6, %0}\n\t"
+          "and{q %0, %7| %7, %0}\n\t"
+          "and{q %0, %8| %8, %0}\n\t"
+          "and{q %0, %9| %9, %0}"
+          : "+&r"(mask), "+r"(r0), "+r"(r1), "+r"(r2), "+r"(r3), "+r"(r4), "+r"(r5), "+r"(r6),
+            "+r"(r7), "+r"(r8)
+          :
+          : "cc");
+  dst->values[0] = r0;
+  dst->values[1] = r1;
+  dst->values[2] = r2;
+  dst->values[3] = r3;
+  dst->values[4] = r4;
+  dst->values[5] = r5;
+  dst->values[6] = r6;
+  dst->values[7] = r7;
+  dst->values[8] = r8;
+#elif defined(__clang__) && (defined(__i386__) || defined(_M_IX86))
+  uint32_t mask = (uint32_t)selection_bit;
+  uint32_t result;
+#define BF576_SELECT_WORD(offset)                                                                  \
+  "mov{l " #offset "(%[src]), %[result]| %[result], DWORD PTR [%[src] + " #offset "]}\n\t"         \
+  "and{l %[mask], %[result]| %[result], %[mask]}\n\t"                                              \
+  "mov{l %[result], " #offset "(%[dst])| DWORD PTR [%[dst] + " #offset "], %[result]}\n\t"
+  __asm__("neg{l %[mask]| %[mask]}\n\t" BF576_SELECT_WORD(0) BF576_SELECT_WORD(4)
+              BF576_SELECT_WORD(8) BF576_SELECT_WORD(12) BF576_SELECT_WORD(16) BF576_SELECT_WORD(20)
+                  BF576_SELECT_WORD(24) BF576_SELECT_WORD(28) BF576_SELECT_WORD(32)
+                      BF576_SELECT_WORD(36) BF576_SELECT_WORD(40) BF576_SELECT_WORD(44)
+                          BF576_SELECT_WORD(48) BF576_SELECT_WORD(52) BF576_SELECT_WORD(56)
+                              BF576_SELECT_WORD(60) BF576_SELECT_WORD(64) BF576_SELECT_WORD(68)
+          : [mask] "+&r"(mask), [result] "=&r"(result)
+          : [src] "r"(lhs), [dst] "r"(dst)
+          : "cc", "memory");
+#undef BF576_SELECT_WORD
+#else
+  const uint64_t rhs = -(uint64_t)selection_bit;
   for (unsigned int i = 0; i != ARRAY_SIZE(lhs->values); ++i) {
     dst->values[i] = lhs->values[i] & rhs;
   }
+#endif
 }
 
 ATTR_CONST
@@ -426,33 +630,100 @@ static inline bf576_t bf576_shift_left_1(bf576_t value) {
 }
 
 ATTR_PURE ATTR_ALWAYS_INLINE ATTR_ARTIFICIAL static inline uint64_t
-bf576_bit_to_uint64_mask(const bf576_t* value, unsigned int bit) {
+bf576_get_bit(const bf576_t* value, unsigned int bit) {
   const unsigned int byte_idx = bit / 64;
   const unsigned int bit_idx  = bit % 64;
 
-  return -((BF_VALUE(*value, byte_idx) >> bit_idx) & 1);
+  return (BF_VALUE(*value, byte_idx) >> bit_idx) & UINT64_C(1);
 }
 
 void bf576_mul_192_inplace(bf576_t* lhs, const bf192_t* rhs) {
   bf576_t tmp = *lhs;
-  bf576_and_64(lhs, lhs, bf192_bit_to_uint64_mask(rhs, 0));
+  bf576_select_if(lhs, lhs, bf192_get_bit(rhs, 0));
   for (unsigned int idx = 1; idx != 192; ++idx) {
-    const uint64_t mask = bf576_bit_to_uint64_mask(&tmp, 576 - 1);
-    tmp                 = bf576_shift_left_1(tmp);
-    BF_VALUE(tmp, 0) ^= mask & BF576_MODULUS;
+    const uint64_t selection_bit = bf576_get_bit(&tmp, 576 - 1);
+    tmp                          = bf576_shift_left_1(tmp);
+    BF_VALUE(tmp, 0) ^= ct_select_if_u64(BF576_MODULUS, selection_bit);
 
     bf576_t tmp1;
-    bf576_and_64(&tmp1, &tmp, bf192_bit_to_uint64_mask(rhs, idx));
+    bf576_select_if(&tmp1, &tmp, bf192_get_bit(rhs, idx));
     bf576_add_inplace(lhs, &tmp1);
   }
 }
 
 // GF(2^768)
 
-static inline void bf768_and_64(bf768_t* dst, const bf768_t* lhs, bf64_t rhs) {
+ATTR_ALWAYS_INLINE static inline void bf768_select_if(bf768_t* dst, const bf768_t* lhs,
+                                                      uint64_t selection_bit) {
+#if defined(__clang__) && (defined(__x86_64__) || defined(_M_X64))
+  uint64_t mask = selection_bit;
+  uint64_t r0   = lhs->values[0];
+  uint64_t r1   = lhs->values[1];
+  uint64_t r2   = lhs->values[2];
+  uint64_t r3   = lhs->values[3];
+  uint64_t r4   = lhs->values[4];
+  uint64_t r5   = lhs->values[5];
+  uint64_t r6   = lhs->values[6];
+  uint64_t r7   = lhs->values[7];
+  uint64_t r8   = lhs->values[8];
+  uint64_t r9   = lhs->values[9];
+  uint64_t r10  = lhs->values[10];
+  uint64_t r11  = lhs->values[11];
+  __asm__("neg{q %0| %0}\n\t"
+          "and{q %0, %1| %1, %0}\n\t"
+          "and{q %0, %2| %2, %0}\n\t"
+          "and{q %0, %3| %3, %0}\n\t"
+          "and{q %0, %4| %4, %0}\n\t"
+          "and{q %0, %5| %5, %0}\n\t"
+          "and{q %0, %6| %6, %0}\n\t"
+          "and{q %0, %7| %7, %0}\n\t"
+          "and{q %0, %8| %8, %0}\n\t"
+          "and{q %0, %9| %9, %0}\n\t"
+          "and{q %0, %10| %10, %0}\n\t"
+          "and{q %0, %11| %11, %0}\n\t"
+          "and{q %0, %12| %12, %0}"
+          : "+&r"(mask), "+r"(r0), "+r"(r1), "+r"(r2), "+r"(r3), "+r"(r4), "+r"(r5), "+r"(r6),
+            "+r"(r7), "+r"(r8), "+r"(r9), "+r"(r10), "+r"(r11)
+          :
+          : "cc");
+  dst->values[0]  = r0;
+  dst->values[1]  = r1;
+  dst->values[2]  = r2;
+  dst->values[3]  = r3;
+  dst->values[4]  = r4;
+  dst->values[5]  = r5;
+  dst->values[6]  = r6;
+  dst->values[7]  = r7;
+  dst->values[8]  = r8;
+  dst->values[9]  = r9;
+  dst->values[10] = r10;
+  dst->values[11] = r11;
+#elif defined(__clang__) && (defined(__i386__) || defined(_M_IX86))
+  uint32_t mask = (uint32_t)selection_bit;
+  uint32_t result;
+#define BF768_SELECT_WORD(offset)                                                                  \
+  "mov{l " #offset "(%[src]), %[result]| %[result], DWORD PTR [%[src] + " #offset "]}\n\t"         \
+  "and{l %[mask], %[result]| %[result], %[mask]}\n\t"                                              \
+  "mov{l %[result], " #offset "(%[dst])| DWORD PTR [%[dst] + " #offset "], %[result]}\n\t"
+  __asm__("neg{l %[mask]| %[mask]}\n\t" BF768_SELECT_WORD(0) BF768_SELECT_WORD(4)
+              BF768_SELECT_WORD(8) BF768_SELECT_WORD(12) BF768_SELECT_WORD(16) BF768_SELECT_WORD(20)
+                  BF768_SELECT_WORD(24) BF768_SELECT_WORD(28) BF768_SELECT_WORD(32)
+                      BF768_SELECT_WORD(36) BF768_SELECT_WORD(40) BF768_SELECT_WORD(44)
+                          BF768_SELECT_WORD(48) BF768_SELECT_WORD(52) BF768_SELECT_WORD(56)
+                              BF768_SELECT_WORD(60) BF768_SELECT_WORD(64) BF768_SELECT_WORD(68)
+                                  BF768_SELECT_WORD(72) BF768_SELECT_WORD(76) BF768_SELECT_WORD(80)
+                                      BF768_SELECT_WORD(84) BF768_SELECT_WORD(88)
+                                          BF768_SELECT_WORD(92)
+          : [mask] "+&r"(mask), [result] "=&r"(result)
+          : [src] "r"(lhs), [dst] "r"(dst)
+          : "cc", "memory");
+#undef BF768_SELECT_WORD
+#else
+  const uint64_t rhs = -(uint64_t)selection_bit;
   for (unsigned int i = 0; i != ARRAY_SIZE(lhs->values); ++i) {
     dst->values[i] = lhs->values[i] & rhs;
   }
+#endif
 }
 
 ATTR_CONST
@@ -465,23 +736,23 @@ static inline bf768_t bf768_shift_left_1(bf768_t value) {
 }
 
 ATTR_PURE ATTR_ALWAYS_INLINE ATTR_ARTIFICIAL static inline uint64_t
-bf768_bit_to_uint64_mask(const bf768_t* value, unsigned int bit) {
+bf768_get_bit(const bf768_t* value, unsigned int bit) {
   const unsigned int byte_idx = bit / 64;
   const unsigned int bit_idx  = bit % 64;
 
-  return -((BF_VALUE(*value, byte_idx) >> bit_idx) & 1);
+  return (BF_VALUE(*value, byte_idx) >> bit_idx) & UINT64_C(1);
 }
 
 void bf768_mul_256_inplace(bf768_t* lhs, const bf256_t* rhs) {
   bf768_t tmp = *lhs;
-  bf768_and_64(lhs, lhs, bf256_bit_to_uint64_mask(rhs, 0));
+  bf768_select_if(lhs, lhs, bf256_get_bit(rhs, 0));
   for (unsigned int idx = 1; idx != 256; ++idx) {
-    const uint64_t mask = bf768_bit_to_uint64_mask(&tmp, 768 - 1);
-    tmp                 = bf768_shift_left_1(tmp);
-    BF_VALUE(tmp, 0) ^= mask & BF768_MODULUS;
+    const uint64_t selection_bit = bf768_get_bit(&tmp, 768 - 1);
+    tmp                          = bf768_shift_left_1(tmp);
+    BF_VALUE(tmp, 0) ^= ct_select_if_u64(BF768_MODULUS, selection_bit);
 
     bf768_t tmp1;
-    bf768_and_64(&tmp1, &tmp, bf256_bit_to_uint64_mask(rhs, idx));
+    bf768_select_if(&tmp1, &tmp, bf256_get_bit(rhs, idx));
     bf768_add_inplace(lhs, &tmp1);
   }
 }

@@ -33,6 +33,47 @@ ATTR_CONST static inline uint64_t bit_word_mask(size_t bits) {
   return bits >= 64 ? UINT64_MAX : ((UINT64_C(1) << bits) - 1);
 }
 
+// caller is responsible that b is only 0 or 1
+static inline uint32_t ct_select_if_u32(uint32_t v, uint32_t b) {
+#if defined(__clang__) &&                                                                          \
+    (defined(__x86_64__) || defined(__i386__) || defined(_M_X64) || defined(_M_IX86))
+  uint32_t mask = (uint32_t)b;
+  __asm__("neg{l %0| %0}\n\t"
+          "and{l %0, %1| %1, %0}"
+          : "+&r"(mask), "+r"(v)
+          :
+          : "cc");
+  return v;
+#else
+  return v & (-(uint32_t)b);
+#endif
+}
+
+// caller is responsible that b is only 0 or 1
+static inline uint64_t ct_select_if_u64(uint64_t v, uint64_t b) {
+#if defined(__clang__) && (defined(__x86_64__) || defined(_M_X64))
+  uint64_t mask = b;
+  __asm__("neg{q %0| %0}\n\t"
+          "and{q %0, %1| %1, %0}"
+          : "+&r"(mask), "+r"(v)
+          :
+          : "cc");
+  return v;
+#elif defined(__clang__) && (defined(__i386__) || defined(_M_IX86))
+  uint32_t mask = (uint32_t)b;
+  uint32_t low = (uint32_t)v, high = (uint32_t)(v >> 32);
+  __asm__("neg{l %0| %0}\n\t"
+          "and{l %0, %1| %1, %0}\n\t"
+          "and{l %0, %2| %2, %0}"
+          : "+&r"(mask), "+r"(low), "+r"(high)
+          :
+          : "cc");
+  return (uint64_t)low | ((uint64_t)high << 32);
+#else
+  return v & (-b);
+#endif
+}
+
 // DecodeAllChall_3
 bool decode_all_chall_3(uint16_t* decoded_chall, const uint8_t* chall,
                         const faest_paramset_t* params);

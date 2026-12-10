@@ -61,8 +61,7 @@ static
 #endif
     uint16_t reduce_tree_product(uint32_t value, uint16_t modulus, unsigned int degree) {
   for (unsigned int bit = 2 * degree; bit > degree; --bit) {
-    const uint32_t mask = -((value >> (bit - 1)) & UINT32_C(1));
-    value ^= ((uint32_t)modulus << (bit - degree - 1)) & mask;
+    value ^= ct_select_if_u32(modulus << (bit - degree - 1), (value >> (bit - 1)) & UINT32_C(1));
   }
   return (uint16_t)value;
 }
