@@ -29,8 +29,19 @@ int crypto_sign_keypair(unsigned char* pk, unsigned char* sk) {
 
 int crypto_sign(unsigned char* sm, unsigned long long* smlen, const unsigned char* m,
                 unsigned long long mlen, const unsigned char* sk) {
+  if (!sm || !smlen || (!m && mlen) || !sk) {
+    // invalid parameters
+    return -1;
+  }
+  if (mlen > SIZE_MAX - SIGSIZE) {
+    // message is too long; this effectively limits the size of messages when sizeof(size_t) < sizeof(unsigned long long)
+    return -1;
+  }
+
   *smlen = mlen + SIGSIZE;
-  memmove(sm, m, mlen);
+  if (mlen) {
+    memmove(sm, m, mlen);
+  }
 
   size_t signature_len = SIGSIZE;
   return sign(sk, sm, mlen, sm + mlen, &signature_len);
@@ -38,17 +49,28 @@ int crypto_sign(unsigned char* sm, unsigned long long* smlen, const unsigned cha
 
 int crypto_sign_open(unsigned char* m, unsigned long long* mlen, const unsigned char* sm,
                      unsigned long long smlen, const unsigned char* pk) {
+  if (!m || !mlen || !sm || !pk) {
+    // invalid parameters
+    return -1;
+  }
   if (smlen < SIGSIZE) {
     // signature too short
     return -1;
   }
+  if (sizeof(size_t) < sizeof(unsigned long long) && smlen > SIZE_MAX) {
+    // signature is too long
+    return -1;
+  }
+
   unsigned long long m_length = smlen - SIGSIZE;
   if (verify(pk, sm, m_length, sm + m_length, SIGSIZE)) {
     return -1;
   }
 
   *mlen = m_length;
-  memmove(m, sm, m_length);
+  if (m_length) {
+    memmove(m, sm, m_length);
+  }
   return 0;
 }
 
