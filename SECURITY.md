@@ -2,7 +2,7 @@
 
 ## Reporting a Vulnerability
 
-If you have found a security issue, side-channel concern, or vulnerability affecting this repository, please report it responsibly to [team@feast.info](mailto:team@feast.info) or by reporting a private vulnerability on Github.
+If you have found a security issue, side-channel concern, or vulnerability affecting this repository, please report it responsibly to [team@faest.info](mailto:team@faest.info) or by reporting a private vulnerability on Github. If the issues are published elsewhere (e.g., in a paper or on ePrint), please report a public issue instead. Also, if the issue is restricted to the implementation of the interfaces required for the NIST submission (`crypto_*` functions), please report a public issue.
 
 When reporting an issue, please include as much detail as possible:
 
