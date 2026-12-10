@@ -125,6 +125,7 @@ ATTR_PURE static inline uint8_t* matrix_row(const byte_matrix_t* matrix, size_t 
 }
 
 byte_matrix_t alloc_matrix(size_t rows, size_t stride);
+void clear_matrix(const byte_matrix_t* matrix, size_t rows);
 void free_matrix(byte_matrix_t* matrix);
 
 void transpose_matrix(const byte_matrix_t* v, const byte_matrix_t* v_row_maj,

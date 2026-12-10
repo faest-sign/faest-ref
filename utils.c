@@ -624,6 +624,10 @@ byte_matrix_t alloc_matrix(size_t rows, size_t stride) {
   return matrix;
 }
 
+void clear_matrix(const byte_matrix_t* matrix, size_t rows) {
+  faest_explicit_bzero(matrix->data, rows * matrix->stride);
+}
+
 void free_matrix(byte_matrix_t* matrix) {
   faest_free(matrix->data);
   matrix->data   = NULL;

@@ -406,6 +406,7 @@ void faest_sign(uint8_t* sig, const uint8_t* msg, size_t msg_len, const uint8_t*
 
   // it is actually lambda - w_grind but keeping it lambda
   transpose_matrix(&V, &V_row, lambda, ell);
+  clear_matrix(&V, lambda);
   free_matrix(&V);
 
   H2_context_t h2_ctx;
@@ -433,6 +434,7 @@ void faest_sign(uint8_t* sig, const uint8_t* msg, size_t msg_len, const uint8_t*
 
     // line 8, line 11, line 12, line 13
     vole_hash(signature_u_tilde(sig, params), chall_1, uh, ell, lambda);
+    faest_explicit_bzero(uh, uh_0_bytes + lambda_bytes * 4);
     faest_free(uh);
 
     // To save memory consumption, the chall_2 is computed in an
@@ -463,7 +465,9 @@ void faest_sign(uint8_t* sig, const uint8_t* msg, size_t msg_len, const uint8_t*
     aes_prove(a0_tilde, signature_a1toi_tilde(sig, params), witness, &V_row, u_bar, v_bar,
               owf_input, owf_output, chall_2, params);
 
+    clear_matrix(&V_row, ell + 2 * N_MASK);
     free_matrix(&V_row);
+    faest_explicit_bzero(u, ell_bytes);
     faest_free(u);
     u = NULL;
 

@@ -189,6 +189,7 @@ void vole_commit(const uint8_t* rootKey, const uint8_t* iv, unsigned int ellhat,
     sd_i += lambda_bytes * bavc_max_node_index(i, tau_1, k);
   }
 
+  faest_explicit_bzero(scratch, bavc_max_node_index(0, tau_1, k) * ell_hat_bytes);
   faest_free(scratch);
   const unsigned int mask_bits  = ellhat - ell;
   byte_matrix_t V_columns       = alloc_matrix(mask_bits, lambda_minus_w_grind_bytes);
@@ -302,6 +303,7 @@ void vole_commit(const uint8_t* rootKey, const uint8_t* iv, unsigned int ellhat,
 
   // line 30: apply the CRT map row-wise, including the final transpose implicitly.
   crt_transform_rows(V_dest, &V, ell_bytes, lambda_minus_w_grind, params);
+  clear_matrix(&V, lambda);
   free_matrix(&V);
 
   // bit-packed version of line 26
@@ -309,9 +311,11 @@ void vole_commit(const uint8_t* rootKey, const uint8_t* iv, unsigned int ellhat,
   assert(gate_inputs.data);
   transpose_matrix(&c_mult_diff, &gate_inputs, n_mult, N_MASK);
   xor_u8_array_inplace(c_mult, matrix_row(&gate_inputs, 0), N_MASK * n_mult_bytes);
+  clear_matrix(&c_mult_diff, n_mult);
   free_matrix(&c_mult_diff);
 
   transpose_matrix(&v_tilde, &gate_inputs, n_mult, N_MASK);
+  clear_matrix(&v_tilde, n_mult);
   free_matrix(&v_tilde);
 
   // line 29
@@ -325,14 +329,21 @@ void vole_commit(const uint8_t* rootKey, const uint8_t* iv, unsigned int ellhat,
                        params->w_gate_words);
     xor_u8_array(v_bar + m * lambda_bytes, first_prod, second_prod, lambda_bytes);
   }
+  clear_matrix(&gate_inputs, N_MASK);
   free_matrix(&gate_inputs);
 
+  clear_matrix(&V_columns, mask_bits);
   free_matrix(&V_columns);
 
+  faest_explicit_bzero(ui, tau * ell_hat_bytes);
   faest_free(ui);
+  faest_explicit_bzero(u_hi_all, (N_MASK * w_grind + 7) / 8);
   faest_free(u_hi_all);
+  faest_explicit_bzero(u_hi, N_MASK * w_grind_bytes);
   faest_free(u_hi);
+  faest_explicit_bzero(u_low, N_MASK * lambda_bytes);
   faest_free(u_low);
+  faest_explicit_bzero(r_tilde, N_MASK * lambda_minus_w_grind_bytes);
   faest_free(r_tilde);
 }
 
