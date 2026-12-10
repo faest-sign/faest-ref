@@ -345,7 +345,7 @@ ATTR_CONST ATTR_ARTIFICIAL static inline uint32_t ceil_log2(uint32_t x) {
 #endif /* HAVE_AVX2 */
 
 #if !defined(HAVE_MM_LOADU_SI64)
-#include <string.h>>
+#include <string.h>
 
 ATTR_TARGET_SSE2 ATTR_ALWAYS_INLINE static inline __m128i _mm_loadu_si64(const void* src) {
   uint64_t u0;
