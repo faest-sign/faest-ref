@@ -711,7 +711,7 @@ headers = files(
 # SHA3 implementation
 sha3 = get_option('SHA3')
 size_of_voidp = cc.sizeof('void*')
-if sha3 == 'auto' and openssl.found() and openssl.version() >= '3.2'
+if sha3 == 'auto' and openssl.found() and openssl.version().version_compare('>=3.2')
   # use OpenSSL as default implementation
   if size_of_voidp < 8
     sha3 = 'openssl'
@@ -733,7 +733,7 @@ if sha3 == 'auto'
 endif
 
 if sha3 == 'openssl'
-  if not openssl.found() or openssl.version() < '3.2'
+  if not openssl.found() or openssl.version().version_compare('<3.2')
     error(
       'OpenSSL-based SHA3 implementation requested, but openssl was not found or is too old.',
     )
