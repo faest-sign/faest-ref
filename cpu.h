@@ -101,7 +101,7 @@ bool cpu_supports(unsigned int caps);
 // building with -mvaes
 #define CPU_SUPPORTS_VAES_256 CPU_SUPPORTS_AESNI_AVX2
 #define CPU_SUPPORTS_VAES_512 (CPU_SUPPORTS_AESNI_AVX2 && CPU_SUPPORTS_AVX512F)
-#elif defined(BUILTIN_CPU_SUPPORTED) && !CLANG_CHECK(19, 1) && !GNUC_CHECK(11, 1)
+#elif defined(BUILTIN_CPU_SUPPORTED) && (CLANG_CHECK(19, 1) || GNUC_CHECK(11, 1))
 #define CPU_SUPPORTS_VAES_256 (CPU_SUPPORTS_AESNI_AVX2 && __builtin_cpu_supports("vaes"))
 #define CPU_SUPPORTS_VAES_512                                                                      \
   (CPU_SUPPORTS_AESNI_AVX2 && CPU_SUPPORTS_AVX512F && __builtin_cpu_supports("vaes"))
