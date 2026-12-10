@@ -10,6 +10,15 @@
 
 #if FAEST_FIELDS == FAEST_FIELDS_USE_SSE2
 
+// Extract a polynomial limb without aliasing the register storage as uint64_t.
+ATTR_TARGET_SSE2 ATTR_CONST ATTR_ALWAYS_INLINE ATTR_ARTIFICIAL static inline uint64_t
+bf_word(__m128i value, unsigned int lane) {
+  if (lane) {
+    value = _mm_srli_si128(value, 8);
+  }
+  return (uint64_t)_mm_cvtsi128_si64(value);
+}
+
 // Build all eight full-register bit masks in parallel.
 ATTR_TARGET_SSE2 ATTR_ALWAYS_INLINE static inline void bf_sse2_bit_masks(__m128i* masks,
                                                                          uint8_t rhs) {

@@ -8,15 +8,6 @@
 // Included by fields.h after the common field types and sizes.
 #include <emmintrin.h>
 
-// Extract a polynomial limb without aliasing the register storage as uint64_t.
-ATTR_CONST ATTR_ALWAYS_INLINE ATTR_ARTIFICIAL static inline uint64_t bf_word(__m128i value,
-                                                                             unsigned int lane) {
-  if (lane) {
-    value = _mm_srli_si128(value, 8);
-  }
-  return (uint64_t)_mm_cvtsi128_si64(value);
-}
-
 typedef struct {
   __m128i values[1];
 } bf128_t;

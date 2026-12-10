@@ -11,6 +11,15 @@
 #if FAEST_FIELDS == FAEST_FIELDS_USE_AVX2
 #define TARGET ATTR_TARGET_AVX2 ATTR_TARGET_PCLMUL
 
+#if defined(FAEST_TESTS)
+TARGET ATTR_CONST ATTR_ALWAYS_INLINE static inline uint64_t bf_word(__m256i value,
+                                                                    unsigned int lane) {
+  const __m128i half =
+      lane < 2 ? _mm256_castsi256_si128(value) : _mm256_extracti128_si256(value, 1);
+  return bf_word128(half, lane & 1u);
+}
+#endif
+
 // Build all eight full-register bit masks in parallel.
 TARGET ATTR_ALWAYS_INLINE static inline void bf_avx2_bit_masks(__m256i* masks, uint8_t rhs) {
   const __m256i bits       = _mm256_setr_epi32(1, 2, 4, 8, 1, 2, 4, 8);

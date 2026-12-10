@@ -10,6 +10,12 @@
 
 #if FAEST_FIELDS == FAEST_FIELDS_USE_NEON
 
+// Extract a polynomial limb without aliasing the register storage as uint64_t.
+ATTR_CONST ATTR_ALWAYS_INLINE ATTR_ARTIFICIAL static inline uint64_t bf_word(uint64x2_t value,
+                                                                             unsigned int lane) {
+  return lane ? vgetq_lane_u64(value, 1) : vgetq_lane_u64(value, 0);
+}
+
 // Build all eight full-register bit masks in parallel.
 ATTR_ALWAYS_INLINE static inline void bf_neon_bit_masks(uint64x2_t* masks, uint8_t rhs) {
   const uint8_t bit_values[8] = {1, 2, 4, 8, 16, 32, 64, 128};

@@ -18,12 +18,6 @@ ATTR_CONST ATTR_ALWAYS_INLINE ATTR_ARTIFICIAL static inline uint64x2_t bf_neon_l
   return vcombine_u64(vcreate_u64(low), vdup_n_u64(0));
 }
 
-// Extract a polynomial limb without aliasing the register storage as uint64_t.
-ATTR_CONST ATTR_ALWAYS_INLINE ATTR_ARTIFICIAL static inline uint64_t bf_word(uint64x2_t value,
-                                                                             unsigned int lane) {
-  return lane ? vgetq_lane_u64(value, 1) : vgetq_lane_u64(value, 0);
-}
-
 // Byte-vector accesses permit unaligned serialized input and output.
 ATTR_PURE ATTR_ALWAYS_INLINE ATTR_ARTIFICIAL static inline uint64x2_t
 bf_neon_load(const uint8_t* src) {

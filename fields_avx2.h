@@ -8,15 +8,6 @@
 // Included by fields.h when AVX2 is explicitly selected.
 #include <immintrin.h>
 
-ATTR_CONST ATTR_ALWAYS_INLINE ATTR_ARTIFICIAL static inline uint64_t bf_word(__m256i value,
-                                                                             unsigned int lane) {
-  __m128i half = lane < 2 ? _mm256_castsi256_si128(value) : _mm256_extracti128_si256(value, 1);
-  if (lane & 1) {
-    half = _mm_srli_si128(half, 8);
-  }
-  return (uint64_t)_mm_cvtsi128_si64(half);
-}
-
 typedef struct {
   __m256i values[1];
 } bf128_t;
