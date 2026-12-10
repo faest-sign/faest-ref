@@ -9,7 +9,7 @@
 #include <immintrin.h>
 
 typedef struct {
-  __m256i values[1];
+  __m128i values[1];
 } bf128_t;
 
 typedef struct {
@@ -32,30 +32,30 @@ typedef struct {
   __m256i values[3];
 } bf768_t;
 
-#define BF128_ALIGN 32
+#define BF128_ALIGN 16
 #define BF192_ALIGN 32
 #define BF256_ALIGN 32
 
 // GF(2^128) implementation
 
 ATTR_ALWAYS_INLINE ATTR_ARTIFICIAL static inline void bf128_load(bf128_t* dst, const uint8_t* src) {
-  dst->values[0] = _mm256_zextsi128_si256(_mm_loadu_si128((const __m128i*)src));
+  dst->values[0] = _mm_loadu_si128((const __m128i*)src);
 }
 
 ATTR_ALWAYS_INLINE ATTR_ARTIFICIAL static inline void bf128_store(uint8_t* dst,
                                                                   const bf128_t* src) {
-  _mm_storeu_si128((__m128i*)dst, _mm256_castsi256_si128(src->values[0]));
+  _mm_storeu_si128((__m128i*)dst, src->values[0]);
 }
 
 ATTR_CONST ATTR_ALWAYS_INLINE ATTR_ARTIFICIAL static inline bf128_t bf128_zero(void) {
   bf128_t ret;
-  ret.values[0] = _mm256_setzero_si256();
+  ret.values[0] = _mm_setzero_si128();
   return ret;
 }
 
 ATTR_CONST ATTR_ALWAYS_INLINE ATTR_ARTIFICIAL static inline bf128_t bf128_from_bit(uint8_t bit) {
   bf128_t ret;
-  ret.values[0] = _mm256_set_epi64x(0, 0, 0, bit & 1u);
+  ret.values[0] = _mm_set_epi64x(0, bit & 1u);
   return ret;
 }
 
@@ -65,7 +65,7 @@ ATTR_CONST ATTR_ALWAYS_INLINE ATTR_ARTIFICIAL static inline bf128_t bf128_one(vo
 
 ATTR_ALWAYS_INLINE ATTR_ARTIFICIAL static inline void bf128_add(bf128_t* dst, const bf128_t* lhs,
                                                                 const bf128_t* rhs) {
-  dst->values[0] = _mm256_xor_si256(lhs->values[0], rhs->values[0]);
+  dst->values[0] = _mm_xor_si128(lhs->values[0], rhs->values[0]);
 }
 
 ATTR_ALWAYS_INLINE ATTR_ARTIFICIAL static inline void bf128_add_inplace(bf128_t* lhs,
@@ -75,8 +75,8 @@ ATTR_ALWAYS_INLINE ATTR_ARTIFICIAL static inline void bf128_add_inplace(bf128_t*
 
 ATTR_ALWAYS_INLINE ATTR_ARTIFICIAL static inline void
 bf128_mul_bit(bf128_t* dst, const bf128_t* lhs, uint8_t rhs) {
-  const __m256i mask = _mm256_set1_epi32(-(int)(rhs & 1u));
-  dst->values[0]     = _mm256_and_si256(lhs->values[0], mask);
+  const __m128i mask = _mm_set1_epi32(-(int)(rhs & 1u));
+  dst->values[0]     = _mm_and_si128(lhs->values[0], mask);
 }
 
 // Multiply lhs by each bit of rhs, from least to most significant.

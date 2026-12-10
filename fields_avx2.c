@@ -12,6 +12,14 @@
 #define TARGET ATTR_TARGET_AVX2 ATTR_TARGET_PCLMUL
 
 #if defined(FAEST_TESTS)
+TARGET ATTR_CONST ATTR_ALWAYS_INLINE static inline uint64_t bf_word128(__m128i value,
+                                                                       unsigned int lane) {
+  if (lane) {
+    value = _mm_srli_si128(value, 8);
+  }
+  return (uint64_t)_mm_cvtsi128_si64(value);
+}
+
 TARGET ATTR_CONST ATTR_ALWAYS_INLINE static inline uint64_t bf_word(__m256i value,
                                                                     unsigned int lane) {
   const __m128i half =
@@ -142,7 +150,7 @@ TARGET static inline void bf128_reduce(bf128_t* dst, __m128i low, __m128i high) 
   result                 = _mm256_xor_si256(result, bf_shift_word(carry));
   const __m256i overflow = _mm256_zextsi128_si256(_mm_srli_si128(_mm256_castsi256_si128(carry), 8));
   result                 = _mm256_xor_si256(result, bf_fold_7_2_1(overflow));
-  dst->values[0]         = _mm256_zextsi128_si256(_mm256_castsi256_si128(result));
+  dst->values[0]         = _mm256_castsi256_si128(result);
 }
 
 TARGET static inline void bf192_reduce(bf192_t* dst, __m128i product0, __m128i product1,
@@ -178,15 +186,15 @@ TARGET void bf128_mul_bit_8(bf128_t* dst, const bf128_t* lhs, uint8_t rhs) {
   __m256i masks[8];
   bf_avx2_bit_masks(masks, rhs);
 
-  const __m256i value = lhs->values[0];
+  const __m128i value = lhs->values[0];
   for (unsigned int i = 0; i != 8; ++i) {
-    dst[i].values[0] = _mm256_and_si256(value, masks[i]);
+    dst[i].values[0] = _mm_and_si128(value, _mm256_castsi256_si128(masks[i]));
   }
 }
 
 TARGET void bf128_mul(bf128_t* dst, const bf128_t* lhs, const bf128_t* rhs) {
-  const __m128i left  = _mm256_castsi256_si128(lhs->values[0]);
-  const __m128i right = _mm256_castsi256_si128(rhs->values[0]);
+  const __m128i left  = lhs->values[0];
+  const __m128i right = rhs->values[0];
   __m128i low, high;
   bf_clmul128(&low, &high, left, right);
   bf128_reduce(dst, low, high);
@@ -197,7 +205,7 @@ TARGET void bf128_mul_inplace(bf128_t* lhs, const bf128_t* rhs) {
 }
 
 TARGET void bf128_mul_64_inplace(bf128_t* lhs, bf64_t rhs) {
-  const __m128i left  = _mm256_castsi256_si128(lhs->values[0]);
+  const __m128i left  = lhs->values[0];
   const __m128i right = _mm_set_epi64x(0, (long long)rhs);
   __m128i low, high;
   bf_clmul128_64(&low, &high, left, right);
@@ -205,7 +213,7 @@ TARGET void bf128_mul_64_inplace(bf128_t* lhs, bf64_t rhs) {
 }
 
 TARGET void bf128_square(bf128_t* dst, const bf128_t* lhs) {
-  const __m256i square = bf_square_expand(_mm256_castsi256_si128(lhs->values[0]));
+  const __m256i square = bf_square_expand(lhs->values[0]);
   bf128_reduce(dst, _mm256_castsi256_si128(square), _mm256_extracti128_si256(square, 1));
 }
 
@@ -213,7 +221,11 @@ TARGET void bf128_square(bf128_t* dst, const bf128_t* lhs) {
 TARGET void bf128_sum_poly(bf128_t* dst, const bf128_t* xs) {
   *dst = xs[128 - 1];
   for (unsigned int i = 1; i != 128; ++i) {
-    bf_shift_reduce(dst->values, 2, BF128_MODULUS, 1);
+    const __m128i value     = dst->values[0];
+    const uint64_t overflow = bf_word128(value, 1) >> 63;
+    const __m128i carry     = _mm_slli_si128(_mm_srli_epi64(value, 63), 8);
+    dst->values[0]          = _mm_xor_si128(_mm_or_si128(_mm_slli_epi64(value, 1), carry),
+                                            _mm_set_epi64x(0, (long long)(BF128_MODULUS & -overflow)));
     bf128_add_inplace(dst, &xs[128 - 1 - i]);
   }
 }
@@ -396,7 +408,7 @@ TARGET void bf256_sq_bit(bf256_t* out_tag, const bf256_t* in_tag) {
 // The upper product is at most as wide as rhs. Folding it by the low modulus
 // polynomial therefore fits below the field boundary without another reduction.
 TARGET void bf384_mul_128_inplace(bf384_t* lhs, const bf128_t* rhs) {
-  const __m128i right = _mm256_castsi256_si128(rhs->values[0]);
+  const __m128i right = rhs->values[0];
 
   __m128i low0, high0, low1, high1, low2, high2;
   bf_clmul128(&low0, &high0, bf_half(lhs->values, 0), right);
