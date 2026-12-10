@@ -35,8 +35,8 @@ namespace {
 
     auto max_cpu = *std::max_element(cpus.begin(), cpus.end());
 
-    cpu_set_t* cpuset        = CPU_ALLOC(max_cpu);
-    const size_t cpuset_size = CPU_ALLOC_SIZE(max_cpu);
+    cpu_set_t* cpuset        = CPU_ALLOC(max_cpu + 1);
+    const size_t cpuset_size = CPU_ALLOC_SIZE(max_cpu + 1);
 
     CPU_ZERO_S(cpuset_size, cpuset);
     for (auto cpu : cpus) {
