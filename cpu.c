@@ -136,7 +136,7 @@ static unsigned init_caps(void) {
 static unsigned int cpu_caps = UINT_MAX;
 
 #if defined(ATTR_CONSTRUCTOR)
-ATTR_CONSTRUCTOR void do_init_caps() {
+ATTR_CONSTRUCTOR void do_init_caps(void) {
   cpu_caps = init_caps();
 }
 #endif
