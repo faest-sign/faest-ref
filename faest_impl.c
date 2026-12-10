@@ -159,7 +159,17 @@ static void hash_mu(uint8_t* mu, const uint8_t* owf_input, size_t owf_input_size
   H2_init(&h1_ctx, lambda);
   H2_update(&h1_ctx, owf_input, owf_input_size);
   H2_update(&h1_ctx, owf_output, owf_output_size);
+
+  // process at most SIZE_MAX / 8 bytes for messages since in some paths the size is converted to
+  // bits
+  const size_t chunk_size = SIZE_MAX >> 3;
+  while (msglen > chunk_size) {
+    H2_update(&h1_ctx, msg, chunk_size);
+    msg += chunk_size;
+    msglen -= chunk_size;
+  }
   H2_update(&h1_ctx, msg, msglen);
+
   H2_0_final(&h1_ctx, mu, lambda / 4); // 2 * lambda_bytes
 }
 
