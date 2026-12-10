@@ -1,5 +1,13 @@
 # Changelog
 
+## Version 3.0.4 -- 2026-12-10
+
+* Work around clang optimizations wrt. ANDs with masks from secret bits (#36)
+* Error out on large messages and sigantures on 32 bit systems (#38)
+* Clear more buffers storing secrets.
+* Make randomness sampling more robust.
+* Some bug fixes
+
 ## Version 3.0.3 -- 2026-10-22
 
 * Add SSE2 / AVX2+PCLMUL / NEON implementation of the finite field arithmetic (compile-time selection).
