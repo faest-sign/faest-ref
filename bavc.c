@@ -414,6 +414,7 @@ static void reconstruct_subtree(uint8_t* leaves, uint8_t* scratch, const uint8_t
       i = j % params->tau1;
       j = half + j / params->tau1;
     }
+
     const unsigned int longer = i < params->tau1 ? i : params->tau1;
     const unsigned int offset = i * (half - 1) + longer * half + j - (j > i_delta[i]);
     assert(j != i_delta[i]);

@@ -190,7 +190,7 @@ void vole_commit(const uint8_t* rootKey, const uint8_t* iv, unsigned int ellhat,
   }
 
   faest_free(scratch);
-  const unsigned int mask_bits = ellhat - ell;
+  const unsigned int mask_bits  = ellhat - ell;
   byte_matrix_t V_columns       = alloc_matrix(mask_bits, lambda_minus_w_grind_bytes);
   const byte_matrix_t mask_rows = {V.data + ell_bytes, V.stride};
   transpose_matrix(&mask_rows, &V_columns, lambda_minus_w_grind, mask_bits);
@@ -415,7 +415,7 @@ bool vole_reconstruct(uint8_t* com, const byte_matrix_t* Q_dest, const uint8_t* 
   bavc_rec.s = sd_i = NULL;
   faest_free(scratch);
 
-  const unsigned int mask_bits = ellhat - ell;
+  const unsigned int mask_bits  = ellhat - ell;
   byte_matrix_t Q_columns       = alloc_matrix(mask_bits, lambda_minus_w_grind_bytes);
   const byte_matrix_t mask_rows = {Q.data + ell_bytes, Q.stride};
   transpose_matrix(&mask_rows, &Q_columns, lambda_minus_w_grind, mask_bits);
