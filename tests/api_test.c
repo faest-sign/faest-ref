@@ -12,6 +12,8 @@
 #include <stdio.h>
 #include <string.h>
 #include <stdlib.h>
+#include <stdint.h>
+#include <limits.h>
 
 #if defined(__WIN32__)
 #define LL_FMT "%I64u"
@@ -25,6 +27,40 @@
 #define VALGRIND_MAKE_MEM_UNDEFINED(p, size)
 #define VALGRIND_MAKE_MEM_DEFINED(p, size)
 #endif
+
+static int test_invalid_parameters(unsigned char* pk, unsigned char* sk, unsigned char* sm,
+                                   unsigned long long smlen) {
+  const unsigned char message[32] = {0};
+  unsigned char output[sizeof(message)];
+  unsigned long long length = 0;
+
+#define CHECK_INVALID(call)                                                                        \
+  do {                                                                                             \
+    const int ret = (call);                                                                        \
+    if (ret != -1) {                                                                               \
+      printf("%s returned %d, expected -1\n", #call, ret);                                         \
+      return -1;                                                                                   \
+    }                                                                                              \
+  } while (0)
+
+  CHECK_INVALID(crypto_sign_keypair(NULL, sk));
+  CHECK_INVALID(crypto_sign_keypair(pk, NULL));
+
+  CHECK_INVALID(crypto_sign(NULL, &length, message, sizeof(message), sk));
+  CHECK_INVALID(crypto_sign(sm, NULL, message, sizeof(message), sk));
+  CHECK_INVALID(crypto_sign(sm, &length, NULL, sizeof(message), sk));
+  CHECK_INVALID(crypto_sign(sm, &length, message, sizeof(message), NULL));
+
+  CHECK_INVALID(crypto_sign_open(NULL, &length, sm, smlen, pk));
+  CHECK_INVALID(crypto_sign_open(output, NULL, sm, smlen, pk));
+  CHECK_INVALID(crypto_sign_open(output, &length, NULL, smlen, pk));
+  CHECK_INVALID(crypto_sign_open(output, &length, sm, smlen, NULL));
+  CHECK_INVALID(crypto_sign_open(output, &length, sm, 0, pk));
+  CHECK_INVALID(crypto_sign_open(output, &length, sm, CRYPTO_BYTES - 1, pk));
+
+#undef CHECK_INVALID
+  return 0;
+}
 
 int main(void) {
   unsigned char pk[CRYPTO_PUBLICKEYBYTES] = {0};
@@ -72,6 +108,11 @@ int main(void) {
   }
   if (memcmp(message, omessage, sizeof(message)) != 0) {
     printf("message mismatch after verification\n");
+    free(sm);
+    return -1;
+  }
+
+  if (test_invalid_parameters(pk, sk, sm, smlen) != 0) {
     free(sm);
     return -1;
   }
