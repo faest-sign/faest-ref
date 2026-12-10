@@ -97,7 +97,7 @@ namespace {
     }
 
     bool operator==(bf8 other) const {
-      return value == other.value;
+      return as_uint8() == other.as_uint8();
     }
 
 #if defined(HAVE_NTL)
@@ -191,7 +191,7 @@ namespace {
     }
 
     bool operator==(bf64 other) const {
-      return value == other.value;
+      return as_uint8() == other.as_uint8();
     }
 
 #if defined(HAVE_NTL)
@@ -303,20 +303,17 @@ namespace {
     }
 
     bool operator==(bf128 other) const {
-      return BF_VALUE(value, 0) == BF_VALUE(other.value, 0) &&
-             BF_VALUE(value, 1) == BF_VALUE(other.value, 1);
+      return as_uint8() == other.as_uint8();
     }
 
 #if defined(HAVE_NTL)
     GF2X as_ntl() const {
+      const auto data = as_uint8();
       GF2X ret;
-      auto v = BF_VALUE(value, 0);
-      for (unsigned int i = 0; i != sizeof(v) * 8 && v; ++i, v >>= 1) {
-        SetCoeff(ret, i, v & 1);
-      }
-      v = BF_VALUE(value, 1);
-      for (unsigned int i = 0; i != sizeof(v) * 8 && v; ++i, v >>= 1) {
-        SetCoeff(ret, i + 64, v & 1);
+      for (size_t byte = 0; byte != data.size(); ++byte) {
+        for (unsigned int bit = 0; bit != 8; ++bit) {
+          SetCoeff(ret, 8 * byte + bit, (data[byte] >> bit) & 1u);
+        }
       }
       return ret;
     }
@@ -390,8 +387,10 @@ namespace {
   };
 
   static inline std::ostream& operator<<(std::ostream& stream, bf128 v) {
-    const auto value = v.as_internal();
-    stream << boost::format("%08x %08x") % BF_VALUE(value, 1) % BF_VALUE(value, 0);
+    const auto data = v.as_uint8();
+    for (auto byte = data.rbegin(); byte != data.rend(); ++byte) {
+      stream << boost::format("%02x") % static_cast<unsigned int>(*byte);
+    }
     return stream;
   }
 
@@ -453,25 +452,17 @@ namespace {
     }
 
     bool operator==(bf192 other) const {
-      return BF_VALUE(value, 0) == BF_VALUE(other.value, 0) &&
-             BF_VALUE(value, 1) == BF_VALUE(other.value, 1) &&
-             BF_VALUE(value, 2) == BF_VALUE(other.value, 2);
+      return as_uint8() == other.as_uint8();
     }
 
 #if defined(HAVE_NTL)
     GF2X as_ntl() const {
+      const auto data = as_uint8();
       GF2X ret;
-      auto v = BF_VALUE(value, 0);
-      for (unsigned int i = 0; i != sizeof(v) * 8 && v; ++i, v >>= 1) {
-        SetCoeff(ret, i, v & 1);
-      }
-      v = BF_VALUE(value, 1);
-      for (unsigned int i = 0; i != sizeof(v) * 8 && v; ++i, v >>= 1) {
-        SetCoeff(ret, i + 64, v & 1);
-      }
-      v = BF_VALUE(value, 2);
-      for (unsigned int i = 0; i != sizeof(v) * 8 && v; ++i, v >>= 1) {
-        SetCoeff(ret, i + 128, v & 1);
+      for (size_t byte = 0; byte != data.size(); ++byte) {
+        for (unsigned int bit = 0; bit != 8; ++bit) {
+          SetCoeff(ret, 8 * byte + bit, (data[byte] >> bit) & 1u);
+        }
       }
       return ret;
     }
@@ -545,9 +536,10 @@ namespace {
   };
 
   static inline std::ostream& operator<<(std::ostream& stream, bf192 v) {
-    const auto value = v.as_internal();
-    stream << boost::format("%08x %08x %08x") % BF_VALUE(value, 2) % BF_VALUE(value, 1) %
-                  BF_VALUE(value, 0);
+    const auto data = v.as_uint8();
+    for (auto byte = data.rbegin(); byte != data.rend(); ++byte) {
+      stream << boost::format("%02x") % static_cast<unsigned int>(*byte);
+    }
     return stream;
   }
 
@@ -609,30 +601,17 @@ namespace {
     }
 
     bool operator==(bf256 other) const {
-      return BF_VALUE(value, 0) == BF_VALUE(other.value, 0) &&
-             BF_VALUE(value, 1) == BF_VALUE(other.value, 1) &&
-             BF_VALUE(value, 2) == BF_VALUE(other.value, 2) &&
-             BF_VALUE(value, 3) == BF_VALUE(other.value, 3);
+      return as_uint8() == other.as_uint8();
     }
 
 #if defined(HAVE_NTL)
     GF2X as_ntl() const {
+      const auto data = as_uint8();
       GF2X ret;
-      auto v = BF_VALUE(value, 0);
-      for (unsigned int i = 0; i != sizeof(v) * 8 && v; ++i, v >>= 1) {
-        SetCoeff(ret, i, v & 1);
-      }
-      v = BF_VALUE(value, 1);
-      for (unsigned int i = 0; i != sizeof(v) * 8 && v; ++i, v >>= 1) {
-        SetCoeff(ret, i + 64, v & 1);
-      }
-      v = BF_VALUE(value, 2);
-      for (unsigned int i = 0; i != sizeof(v) * 8 && v; ++i, v >>= 1) {
-        SetCoeff(ret, i + 128, v & 1);
-      }
-      v = BF_VALUE(value, 3);
-      for (unsigned int i = 0; i != sizeof(v) * 8 && v; ++i, v >>= 1) {
-        SetCoeff(ret, i + 192, v & 1);
+      for (size_t byte = 0; byte != data.size(); ++byte) {
+        for (unsigned int bit = 0; bit != 8; ++bit) {
+          SetCoeff(ret, 8 * byte + bit, (data[byte] >> bit) & 1u);
+        }
       }
       return ret;
     }
@@ -706,9 +685,10 @@ namespace {
   };
 
   static inline std::ostream& operator<<(std::ostream& stream, bf256 v) {
-    const auto value = v.as_internal();
-    stream << boost::format("%08x %08x %08x %08x") % BF_VALUE(value, 3) % BF_VALUE(value, 2) %
-                  BF_VALUE(value, 1) % BF_VALUE(value, 0);
+    const auto data = v.as_uint8();
+    for (auto byte = data.rbegin(); byte != data.rend(); ++byte) {
+      stream << boost::format("%02x") % static_cast<unsigned int>(*byte);
+    }
     return stream;
   }
 } // namespace

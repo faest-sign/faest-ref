@@ -7,8 +7,6 @@
 
 // Included by fields.h after the common field types and sizes.
 
-#define BF_VALUE(v, i) ((v).values[i])
-
 typedef struct {
   uint64_t values[2];
 } bf128_t;
@@ -42,8 +40,8 @@ typedef struct {
 ATTR_ALWAYS_INLINE ATTR_ARTIFICIAL static inline void bf128_load(bf128_t* dst, const uint8_t* src) {
 #if defined(FAEST_IS_BIG_ENDIAN)
   for (unsigned int i = 0; i != BF128_NUM_BYTES / sizeof(uint64_t); ++i, src += sizeof(uint64_t)) {
-    memcpy(&BF_VALUE(*dst, i), src, sizeof(uint64_t));
-    BF_VALUE(*dst, i) = le64toh(BF_VALUE(*dst, i));
+    memcpy(&dst->values[i], src, sizeof(uint64_t));
+    dst->values[i] = le64toh(dst->values[i]);
   }
 #else
   memcpy(dst, src, BF128_NUM_BYTES);
@@ -54,7 +52,7 @@ ATTR_ALWAYS_INLINE ATTR_ARTIFICIAL static inline void bf128_store(uint8_t* dst,
                                                                   const bf128_t* src) {
 #if defined(FAEST_IS_BIG_ENDIAN)
   for (unsigned int i = 0; i != BF128_NUM_BYTES / sizeof(uint64_t); ++i, dst += sizeof(uint64_t)) {
-    uint64_t tmp = htole64(BF_VALUE(*src, i));
+    uint64_t tmp = htole64(src->values[i]);
     memcpy(dst, &tmp, sizeof(tmp));
   }
 #else
@@ -110,8 +108,8 @@ void bf128_mul_64_inplace(bf128_t* lhs, bf64_t rhs);
 ATTR_ALWAYS_INLINE ATTR_ARTIFICIAL static inline void bf192_load(bf192_t* dst, const uint8_t* src) {
 #if defined(FAEST_IS_BIG_ENDIAN)
   for (unsigned int i = 0; i != BF192_NUM_BYTES / sizeof(uint64_t); ++i, src += sizeof(uint64_t)) {
-    memcpy(&BF_VALUE(*dst, i), src, sizeof(uint64_t));
-    BF_VALUE(*dst, i) = le64toh(BF_VALUE(*dst, i));
+    memcpy(&dst->values[i], src, sizeof(uint64_t));
+    dst->values[i] = le64toh(dst->values[i]);
   }
 #else
   memcpy(dst, src, BF192_NUM_BYTES);
@@ -122,7 +120,7 @@ ATTR_ALWAYS_INLINE ATTR_ARTIFICIAL static inline void bf192_store(uint8_t* dst,
                                                                   const bf192_t* src) {
 #if defined(FAEST_IS_BIG_ENDIAN)
   for (unsigned int i = 0; i != BF192_NUM_BYTES / sizeof(uint64_t); ++i, dst += sizeof(uint64_t)) {
-    uint64_t tmp = htole64(BF_VALUE(*src, i));
+    uint64_t tmp = htole64(src->values[i]);
     memcpy(dst, &tmp, sizeof(tmp));
   }
 #else
@@ -178,8 +176,8 @@ void bf192_mul_64_inplace(bf192_t* lhs, bf64_t rhs);
 ATTR_ALWAYS_INLINE ATTR_ARTIFICIAL static inline void bf256_load(bf256_t* dst, const uint8_t* src) {
 #if defined(FAEST_IS_BIG_ENDIAN)
   for (unsigned int i = 0; i != BF256_NUM_BYTES / sizeof(uint64_t); ++i, src += sizeof(uint64_t)) {
-    memcpy(&BF_VALUE(*dst, i), src, sizeof(uint64_t));
-    BF_VALUE(*dst, i) = le64toh(BF_VALUE(*dst, i));
+    memcpy(&dst->values[i], src, sizeof(uint64_t));
+    dst->values[i] = le64toh(dst->values[i]);
   }
 #else
   memcpy(dst, src, BF256_NUM_BYTES);
@@ -190,7 +188,7 @@ ATTR_ALWAYS_INLINE ATTR_ARTIFICIAL static inline void bf256_store(uint8_t* dst,
                                                                   const bf256_t* src) {
 #if defined(FAEST_IS_BIG_ENDIAN)
   for (unsigned int i = 0; i != BF256_NUM_BYTES / sizeof(uint64_t); ++i, dst += sizeof(uint64_t)) {
-    uint64_t tmp = htole64(BF_VALUE(*src, i));
+    uint64_t tmp = htole64(src->values[i]);
     memcpy(dst, &tmp, sizeof(tmp));
   }
 #else
@@ -246,8 +244,8 @@ void bf256_mul_64_inplace(bf256_t* lhs, bf64_t rhs);
 ATTR_ALWAYS_INLINE ATTR_ARTIFICIAL static inline void bf384_load(bf384_t* dst, const uint8_t* src) {
 #if defined(FAEST_IS_BIG_ENDIAN)
   for (unsigned int i = 0; i != BF384_NUM_BYTES / sizeof(uint64_t); ++i, src += sizeof(uint64_t)) {
-    memcpy(&BF_VALUE(*dst, i), src, sizeof(uint64_t));
-    BF_VALUE(*dst, i) = le64toh(BF_VALUE(*dst, i));
+    memcpy(&dst->values[i], src, sizeof(uint64_t));
+    dst->values[i] = le64toh(dst->values[i]);
   }
 #else
   memcpy(dst, src, BF384_NUM_BYTES);
@@ -258,7 +256,7 @@ ATTR_ALWAYS_INLINE ATTR_ARTIFICIAL static inline void bf384_store(uint8_t* dst,
                                                                   const bf384_t* src) {
 #if defined(FAEST_IS_BIG_ENDIAN)
   for (unsigned int i = 0; i != BF384_NUM_BYTES / sizeof(uint64_t); ++i, dst += sizeof(uint64_t)) {
-    uint64_t tmp = htole64(BF_VALUE(*src, i));
+    uint64_t tmp = htole64(src->values[i]);
     memcpy(dst, &tmp, sizeof(tmp));
   }
 #else
@@ -292,8 +290,8 @@ ATTR_ALWAYS_INLINE ATTR_ARTIFICIAL static inline void bf384_add_inplace(bf384_t*
 ATTR_ALWAYS_INLINE ATTR_ARTIFICIAL static inline void bf576_load(bf576_t* dst, const uint8_t* src) {
 #if defined(FAEST_IS_BIG_ENDIAN)
   for (unsigned int i = 0; i != BF576_NUM_BYTES / sizeof(uint64_t); ++i, src += sizeof(uint64_t)) {
-    memcpy(&BF_VALUE(*dst, i), src, sizeof(uint64_t));
-    BF_VALUE(*dst, i) = le64toh(BF_VALUE(*dst, i));
+    memcpy(&dst->values[i], src, sizeof(uint64_t));
+    dst->values[i] = le64toh(dst->values[i]);
   }
 #else
   memcpy(dst, src, BF576_NUM_BYTES);
@@ -304,7 +302,7 @@ ATTR_ALWAYS_INLINE ATTR_ARTIFICIAL static inline void bf576_store(uint8_t* dst,
                                                                   const bf576_t* src) {
 #if defined(FAEST_IS_BIG_ENDIAN)
   for (unsigned int i = 0; i != BF576_NUM_BYTES / sizeof(uint64_t); ++i, dst += sizeof(uint64_t)) {
-    uint64_t tmp = htole64(BF_VALUE(*src, i));
+    uint64_t tmp = htole64(src->values[i]);
     memcpy(dst, &tmp, sizeof(tmp));
   }
 #else
@@ -338,8 +336,8 @@ ATTR_ALWAYS_INLINE ATTR_ARTIFICIAL static inline void bf576_add_inplace(bf576_t*
 ATTR_ALWAYS_INLINE ATTR_ARTIFICIAL static inline void bf768_load(bf768_t* dst, const uint8_t* src) {
 #if defined(FAEST_IS_BIG_ENDIAN)
   for (unsigned int i = 0; i != BF768_NUM_BYTES / sizeof(uint64_t); ++i, src += sizeof(uint64_t)) {
-    memcpy(&BF_VALUE(*dst, i), src, sizeof(uint64_t));
-    BF_VALUE(*dst, i) = le64toh(BF_VALUE(*dst, i));
+    memcpy(&dst->values[i], src, sizeof(uint64_t));
+    dst->values[i] = le64toh(dst->values[i]);
   }
 #else
   memcpy(dst, src, BF768_NUM_BYTES);
@@ -350,7 +348,7 @@ ATTR_ALWAYS_INLINE ATTR_ARTIFICIAL static inline void bf768_store(uint8_t* dst,
                                                                   const bf768_t* src) {
 #if defined(FAEST_IS_BIG_ENDIAN)
   for (unsigned int i = 0; i != BF768_NUM_BYTES / sizeof(uint64_t); ++i, dst += sizeof(uint64_t)) {
-    uint64_t tmp = htole64(BF_VALUE(*src, i));
+    uint64_t tmp = htole64(src->values[i]);
     memcpy(dst, &tmp, sizeof(tmp));
   }
 #else

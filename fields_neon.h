@@ -35,8 +35,6 @@ ATTR_ALWAYS_INLINE ATTR_ARTIFICIAL static inline void bf_neon_store(uint8_t* dst
   vst1q_u8(dst, vreinterpretq_u8_u64(value));
 }
 
-#define BF_VALUE(v, i) bf_word((v).values[(i) / 2], (i) % 2)
-
 typedef struct {
   uint64x2_t values[1];
 } bf128_t;

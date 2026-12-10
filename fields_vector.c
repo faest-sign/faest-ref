@@ -80,8 +80,8 @@ ATTR_ALWAYS_INLINE ATTR_ARTIFICIAL static inline void bf128_and_64(bf128_t* dst,
 ATTR_CONST ATTR_ALWAYS_INLINE ATTR_ARTIFICIAL static inline bf128_t
 bf128_shift_right_64(bf128_t v1) {
   bf128_t ret;
-  BF_VALUE(ret, 0) = 0;
-  BF_VALUE(ret, 1) = BF_VALUE(v1, 0);
+  ret[0] = 0;
+  ret[1] = v1[0];
   return ret;
 }
 #endif
@@ -93,7 +93,7 @@ bf128_bit_to_uint64_mask(const bf128_t* value, unsigned int bit) {
   const unsigned int byte_idx = bit / 64;
   const unsigned int bit_idx  = bit % 64;
 
-  return -((BF_VALUE(*value, byte_idx) >> bit_idx) & 1);
+  return -(((*value)[byte_idx] >> bit_idx) & 1);
 }
 
 void bf128_mul_bit_8(bf128_t* dst, const bf128_t* lhs, uint8_t rhs) {
@@ -109,7 +109,7 @@ void bf128_mul(bf128_t* dst, const bf128_t* lhs, const bf128_t* rhs) {
   for (unsigned int idx = 1; idx != 128; ++idx) {
     const uint64_t mask = bf128_bit_to_uint64_mask(&tmp, 128 - 1);
     tmp                 = bf128_shift_left_1(tmp);
-    BF_VALUE(tmp, 0) ^= (mask & BF128_MODULUS);
+    tmp[0] ^= (mask & BF128_MODULUS);
 
     bf128_t tmp1;
     bf128_and_64(&tmp1, &tmp, bf128_bit_to_uint64_mask(rhs, idx));
@@ -120,12 +120,12 @@ void bf128_mul(bf128_t* dst, const bf128_t* lhs, const bf128_t* rhs) {
 void bf128_square(bf128_t* dst, const bf128_t* lhs) {
   ATTR_ALIGNED(16) uint64_t square[4];
   for (unsigned int i = 0; i != 2; ++i) {
-    bf_square_expand(square + 2 * i, BF_VALUE(*lhs, i));
+    bf_square_expand(square + 2 * i, (*lhs)[i]);
   }
   bf_square_reduce_7_2_1_2(square);
 
-  BF_VALUE(*dst, 0) = square[0];
-  BF_VALUE(*dst, 1) = square[1];
+  (*dst)[0] = square[0];
+  (*dst)[1] = square[1];
 }
 
 void bf128_mul_inplace(bf128_t* lhs, const bf128_t* rhs) {
@@ -134,7 +134,7 @@ void bf128_mul_inplace(bf128_t* lhs, const bf128_t* rhs) {
   for (unsigned int idx = 1; idx != 128; ++idx) {
     const uint64_t mask = bf128_bit_to_uint64_mask(&tmp, 128 - 1);
     tmp                 = bf128_shift_left_1(tmp);
-    BF_VALUE(tmp, 0) ^= (mask & BF128_MODULUS);
+    tmp[0] ^= (mask & BF128_MODULUS);
 
     bf128_t tmp1;
     bf128_and_64(&tmp1, &tmp, bf128_bit_to_uint64_mask(rhs, idx));
@@ -148,7 +148,7 @@ void bf128_mul_64_inplace(bf128_t* lhs, bf64_t rhs) {
   for (unsigned int idx = 1; idx != 64; ++idx) {
     const uint64_t mask = bf128_bit_to_uint64_mask(&tmp, 128 - 1);
     tmp                 = bf128_shift_left_1(tmp);
-    BF_VALUE(tmp, 0) ^= (mask & BF128_MODULUS);
+    tmp[0] ^= (mask & BF128_MODULUS);
 
     bf128_t tmp1;
     bf128_and_64(&tmp1, &tmp, bf64_bit_to_mask(rhs, idx));
@@ -160,7 +160,7 @@ void bf128_mul_64_inplace(bf128_t* lhs, bf64_t rhs) {
 static inline void bf128_dbl_inplace(bf128_t* lhs) {
   uint64_t mask = bf128_bit_to_uint64_mask(lhs, 128 - 1);
   *lhs          = bf128_shift_left_1(*lhs);
-  BF_VALUE(*lhs, 0) ^= (mask & BF128_MODULUS);
+  (*lhs)[0] ^= (mask & BF128_MODULUS);
 }
 
 void bf128_sum_poly(bf128_t* dst, const bf128_t* xs) {
@@ -181,10 +181,10 @@ ATTR_ALWAYS_INLINE ATTR_ARTIFICIAL static inline void bf192_and_64(bf192_t* dst,
 #else
 ATTR_CONST ATTR_ALWAYS_INLINE static inline bf192_t bf192_shift_right_64(bf192_t v1) {
   bf192_t ret;
-  BF_VALUE(ret, 0) = 0;
-  BF_VALUE(ret, 1) = BF_VALUE(v1, 0);
-  BF_VALUE(ret, 2) = BF_VALUE(v1, 1);
-  BF_VALUE(ret, 3) = 0;
+  ret[0] = 0;
+  ret[1] = v1[0];
+  ret[2] = v1[1];
+  ret[3] = 0;
   return ret;
 }
 #endif
@@ -205,7 +205,7 @@ bf192_bit_to_uint64_mask(const bf192_t* value, unsigned int bit) {
   const unsigned int byte_idx = bit / 64;
   const unsigned int bit_idx  = bit % 64;
 
-  return -((BF_VALUE(*value, byte_idx) >> bit_idx) & 1);
+  return -(((*value)[byte_idx] >> bit_idx) & 1);
 }
 
 void bf192_mul_bit_8(bf192_t* dst, const bf192_t* lhs, uint8_t rhs) {
@@ -221,7 +221,7 @@ void bf192_mul(bf192_t* dst, const bf192_t* lhs, const bf192_t* rhs) {
   for (unsigned int idx = 1; idx != 192; ++idx) {
     const uint64_t mask = bf192_bit_to_uint64_mask(&tmp, 192 - 1);
     tmp                 = bf192_shift_left_1(tmp);
-    BF_VALUE(tmp, 0) ^= (mask & BF192_MODULUS);
+    tmp[0] ^= (mask & BF192_MODULUS);
 
     bf192_t tmp1;
     bf192_and_64(&tmp1, &tmp, bf192_bit_to_uint64_mask(rhs, idx));
@@ -232,14 +232,14 @@ void bf192_mul(bf192_t* dst, const bf192_t* lhs, const bf192_t* rhs) {
 void bf192_square(bf192_t* dst, const bf192_t* lhs) {
   ATTR_ALIGNED(16) uint64_t square[6];
   for (unsigned int i = 0; i != 3; ++i) {
-    bf_square_expand(square + 2 * i, BF_VALUE(*lhs, i));
+    bf_square_expand(square + 2 * i, (*lhs)[i]);
   }
   bf_square_reduce_7_2_1_3(square);
 
-  BF_VALUE(*dst, 0) = square[0];
-  BF_VALUE(*dst, 1) = square[1];
-  BF_VALUE(*dst, 2) = square[2];
-  BF_VALUE(*dst, 3) = 0;
+  (*dst)[0] = square[0];
+  (*dst)[1] = square[1];
+  (*dst)[2] = square[2];
+  (*dst)[3] = 0;
 }
 
 void bf192_mul_inplace(bf192_t* lhs, const bf192_t* rhs) {
@@ -248,7 +248,7 @@ void bf192_mul_inplace(bf192_t* lhs, const bf192_t* rhs) {
   for (unsigned int idx = 1; idx != 192; ++idx) {
     const uint64_t mask = bf192_bit_to_uint64_mask(&tmp, 192 - 1);
     tmp                 = bf192_shift_left_1(tmp);
-    BF_VALUE(tmp, 0) ^= (mask & BF192_MODULUS);
+    tmp[0] ^= (mask & BF192_MODULUS);
 
     bf192_t tmp1;
     bf192_and_64(&tmp1, &tmp, bf192_bit_to_uint64_mask(rhs, idx));
@@ -262,7 +262,7 @@ void bf192_mul_64_inplace(bf192_t* lhs, bf64_t rhs) {
   for (unsigned int idx = 1; idx != 64; ++idx) {
     const uint64_t mask = bf192_bit_to_uint64_mask(&tmp, 192 - 1);
     tmp                 = bf192_shift_left_1(tmp);
-    BF_VALUE(tmp, 0) ^= (mask & BF192_MODULUS);
+    tmp[0] ^= (mask & BF192_MODULUS);
 
     bf192_t tmp1;
     bf192_and_64(&tmp1, &tmp, bf64_bit_to_mask(rhs, idx));
@@ -274,7 +274,7 @@ void bf192_mul_64_inplace(bf192_t* lhs, bf64_t rhs) {
 static inline void bf192_dbl_inplace(bf192_t* lhs) {
   uint64_t mask = bf192_bit_to_uint64_mask(lhs, 192 - 1);
   *lhs          = bf192_shift_left_1(*lhs);
-  BF_VALUE(*lhs, 0) ^= (mask & BF192_MODULUS);
+  (*lhs)[0] ^= (mask & BF192_MODULUS);
 }
 
 void bf192_sum_poly(bf192_t* dst, const bf192_t* xs) {
@@ -295,10 +295,10 @@ ATTR_ALWAYS_INLINE ATTR_ARTIFICIAL static inline void bf256_and_64(bf256_t* dst,
 #else
 ATTR_CONST ATTR_ALWAYS_INLINE static inline bf256_t bf256_shift_right_64(bf256_t v1) {
   bf256_t ret;
-  BF_VALUE(ret, 0) = 0;
-  BF_VALUE(ret, 1) = BF_VALUE(v1, 0);
-  BF_VALUE(ret, 2) = BF_VALUE(v1, 1);
-  BF_VALUE(ret, 3) = BF_VALUE(v1, 2);
+  ret[0] = 0;
+  ret[1] = v1[0];
+  ret[2] = v1[1];
+  ret[3] = v1[2];
   return ret;
 }
 #endif
@@ -310,7 +310,7 @@ bf256_bit_to_uint64_mask(const bf256_t* value, unsigned int bit) {
   const unsigned int byte_idx = bit / 64;
   const unsigned int bit_idx  = bit % 64;
 
-  return -((BF_VALUE(*value, byte_idx) >> bit_idx) & 1);
+  return -(((*value)[byte_idx] >> bit_idx) & 1);
 }
 
 void bf256_mul_bit_8(bf256_t* dst, const bf256_t* lhs, uint8_t rhs) {
@@ -339,14 +339,14 @@ void bf256_mul(bf256_t* dst, const bf256_t* lhs, const bf256_t* rhs) {
 void bf256_square(bf256_t* dst, const bf256_t* lhs) {
   ATTR_ALIGNED(16) uint64_t square[8];
   for (unsigned int i = 0; i != 4; ++i) {
-    bf_square_expand(square + 2 * i, BF_VALUE(*lhs, i));
+    bf_square_expand(square + 2 * i, (*lhs)[i]);
   }
   bf_square_reduce_10_5_2(square);
 
-  BF_VALUE(*dst, 0) = square[0];
-  BF_VALUE(*dst, 1) = square[1];
-  BF_VALUE(*dst, 2) = square[2];
-  BF_VALUE(*dst, 3) = square[3];
+  (*dst)[0] = square[0];
+  (*dst)[1] = square[1];
+  (*dst)[2] = square[2];
+  (*dst)[3] = square[3];
 }
 
 void bf256_mul_inplace(bf256_t* lhs, const bf256_t* rhs) {
@@ -421,12 +421,12 @@ bf384_shift_right_64(bf384_t v1) {
 #else
 ATTR_CONST ATTR_ALWAYS_INLINE static inline bf384_t bf384_shift_right_64(bf384_t v1) {
   bf384_t ret;
-  BF_VALUE(ret.inner[0], 0) = 0;
-  BF_VALUE(ret.inner[0], 1) = BF_VALUE(v1.inner[0], 0);
-  BF_VALUE(ret.inner[1], 0) = BF_VALUE(v1.inner[0], 1);
-  BF_VALUE(ret.inner[1], 1) = BF_VALUE(v1.inner[1], 0);
-  BF_VALUE(ret.inner[2], 0) = BF_VALUE(v1.inner[1], 1);
-  BF_VALUE(ret.inner[2], 1) = BF_VALUE(v1.inner[2], 0);
+  ret.inner[0][0] = 0;
+  ret.inner[0][1] = v1.inner[0][0];
+  ret.inner[1][0] = v1.inner[0][1];
+  ret.inner[1][1] = v1.inner[1][0];
+  ret.inner[2][0] = v1.inner[1][1];
+  ret.inner[2][1] = v1.inner[2][0];
   return ret;
 }
 #endif
@@ -447,7 +447,7 @@ bf384_bit_to_uint64_mask(const bf384_t* value, unsigned int bit) {
   const unsigned int byte_idx  = inner_bit / 64;
   const unsigned int bit_idx   = inner_bit % 64;
 
-  return -((BF_VALUE(value->inner[inner_idx], byte_idx) >> bit_idx) & 1);
+  return -((value->inner[inner_idx][byte_idx] >> bit_idx) & 1);
 }
 
 void bf384_mul_128_inplace(bf384_t* lhs, const bf128_t* rhs) {
@@ -490,18 +490,18 @@ bf576_shift_right_64(bf576_t v1) {
 ATTR_CONST ATTR_ALWAYS_INLINE ATTR_ARTIFICIAL static inline bf576_t
 bf576_shift_right_64(bf576_t v1) {
   bf576_t ret;
-  BF_VALUE(ret.inner[0], 0) = 0;
-  BF_VALUE(ret.inner[0], 1) = BF_VALUE(v1.inner[0], 0);
-  BF_VALUE(ret.inner[0], 2) = BF_VALUE(v1.inner[0], 1);
-  BF_VALUE(ret.inner[0], 3) = 0;
-  BF_VALUE(ret.inner[1], 0) = BF_VALUE(v1.inner[0], 2);
-  BF_VALUE(ret.inner[1], 1) = BF_VALUE(v1.inner[1], 0);
-  BF_VALUE(ret.inner[1], 2) = BF_VALUE(v1.inner[1], 1);
-  BF_VALUE(ret.inner[1], 3) = 0;
-  BF_VALUE(ret.inner[2], 0) = BF_VALUE(v1.inner[1], 2);
-  BF_VALUE(ret.inner[2], 1) = BF_VALUE(v1.inner[2], 0);
-  BF_VALUE(ret.inner[2], 2) = BF_VALUE(v1.inner[2], 1);
-  BF_VALUE(ret.inner[2], 3) = 0;
+  ret.inner[0][0] = 0;
+  ret.inner[0][1] = v1.inner[0][0];
+  ret.inner[0][2] = v1.inner[0][1];
+  ret.inner[0][3] = 0;
+  ret.inner[1][0] = v1.inner[0][2];
+  ret.inner[1][1] = v1.inner[1][0];
+  ret.inner[1][2] = v1.inner[1][1];
+  ret.inner[1][3] = 0;
+  ret.inner[2][0] = v1.inner[1][2];
+  ret.inner[2][1] = v1.inner[2][0];
+  ret.inner[2][2] = v1.inner[2][1];
+  ret.inner[2][3] = 0;
   return ret;
 }
 #endif
@@ -522,7 +522,7 @@ ATTR_PURE ATTR_ALWAYS_INLINE static inline uint64_t bf576_bit_to_uint64_mask(con
   const unsigned int byte_idx  = inner_bit / 64;
   const unsigned int bit_idx   = inner_bit % 64;
 
-  return -((BF_VALUE(value->inner[inner_idx], byte_idx) >> bit_idx) & 1);
+  return -((value->inner[inner_idx][byte_idx] >> bit_idx) & 1);
 }
 
 void bf576_mul_192_inplace(bf576_t* lhs, const bf192_t* rhs) {
@@ -563,18 +563,18 @@ bf768_shift_right_64(bf768_t v1) {
 #else
 ATTR_CONST ATTR_ALWAYS_INLINE static inline bf768_t bf768_shift_right_64(bf768_t v1) {
   bf768_t ret;
-  BF_VALUE(ret.inner[0], 0) = 0;
-  BF_VALUE(ret.inner[0], 1) = BF_VALUE(v1.inner[0], 0);
-  BF_VALUE(ret.inner[0], 2) = BF_VALUE(v1.inner[0], 1);
-  BF_VALUE(ret.inner[0], 3) = BF_VALUE(v1.inner[0], 2);
-  BF_VALUE(ret.inner[1], 0) = BF_VALUE(v1.inner[0], 3);
-  BF_VALUE(ret.inner[1], 1) = BF_VALUE(v1.inner[1], 0);
-  BF_VALUE(ret.inner[1], 2) = BF_VALUE(v1.inner[1], 1);
-  BF_VALUE(ret.inner[1], 3) = BF_VALUE(v1.inner[1], 2);
-  BF_VALUE(ret.inner[2], 0) = BF_VALUE(v1.inner[1], 3);
-  BF_VALUE(ret.inner[2], 1) = BF_VALUE(v1.inner[2], 0);
-  BF_VALUE(ret.inner[2], 2) = BF_VALUE(v1.inner[2], 1);
-  BF_VALUE(ret.inner[2], 3) = BF_VALUE(v1.inner[2], 2);
+  ret.inner[0][0] = 0;
+  ret.inner[0][1] = v1.inner[0][0];
+  ret.inner[0][2] = v1.inner[0][1];
+  ret.inner[0][3] = v1.inner[0][2];
+  ret.inner[1][0] = v1.inner[0][3];
+  ret.inner[1][1] = v1.inner[1][0];
+  ret.inner[1][2] = v1.inner[1][1];
+  ret.inner[1][3] = v1.inner[1][2];
+  ret.inner[2][0] = v1.inner[1][3];
+  ret.inner[2][1] = v1.inner[2][0];
+  ret.inner[2][2] = v1.inner[2][1];
+  ret.inner[2][3] = v1.inner[2][2];
   return ret;
 }
 #endif
@@ -595,7 +595,7 @@ bf768_bit_to_uint64_mask(const bf768_t* value, unsigned int bit) {
   const unsigned int byte_idx  = inner_bit / 64;
   const unsigned int bit_idx   = inner_bit % 64;
 
-  return -((BF_VALUE(value->inner[inner_idx], byte_idx) >> bit_idx) & 1);
+  return -((value->inner[inner_idx][byte_idx] >> bit_idx) & 1);
 }
 
 void bf768_mul_256_inplace(bf768_t* lhs, const bf256_t* rhs) {

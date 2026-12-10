@@ -113,7 +113,7 @@ bf128_get_bit(const bf128_t* value, unsigned int bit) {
   const unsigned int byte_idx = bit / 64;
   const unsigned int bit_idx  = bit % 64;
 
-  return (BF_VALUE(*value, byte_idx) >> bit_idx) & UINT64_C(1);
+  return (value->values[byte_idx] >> bit_idx) & UINT64_C(1);
 }
 
 void bf128_mul(bf128_t* dst, const bf128_t* lhs, const bf128_t* rhs) {
@@ -122,7 +122,7 @@ void bf128_mul(bf128_t* dst, const bf128_t* lhs, const bf128_t* rhs) {
   for (unsigned int idx = 1; idx != 128; ++idx) {
     const uint64_t selection_bit = bf128_get_bit(&tmp, 128 - 1);
     tmp                          = bf128_shift_left_1(tmp);
-    BF_VALUE(tmp, 0) ^= ct_select_if_u64(BF128_MODULUS, selection_bit);
+    tmp.values[0] ^= ct_select_if_u64(BF128_MODULUS, selection_bit);
 
     bf128_t tmp1;
     bf128_select_if(&tmp1, &tmp, bf128_get_bit(rhs, idx));
@@ -133,12 +133,12 @@ void bf128_mul(bf128_t* dst, const bf128_t* lhs, const bf128_t* rhs) {
 void bf128_square(bf128_t* dst, const bf128_t* lhs) {
   ATTR_ALIGNED(16) uint64_t square[4];
   for (unsigned int i = 0; i != 2; ++i) {
-    bf_square_expand(square + 2 * i, BF_VALUE(*lhs, i));
+    bf_square_expand(square + 2 * i, lhs->values[i]);
   }
   bf_square_reduce_7_2_1_2(square);
 
-  BF_VALUE(*dst, 0) = square[0];
-  BF_VALUE(*dst, 1) = square[1];
+  dst->values[0] = square[0];
+  dst->values[1] = square[1];
 }
 
 void bf128_mul_inplace(bf128_t* lhs, const bf128_t* rhs) {
@@ -147,7 +147,7 @@ void bf128_mul_inplace(bf128_t* lhs, const bf128_t* rhs) {
   for (unsigned int idx = 1; idx != 128; ++idx) {
     const uint64_t selection_bit = bf128_get_bit(&tmp, 128 - 1);
     tmp                          = bf128_shift_left_1(tmp);
-    BF_VALUE(tmp, 0) ^= ct_select_if_u64(BF128_MODULUS, selection_bit);
+    tmp.values[0] ^= ct_select_if_u64(BF128_MODULUS, selection_bit);
 
     bf128_t tmp1;
     bf128_select_if(&tmp1, &tmp, bf128_get_bit(rhs, idx));
@@ -161,7 +161,7 @@ void bf128_mul_64_inplace(bf128_t* lhs, bf64_t rhs) {
   for (unsigned int idx = 1; idx != 64; ++idx) {
     const uint64_t selection_bit = bf128_get_bit(&tmp, 128 - 1);
     tmp                          = bf128_shift_left_1(tmp);
-    BF_VALUE(tmp, 0) ^= ct_select_if_u64(BF128_MODULUS, selection_bit);
+    tmp.values[0] ^= ct_select_if_u64(BF128_MODULUS, selection_bit);
 
     bf128_t tmp1;
     bf128_select_if(&tmp1, &tmp, bf64_get_bit(rhs, idx));
@@ -184,7 +184,7 @@ void bf128_mul_bit_8(bf128_t* dst, const bf128_t* lhs, uint8_t rhs) {
 static inline void bf128_dbl_inplace(bf128_t* lhs) {
   const uint64_t selection_bit = bf128_get_bit(lhs, 128 - 1);
   *lhs                         = bf128_shift_left_1(*lhs);
-  BF_VALUE(*lhs, 0) ^= ct_select_if_u64(BF128_MODULUS, selection_bit);
+  lhs->values[0] ^= ct_select_if_u64(BF128_MODULUS, selection_bit);
 }
 
 void bf128_sum_poly(bf128_t* dst, const bf128_t* xs) {
@@ -246,7 +246,7 @@ bf192_get_bit(const bf192_t* value, unsigned int bit) {
   const unsigned int byte_idx = bit / 64;
   const unsigned int bit_idx  = bit % 64;
 
-  return (BF_VALUE(*value, byte_idx) >> bit_idx) & UINT64_C(1);
+  return (value->values[byte_idx] >> bit_idx) & UINT64_C(1);
 }
 
 void bf192_mul(bf192_t* dst, const bf192_t* lhs, const bf192_t* rhs) {
@@ -255,7 +255,7 @@ void bf192_mul(bf192_t* dst, const bf192_t* lhs, const bf192_t* rhs) {
   for (unsigned int idx = 1; idx != 192; ++idx) {
     const uint64_t selection_bit = bf192_get_bit(&tmp, 192 - 1);
     tmp                          = bf192_shift_left_1(tmp);
-    BF_VALUE(tmp, 0) ^= ct_select_if_u64(BF192_MODULUS, selection_bit);
+    tmp.values[0] ^= ct_select_if_u64(BF192_MODULUS, selection_bit);
 
     bf192_t tmp1;
     bf192_select_if(&tmp1, &tmp, bf192_get_bit(rhs, idx));
@@ -266,13 +266,13 @@ void bf192_mul(bf192_t* dst, const bf192_t* lhs, const bf192_t* rhs) {
 void bf192_square(bf192_t* dst, const bf192_t* lhs) {
   ATTR_ALIGNED(16) uint64_t square[6];
   for (unsigned int i = 0; i != 3; ++i) {
-    bf_square_expand(square + 2 * i, BF_VALUE(*lhs, i));
+    bf_square_expand(square + 2 * i, lhs->values[i]);
   }
   bf_square_reduce_7_2_1_3(square);
 
-  BF_VALUE(*dst, 0) = square[0];
-  BF_VALUE(*dst, 1) = square[1];
-  BF_VALUE(*dst, 2) = square[2];
+  dst->values[0] = square[0];
+  dst->values[1] = square[1];
+  dst->values[2] = square[2];
 }
 
 void bf192_mul_inplace(bf192_t* lhs, const bf192_t* rhs) {
@@ -281,7 +281,7 @@ void bf192_mul_inplace(bf192_t* lhs, const bf192_t* rhs) {
   for (unsigned int idx = 1; idx != 192; ++idx) {
     const uint64_t selection_bit = bf192_get_bit(&tmp, 192 - 1);
     tmp                          = bf192_shift_left_1(tmp);
-    BF_VALUE(tmp, 0) ^= ct_select_if_u64(BF192_MODULUS, selection_bit);
+    tmp.values[0] ^= ct_select_if_u64(BF192_MODULUS, selection_bit);
 
     bf192_t tmp1;
     bf192_select_if(&tmp1, &tmp, bf192_get_bit(rhs, idx));
@@ -295,7 +295,7 @@ void bf192_mul_64_inplace(bf192_t* lhs, bf64_t rhs) {
   for (unsigned int idx = 1; idx != 64; ++idx) {
     const uint64_t selection_bit = bf192_get_bit(&tmp, 192 - 1);
     tmp                          = bf192_shift_left_1(tmp);
-    BF_VALUE(tmp, 0) ^= ct_select_if_u64(BF192_MODULUS, selection_bit);
+    tmp.values[0] ^= ct_select_if_u64(BF192_MODULUS, selection_bit);
 
     bf192_t tmp1;
     bf192_select_if(&tmp1, &tmp, bf64_get_bit(rhs, idx));
@@ -318,7 +318,7 @@ void bf192_mul_bit_8(bf192_t* dst, const bf192_t* lhs, uint8_t rhs) {
 static inline void bf192_dbl_inplace(bf192_t* lhs) {
   const uint64_t selection_bit = bf192_get_bit(lhs, 192 - 1);
   *lhs                         = bf192_shift_left_1(*lhs);
-  BF_VALUE(*lhs, 0) ^= ct_select_if_u64(BF192_MODULUS, selection_bit);
+  lhs->values[0] ^= ct_select_if_u64(BF192_MODULUS, selection_bit);
 }
 
 void bf192_sum_poly(bf192_t* dst, const bf192_t* xs) {
@@ -385,7 +385,7 @@ bf256_bit_to_uint64_mask(const bf256_t* value, unsigned int bit) {
   const unsigned int byte_idx = bit / 64;
   const unsigned int bit_idx  = bit % 64;
 
-  return -((BF_VALUE(*value, byte_idx) >> bit_idx) & 1);
+  return -((value->values[byte_idx] >> bit_idx) & 1);
 }
 
 ATTR_PURE ATTR_ALWAYS_INLINE ATTR_ARTIFICIAL static inline uint32_t
@@ -393,7 +393,7 @@ bf256_get_bit(const bf256_t* value, unsigned int bit) {
   const unsigned int byte_idx = bit / 64;
   const unsigned int bit_idx  = bit % 64;
 
-  return (BF_VALUE(*value, byte_idx) >> bit_idx) & UINT64_C(1);
+  return (value->values[byte_idx] >> bit_idx) & UINT64_C(1);
 }
 
 void bf256_mul(bf256_t* dst, const bf256_t* lhs, const bf256_t* rhs) {
@@ -402,7 +402,7 @@ void bf256_mul(bf256_t* dst, const bf256_t* lhs, const bf256_t* rhs) {
   for (unsigned int idx = 1; idx != 256; ++idx) {
     const uint64_t selection_bit = bf256_get_bit(&tmp, 256 - 1);
     tmp                          = bf256_shift_left_1(tmp);
-    BF_VALUE(tmp, 0) ^= ct_select_if_u64(BF256_MODULUS, selection_bit);
+    tmp.values[0] ^= ct_select_if_u64(BF256_MODULUS, selection_bit);
 
     bf256_t tmp1;
     bf256_select_if(&tmp1, &tmp, bf256_get_bit(rhs, idx));
@@ -413,14 +413,14 @@ void bf256_mul(bf256_t* dst, const bf256_t* lhs, const bf256_t* rhs) {
 void bf256_square(bf256_t* dst, const bf256_t* lhs) {
   ATTR_ALIGNED(16) uint64_t square[8];
   for (unsigned int i = 0; i != 4; ++i) {
-    bf_square_expand(square + 2 * i, BF_VALUE(*lhs, i));
+    bf_square_expand(square + 2 * i, lhs->values[i]);
   }
   bf_square_reduce_10_5_2(square);
 
-  BF_VALUE(*dst, 0) = square[0];
-  BF_VALUE(*dst, 1) = square[1];
-  BF_VALUE(*dst, 2) = square[2];
-  BF_VALUE(*dst, 3) = square[3];
+  dst->values[0] = square[0];
+  dst->values[1] = square[1];
+  dst->values[2] = square[2];
+  dst->values[3] = square[3];
 }
 
 void bf256_mul_inplace(bf256_t* lhs, const bf256_t* rhs) {
@@ -429,7 +429,7 @@ void bf256_mul_inplace(bf256_t* lhs, const bf256_t* rhs) {
   for (unsigned int idx = 1; idx != 256; ++idx) {
     const uint64_t selection_bit = bf256_get_bit(&tmp, 256 - 1);
     tmp                          = bf256_shift_left_1(tmp);
-    BF_VALUE(tmp, 0) ^= ct_select_if_u64(BF256_MODULUS, selection_bit);
+    tmp.values[0] ^= ct_select_if_u64(BF256_MODULUS, selection_bit);
 
     bf256_t tmp1;
     bf256_select_if(&tmp1, &tmp, bf256_get_bit(rhs, idx));
@@ -443,7 +443,7 @@ void bf256_mul_64_inplace(bf256_t* lhs, bf64_t rhs) {
   for (unsigned int idx = 1; idx != 64; ++idx) {
     const uint64_t mask = bf256_bit_to_uint64_mask(&tmp, 256 - 1);
     tmp                 = bf256_shift_left_1(tmp);
-    BF_VALUE(tmp, 0) ^= (mask & BF256_MODULUS);
+    tmp.values[0] ^= (mask & BF256_MODULUS);
 
     bf256_t tmp1;
     bf256_select_if(&tmp1, &tmp, bf64_get_bit(rhs, idx));
@@ -466,7 +466,7 @@ void bf256_mul_bit_8(bf256_t* dst, const bf256_t* lhs, uint8_t rhs) {
 static inline void bf256_dbl_inplace(bf256_t* lhs) {
   uint64_t mask = bf256_bit_to_uint64_mask(lhs, 256 - 1);
   *lhs          = bf256_shift_left_1(*lhs);
-  BF_VALUE(*lhs, 0) ^= mask & BF256_MODULUS;
+  lhs->values[0] ^= mask & BF256_MODULUS;
 }
 
 void bf256_sum_poly(bf256_t* dst, const bf256_t* xs) {
@@ -540,7 +540,7 @@ bf384_get_bit(const bf384_t* value, unsigned int bit) {
   const unsigned int byte_idx = bit / 64;
   const unsigned int bit_idx  = bit % 64;
 
-  return (BF_VALUE(*value, byte_idx) >> bit_idx) & UINT64_C(1);
+  return (value->values[byte_idx] >> bit_idx) & UINT64_C(1);
 }
 
 void bf384_mul_128_inplace(bf384_t* lhs, const bf128_t* rhs) {
@@ -549,7 +549,7 @@ void bf384_mul_128_inplace(bf384_t* lhs, const bf128_t* rhs) {
   for (unsigned int idx = 1; idx != 128; ++idx) {
     const uint64_t selection_bit = bf384_get_bit(&tmp, 384 - 1);
     tmp                          = bf384_shift_left_1(tmp);
-    BF_VALUE(tmp, 0) ^= ct_select_if_u64(BF384_MODULUS, selection_bit);
+    tmp.values[0] ^= ct_select_if_u64(BF384_MODULUS, selection_bit);
 
     bf384_t tmp1;
     bf384_select_if(&tmp1, &tmp, bf128_get_bit(rhs, idx));
@@ -634,7 +634,7 @@ bf576_get_bit(const bf576_t* value, unsigned int bit) {
   const unsigned int byte_idx = bit / 64;
   const unsigned int bit_idx  = bit % 64;
 
-  return (BF_VALUE(*value, byte_idx) >> bit_idx) & UINT64_C(1);
+  return (value->values[byte_idx] >> bit_idx) & UINT64_C(1);
 }
 
 void bf576_mul_192_inplace(bf576_t* lhs, const bf192_t* rhs) {
@@ -643,7 +643,7 @@ void bf576_mul_192_inplace(bf576_t* lhs, const bf192_t* rhs) {
   for (unsigned int idx = 1; idx != 192; ++idx) {
     const uint64_t selection_bit = bf576_get_bit(&tmp, 576 - 1);
     tmp                          = bf576_shift_left_1(tmp);
-    BF_VALUE(tmp, 0) ^= ct_select_if_u64(BF576_MODULUS, selection_bit);
+    tmp.values[0] ^= ct_select_if_u64(BF576_MODULUS, selection_bit);
 
     bf576_t tmp1;
     bf576_select_if(&tmp1, &tmp, bf192_get_bit(rhs, idx));
@@ -740,7 +740,7 @@ bf768_get_bit(const bf768_t* value, unsigned int bit) {
   const unsigned int byte_idx = bit / 64;
   const unsigned int bit_idx  = bit % 64;
 
-  return (BF_VALUE(*value, byte_idx) >> bit_idx) & UINT64_C(1);
+  return (value->values[byte_idx] >> bit_idx) & UINT64_C(1);
 }
 
 void bf768_mul_256_inplace(bf768_t* lhs, const bf256_t* rhs) {
@@ -749,7 +749,7 @@ void bf768_mul_256_inplace(bf768_t* lhs, const bf256_t* rhs) {
   for (unsigned int idx = 1; idx != 256; ++idx) {
     const uint64_t selection_bit = bf768_get_bit(&tmp, 768 - 1);
     tmp                          = bf768_shift_left_1(tmp);
-    BF_VALUE(tmp, 0) ^= ct_select_if_u64(BF768_MODULUS, selection_bit);
+    tmp.values[0] ^= ct_select_if_u64(BF768_MODULUS, selection_bit);
 
     bf768_t tmp1;
     bf768_select_if(&tmp1, &tmp, bf256_get_bit(rhs, idx));
