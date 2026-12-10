@@ -775,7 +775,7 @@ endif
 # select fields implementation
 fields_impl = get_option('fields')
 if fields_impl == 'avx2'
-  if not supports_avx2 and not supports_pclmul
+  if not supports_avx2 or not supports_pclmul
     error(
       'avx2 selected as fields implementation, but AVX2 or PCLMUL is not supported.',
     )
