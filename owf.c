@@ -388,6 +388,75 @@ ATTR_TARGET_AESNI_AVX2 static void owf_em_128_aesni_avx2(const uint8_t* key, con
   m = _mm_xor_si128(m, mkey);
   _mm_storeu_si128((__m128i_u*)output, m);
 }
+
+#if defined(HAVE_VAES_256)
+ATTR_TARGET_VAES_256 static void owf_vaes(const uint8_t* key, const uint8_t* input, uint8_t* output,
+                                          unsigned int rounds) {
+  __m128i rk[AES_ROUNDS_256 + 1];
+  if (rounds == AES_ROUNDS_192) {
+    aes192_expand_key_aesni_avx2(rk, key);
+  } else {
+    aes256_expand_key_aesni_avx2(rk, key);
+  }
+
+  __m256i states = _mm256_broadcastsi128_si256(_mm_loadu_si128((const __m128i_u*)input));
+  states         = _mm256_xor_si256(states, _mm256_setr_epi32(0, 0, 0, 0, 1, 0, 0, 0));
+  aes_encrypt_vaes_256(&states, 1, rk, rounds);
+  _mm256_storeu_si256((__m256i_u*)output, states);
+}
+
+ATTR_TARGET_VAES_256 ATTR_ALWAYS_INLINE static inline __m256i
+rijndael_permute_vaes(__m256i state, unsigned int rounds) {
+  __m128i first  = _mm256_castsi256_si128(state);
+  __m128i second = _mm256_extracti128_si256(state, 1);
+  if (rounds == AES_ROUNDS_192) {
+    rijndael192_permute_avx2(&first, &second);
+  } else {
+    rijndael256_permute_avx2(&first, &second);
+  }
+  return _mm256_inserti128_si256(_mm256_castsi128_si256(first), second, 1);
+}
+
+ATTR_TARGET_VAES_256 ATTR_ALWAYS_INLINE static inline void
+owf_em_vaes(const uint8_t* key, const uint8_t* input, uint8_t* output, unsigned int rounds) {
+  __m128i rk[2 * (AES_ROUNDS_256 + 1)];
+  __m256i state;
+  if (rounds == AES_ROUNDS_192) {
+    rijndael192_init_round_keys_aesni_avx2(rk, input);
+    state = _mm256_inserti128_si256(_mm256_castsi128_si256(_mm_loadu_si128((const __m128i_u*)key)),
+                                    _mm_loadu_si64(key + 16), 1);
+  } else {
+    rijndael256_init_round_keys_aesni_avx2(rk, input);
+    state = _mm256_loadu_si256((const __m256i_u*)key);
+  }
+
+  state = _mm256_xor_si256(state, _mm256_loadu_si256((const __m256i_u*)rk));
+  for (unsigned int round = 1; round < rounds; ++round) {
+    state = rijndael_permute_vaes(state, rounds);
+    state = _mm256_aesenc_epi128(state, _mm256_loadu_si256((const __m256i_u*)(rk + 2 * round)));
+  }
+  state = rijndael_permute_vaes(state, rounds);
+  state = _mm256_aesenclast_epi128(state, _mm256_loadu_si256((const __m256i_u*)(rk + 2 * rounds)));
+  if (rounds == AES_ROUNDS_192) {
+    _mm_storeu_si128((__m128i_u*)output, _mm256_castsi256_si128(state));
+    _mm_storel_epi64((__m128i*)(output + 16), _mm256_extracti128_si256(state, 1));
+    xor_u8_array_inplace(output, key, 24);
+  } else {
+    _mm256_storeu_si256((__m256i_u*)output, state);
+    xor_u8_array_inplace(output, key, 32);
+  }
+}
+
+ATTR_TARGET_VAES_256 static void owf_em_192_vaes(const uint8_t* key, const uint8_t* input,
+                                                 uint8_t* output) {
+  owf_em_vaes(key, input, output, AES_ROUNDS_192);
+}
+
+ATTR_TARGET_VAES_256 static void owf_em_256_vaes(const uint8_t* key, const uint8_t* input,
+                                                 uint8_t* output) {
+  owf_em_vaes(key, input, output, AES_ROUNDS_256);
+}
+#endif
 #endif
 #endif
 
@@ -559,6 +628,12 @@ void owf_128(const uint8_t* key, const uint8_t* input, uint8_t* output) {
 }
 
 void owf_192(const uint8_t* key, const uint8_t* input, uint8_t* output) {
+#if defined(HAVE_VAES_256)
+  if (CPU_SUPPORTS_VAES_256) {
+    owf_vaes(key, input, output, AES_ROUNDS_192);
+    return;
+  }
+#endif
 #if defined(HAVE_AESNI)
 #if defined(HAVE_AVX2)
   if (CPU_SUPPORTS_AESNI_AVX2) {
@@ -597,6 +672,12 @@ void owf_192(const uint8_t* key, const uint8_t* input, uint8_t* output) {
 }
 
 void owf_256(const uint8_t* key, const uint8_t* input, uint8_t* output) {
+#if defined(HAVE_VAES_256)
+  if (CPU_SUPPORTS_VAES_256) {
+    owf_vaes(key, input, output, AES_ROUNDS_256);
+    return;
+  }
+#endif
 #if defined(HAVE_AESNI)
 #if defined(HAVE_AVX2)
   if (CPU_SUPPORTS_AESNI_AVX2) {
@@ -661,6 +742,12 @@ void owf_em_128(const uint8_t* key, const uint8_t* input, uint8_t* output) {
 }
 
 void owf_em_192(const uint8_t* key, const uint8_t* input, uint8_t* output) {
+#if defined(HAVE_VAES_256)
+  if (CPU_SUPPORTS_VAES_256) {
+    owf_em_192_vaes(key, input, output);
+    return;
+  }
+#endif
 #if defined(HAVE_AESNI)
 #if defined(HAVE_AVX2)
   if (CPU_SUPPORTS_AESNI_AVX2) {
@@ -688,6 +775,12 @@ void owf_em_192(const uint8_t* key, const uint8_t* input, uint8_t* output) {
 }
 
 void owf_em_256(const uint8_t* key, const uint8_t* input, uint8_t* output) {
+#if defined(HAVE_VAES_256)
+  if (CPU_SUPPORTS_VAES_256) {
+    owf_em_256_vaes(key, input, output);
+    return;
+  }
+#endif
 #if defined(HAVE_AESNI)
 #if defined(HAVE_AVX2)
   if (CPU_SUPPORTS_AESNI_AVX2) {

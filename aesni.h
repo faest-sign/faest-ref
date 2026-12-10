@@ -165,4 +165,25 @@ ATTR_TARGET_AESNI_AVX2 static inline void aes256_expand_key_aesni_avx2(__m128i* 
 }
 #endif
 
+#if defined(HAVE_VAES_256)
+ATTR_TARGET_VAES_256 ATTR_ALWAYS_INLINE static inline void
+aes_encrypt_vaes_256(__m256i* states, unsigned int vectors, const __m128i* rk,
+                     unsigned int rounds) {
+  __m256i round_key = _mm256_broadcastsi128_si256(rk[0]);
+  for (unsigned int i = 0; i < vectors; ++i) {
+    states[i] = _mm256_xor_si256(states[i], round_key);
+  }
+  for (unsigned int round = 1; round < rounds; ++round) {
+    round_key = _mm256_broadcastsi128_si256(rk[round]);
+    for (unsigned int i = 0; i < vectors; ++i) {
+      states[i] = _mm256_aesenc_epi128(states[i], round_key);
+    }
+  }
+  round_key = _mm256_broadcastsi128_si256(rk[rounds]);
+  for (unsigned int i = 0; i < vectors; ++i) {
+    states[i] = _mm256_aesenclast_epi128(states[i], round_key);
+  }
+}
+#endif
+
 #endif
