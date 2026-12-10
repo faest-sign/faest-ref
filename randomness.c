@@ -34,11 +34,23 @@ int rand_bytes(uint8_t* dst, size_t len) {
 #if (defined(HAVE_SYS_RANDOM_H) && defined(HAVE_GETRANDOM)) ||                                     \
     (defined(__linux__) && GLIBC_CHECK(2, 25))
 #include <sys/random.h>
+#include <errno.h>
 
 int rand_bytes(uint8_t* dst, size_t len) {
-  const ssize_t ret = getrandom(dst, len, GRND_NONBLOCK);
-  if (ret < 0 || (size_t)ret != len) {
-    return -1;
+  while (len) {
+    const size_t chunk_size = MIN(256, len);
+    const ssize_t ret       = getrandom(dst, chunk_size, 0);
+    if (ret < 0) {
+      if (errno == EINTR) {
+        continue;
+      }
+      return -1;
+    }
+    if (ret == 0) {
+      return -1;
+    }
+    dst += ret;
+    len -= ret;
   }
   return 0;
 }
