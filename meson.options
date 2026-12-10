@@ -11,6 +11,12 @@ option(
   description: 'Use AES-NI extensions for AES',
 )
 option(
+  'vaes',
+  type: 'feature',
+  value: 'auto',
+  description: 'Use vector AES extensions for AES',
+)
+option(
   'arm-aes',
   type: 'feature',
   value: 'auto',

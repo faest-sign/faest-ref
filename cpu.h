@@ -27,6 +27,10 @@
 #define CPU_CAP_AESNI 0x00000008
 /* CPU supports ARM AES extension */
 #define CPU_CAP_ARM_AES 0x00000008
+/* CPU supports VAES */
+#define CPU_CAP_VAES 0x00000010
+/* CPU support AVX-512F */
+#define CPU_CAP_AVX512F 0x00000020
 
 /**
  * Helper function in case __builtin_cpu_supports is not available or not usable.
@@ -37,18 +41,6 @@ bool cpu_supports(unsigned int caps);
  * These macros use __builtin_cpu_supports, cpu_supports or OQS_CPU_has_extension. When decidable
  * during compile time (e.g., SSE2 on x86-64), the macros are compile-time constants.
  */
-
-#if defined(__x86_64__) || (defined(_M_X64) && !defined(_M_ARM64) && !defined(_M_ARM64EC)) ||      \
-    defined(__i386__) || defined(_M_IX86)
-#if defined(__AVX2__)
-// building with -mavx2
-#define CPU_SUPPORTS_AVX2 1
-#elif defined(BUILTIN_CPU_SUPPORTED)
-#define CPU_SUPPORTS_AVX2 __builtin_cpu_supports("avx2")
-#else
-#define CPU_SUPPORTS_AVX2 cpu_supports(CPU_CAP_AVX2)
-#endif
-#endif
 
 #if defined(__x86_64__) || (defined(_M_X64) && !defined(_M_ARM64) && !defined(_M_ARM64EC))
 // X86-64 CPUs always support SSE2
@@ -66,6 +58,30 @@ bool cpu_supports(unsigned int caps);
 
 #if defined(__x86_64__) || (defined(_M_X64) && !defined(_M_ARM64) && !defined(_M_ARM64EC)) ||      \
     defined(__i386__) || defined(_M_IX86)
+#if defined(__AVX2__)
+// building with -mavx2
+#define CPU_SUPPORTS_AVX2 1
+#elif defined(BUILTIN_CPU_SUPPORTED)
+#define CPU_SUPPORTS_AVX2 __builtin_cpu_supports("avx2")
+#else
+#define CPU_SUPPORTS_AVX2 cpu_supports(CPU_CAP_AVX2)
+#endif
+#endif
+
+#if defined(__x86_64__) || (defined(_M_X64) && !defined(_M_ARM64) && !defined(_M_ARM64EC)) ||      \
+    defined(__i386__) || defined(_M_IX86)
+#if defined(__AVX512F__)
+// building with -mavx512f
+#define CPU_SUPPORTS_AVX512F 1
+#elif defined(BUILTIN_CPU_SUPPORTED)
+#define CPU_SUPPORTS_AVX512F __builtin_cpu_supports("avx512f")
+#else
+#define CPU_SUPPORTS_AVX512F cpu_supports(CPU_CAP_AVX512F)
+#endif
+#endif
+
+#if defined(__x86_64__) || (defined(_M_X64) && !defined(_M_ARM64) && !defined(_M_ARM64EC)) ||      \
+    defined(__i386__) || defined(_M_IX86)
 #if defined(__AES__)
 // building with -maes
 #define CPU_SUPPORTS_AESNI CPU_SUPPORTS_SSE2
@@ -76,6 +92,23 @@ bool cpu_supports(unsigned int caps);
 #else
 #define CPU_SUPPORTS_AESNI cpu_supports(CPU_CAP_SSE2 | CPU_CAP_AESNI)
 #define CPU_SUPPORTS_AESNI_AVX2 cpu_supports(CPU_CAP_AVX2 | CPU_CAP_AESNI)
+#endif
+#endif
+
+#if defined(__x86_64__) || (defined(_M_X64) && !defined(_M_ARM64) && !defined(_M_ARM64EC)) ||      \
+    defined(__i386__) || defined(_M_IX86)
+#if defined(__VAES__)
+// building with -mvaes
+#define CPU_SUPPORTS_VAES_256 CPU_SUPPORTS_AESNI_AVX2
+#define CPU_SUPPORTS_VAES_512 (CPU_SUPPORTS_AESNI_AVX2 && CPU_SUPPORTS_AVX512F)
+#elif defined(BUILTIN_CPU_SUPPORTED)
+#define CPU_SUPPORTS_VAES_256 (CPU_SUPPORTS_AESNI_AVX2 && __builtin_cpu_supports("vaes"))
+#define CPU_SUPPORTS_VAES_512                                                                      \
+  (CPU_SUPPORTS_AESNI_AVX2 && CPU_SUPPORTS_AVX512F && __builtin_cpu_supports("vaes"))
+#else
+#define CPU_SUPPORTS_VAES_256 cpu_supports(CPU_CAP_VAES | CPU_CAP_AVX2 | CPU_CAP_AESNI)
+#define CPU_SUPPORTS_VAES_512                                                                      \
+  cpu_supports(CPU_CAP_VAES | CPU_CAP_AVX2 | CPU_CAP_AESNI | CPU_CAP_AVX512F)
 #endif
 #endif
 
@@ -100,16 +133,6 @@ bool cpu_supports(unsigned int caps);
 /* Use OQS function to determine supported CPU features */
 #include <oqs/common.h>
 
-#if defined(__x86_64__) || (defined(_M_X64) && !defined(_M_ARM64) && !defined(_M_ARM64EC)) ||      \
-    defined(__i386__) || defined(_M_IX86)
-#if defined(__AVX2__)
-// building with -mavx2
-#define CPU_SUPPORTS_AVX2 1
-#else
-#define CPU_SUPPORTS_AVX2 OQS_CPU_has_extension(OQS_CPU_EXT_AVX2)
-#endif
-#endif
-
 #if defined(__x86_64__) || (defined(_M_X64) && !defined(_M_ARM64) && !defined(_M_ARM64EC))
 // X86-64 CPUs always support SSE2
 #define CPU_SUPPORTS_SSE2 1
@@ -124,6 +147,26 @@ bool cpu_supports(unsigned int caps);
 
 #if defined(__x86_64__) || (defined(_M_X64) && !defined(_M_ARM64) && !defined(_M_ARM64EC)) ||      \
     defined(__i386__) || defined(_M_IX86)
+#if defined(__AVX2__)
+// building with -mavx2
+#define CPU_SUPPORTS_AVX2 1
+#else
+#define CPU_SUPPORTS_AVX2 OQS_CPU_has_extension(OQS_CPU_EXT_AVX2)
+#endif
+#endif
+
+#if defined(__x86_64__) || (defined(_M_X64) && !defined(_M_ARM64) && !defined(_M_ARM64EC)) ||      \
+    defined(__i386__) || defined(_M_IX86)
+#if defined(__AVX512F__)
+// building with -mavx512f
+#define CPU_SUPPORTS_AVX512F 1
+#else
+#define CPU_SUPPORTS_AVX512F OQS_CPU_has_extension(OQS_CPU_EXT_AVX512F)
+#endif
+#endif
+
+#if defined(__x86_64__) || (defined(_M_X64) && !defined(_M_ARM64) && !defined(_M_ARM64EC)) ||      \
+    defined(__i386__) || defined(_M_IX86)
 #if defined(__AES__)
 // building with -maes
 #define CPU_SUPPORTS_AESNI CPU_SUPPORTS_SSE2
@@ -131,6 +174,20 @@ bool cpu_supports(unsigned int caps);
 #else
 #define CPU_SUPPORTS_AESNI (CPU_SUPPORTS_SSE2 && OQS_CPU_has_extension(OQS_CPU_EXT_AES))
 #define CPU_SUPPORTS_AESNI_AVX2 (CPU_SUPPORTS_AVX2 && OQS_CPU_has_extension(OQS_CPU_EXT_AES))
+#endif
+#endif
+
+#if defined(__x86_64__) || (defined(_M_X64) && !defined(_M_ARM64) && !defined(_M_ARM64EC)) ||      \
+    defined(__i386__) || defined(_M_IX86)
+#if defined(__VAES__)
+// building with -mvaes
+#define CPU_SUPPORTS_VAES_256 CPU_SUPPORTS_AESNI_AVX2
+#define CPU_SUPPORTS_VAES_512 (CPU_SUPPORTS_AESNI_AVX2 && CPU_SUPPORTS_AVX512F)
+#else
+// FIXME: OQS currently does not detect VAES
+// #define CPU_SUPPORTS_VAES_256 cpu_supports(CPU_CAP_VAES | CPU_CAP_AVX2 | CPU_CAP_AESNI)
+// #define CPU_SUPPORTS_VAES_512 \ cpu_supports(CPU_CAP_VAES | CPU_CAP_AVX2 | CPU_CAP_AESNI |
+// CPU_CAP_AVX512F)
 #endif
 #endif
 
@@ -158,11 +215,20 @@ bool cpu_supports(unsigned int caps);
 #if !defined(CPU_SUPPORTS_AVX2)
 #define CPU_SUPPORTS_AVX2 0
 #endif
+#if !defined(CPU_SUPPORTS_AVX512F)
+#define CPU_SUPPORTS_AVX512F 0
+#endif
 #if !defined(CPU_SUPPORTS_AESNI)
 #define CPU_SUPPORTS_AESNI 0
 #endif
 #if !defined(CPU_SUPPORTS_AESNI_AVX2)
 #define CPU_SUPPORTS_AESNI_AVX2 0
+#endif
+#if !defined(CPU_SUPPORTS_VAES_256)
+#define CPU_SUPPORTS_VAES_256 0
+#endif
+#if !defined(CPU_SUPPORTS_VAES_512)
+#define CPU_SUPPORTS_VAES_512 0
 #endif
 #if !defined(CPU_SUPPORTS_NEON)
 #define CPU_SUPPORTS_NEON 0

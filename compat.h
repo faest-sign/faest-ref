@@ -66,6 +66,10 @@
 #if __has_include(<immintrin.h>)
 #define HAVE_AVX2
 #endif
+#if !defined(OQS) && defined(HAVE_AESNI) && defined(HAVE_AVX2) && __has_include(<vaesintrin.h>)
+#define HAVE_VAES_256
+#define HAVE_VAES_512
+#endif
 
 #if GNUC_CHECK(9, 0) || CLANG_CHECK(8)
 #define HAVE_MM_LOADU_SI64

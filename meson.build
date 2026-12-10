@@ -92,25 +92,7 @@ has_usable_builtin = cc.compiles(
   include_directories: include_directories('.'),
 )
 
-# check if compiler supports AES-NI
-aesni_flag = cc.get_supported_arguments('-maes')
-supports_aesni = cc.links(
-  '''
-#include <wmmintrin.h>
-
-int main() {
-  _mm_aesenc_si128(_mm_setzero_si128(), _mm_setzero_si128());
-  return 0;
-}
-''',
-  name: 'compiler supports AES-NI',
-  args: [aesni_flag],
-)
-conf_data.set(
-  'HAVE_AESNI',
-  get_option('aesni').require(supports_aesni, error_message: 'AES-NI support enabled but not available').allowed(),
-)
-
+# check if compiler supports SSE2
 sse2_flag = cc.get_supported_arguments('-msse2')
 supports_sse2 = cc.links(
   '''
@@ -158,6 +140,65 @@ int main() {
   args: [avx512f_flag],
 )
 conf_data.set('HAVE_AVX512F', supports_avx512f)
+
+# check if compiler supports AES-NI
+aesni_flag = cc.get_supported_arguments('-maes')
+supports_aesni = cc.links(
+  '''
+#include <wmmintrin.h>
+
+int main() {
+  _mm_aesenc_si128(_mm_setzero_si128(), _mm_setzero_si128());
+  return 0;
+}
+''',
+  name: 'compiler supports AES-NI',
+  args: [aesni_flag],
+)
+conf_data.set(
+  'HAVE_AESNI',
+  get_option('aesni').require(supports_aesni, error_message: 'AES-NI support enabled but not available').allowed(),
+)
+
+# check if compiler supports VAES
+vaes_flag = cc.get_supported_arguments('-mvaes')
+supports_vaes_256 = cc.links(
+  '''
+#include <immintrin.h>
+
+int main() {
+  __m256i state = _mm256_setzero_si256();
+  state = _mm256_aesenc_epi128(state, state);
+  state = _mm256_aesenclast_epi128(state, state);
+  return _mm_cvtsi128_si32(_mm256_castsi256_si128(state));
+}
+''',
+  name: 'compiler supports 256-bit VAES',
+  args: [vaes_flag, avx2_flag],
+)
+conf_data.set(
+  'HAVE_VAES_256',
+  get_option('vaes').require(supports_vaes_256, error_message: 'VAES support enabled but not available').allowed(),
+)
+
+supports_vaes_512 = cc.links(
+  '''
+#include <immintrin.h>
+
+int main() {
+  __m512i state = _mm512_set1_epi32(0);
+  state = _mm512_aesenc_epi128(state, state);
+  state = _mm512_aesenclast_epi128(state, state);
+  return _mm_cvtsi128_si32(_mm512_castsi512_si128(state));
+}
+''',
+  name: 'compiler supports 512-bit VAES',
+  args: [vaes_flag, avx512f_flag],
+)
+conf_data.set(
+  'HAVE_VAES_512',
+  get_option('vaes').require(supports_vaes_512, error_message: 'VAES support enabled but not available').allowed(),
+)
 
 # check VPCLMULQDQ
 vpclmulqdq_flag = cc.get_supported_arguments('-mvpclmulqdq')

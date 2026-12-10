@@ -67,7 +67,7 @@ static unsigned int init_caps(void) {
 
 static unsigned init_caps(void) {
   unsigned int caps = 0;
-  bool avx_enabled  = false;
+  unsigned int xcr0 = 0;
 
   union {
     struct {
@@ -89,14 +89,20 @@ static unsigned init_caps(void) {
     }
     const unsigned int avx_flags = (1u << 27) | (1u << 28);
     if ((regs.ecx & avx_flags) == avx_flags) {
-      avx_enabled = (_xgetbv(0) & 6u) == 6u;
+      xcr0 = (unsigned int)_xgetbv(0);
     }
   }
 
-  if (avx_enabled && max >= 7) {
+  if ((xcr0 & 0x06u) == 0x06u && max >= 7) {
     __cpuidex(regs.data, 7, 0);
     if (regs.ebx & (1 << 5)) {
       caps |= CPU_CAP_AVX2;
+    }
+    if (regs.ecx & (1u << 9)) {
+      caps |= CPU_CAP_VAES;
+    }
+    if ((regs.ebx & (1u << 16)) && (xcr0 & 0xe0u) == 0xe0u) {
+      caps |= CPU_CAP_AVX512F;
     }
   }
 
@@ -107,7 +113,7 @@ static unsigned init_caps(void) {
 
 static unsigned init_caps(void) {
   unsigned int caps = 0;
-  bool avx_enabled  = false;
+  unsigned int xcr0 = 0;
   unsigned int eax, ebx, ecx, edx;
 
   if (__get_cpuid(1, &eax, &ebx, &ecx, &edx)) {
@@ -119,15 +125,20 @@ static unsigned init_caps(void) {
     }
     const unsigned int avx_flags = (1u << 27) | (1u << 28);
     if ((ecx & avx_flags) == avx_flags) {
-      unsigned int xcr0_low, xcr0_high;
-      __asm__ volatile("xgetbv" : "=a"(xcr0_low), "=d"(xcr0_high) : "c"(0));
-      avx_enabled = (xcr0_low & 6u) == 6u;
+      unsigned int xcr0_high;
+      __asm__ volatile("xgetbv" : "=a"(xcr0), "=d"(xcr0_high) : "c"(0));
     }
   }
 
-  if (avx_enabled && __get_cpuid_count(7, 0, &eax, &ebx, &ecx, &edx)) {
+  if ((xcr0 & 0x06u) == 0x06u && __get_cpuid_count(7, 0, &eax, &ebx, &ecx, &edx)) {
     if (ebx & (1 << 5)) {
       caps |= CPU_CAP_AVX2;
+    }
+    if (ecx & (1u << 9)) {
+      caps |= CPU_CAP_VAES;
+    }
+    if ((ebx & (1u << 16)) && (xcr0 & 0xe0u) == 0xe0u) {
+      caps |= CPU_CAP_AVX512F;
     }
   }
 
