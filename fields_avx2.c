@@ -36,6 +36,7 @@ TARGET static inline __m256i bf_shift_word(__m256i value) {
                           _mm256_set_epi64x(-1, -1, -1, 0));
 }
 
+#if defined(FAEST_TESTS)
 TARGET static inline __m256i bf_keep_words(__m256i value, unsigned int words) {
   const unsigned int remaining = words % 4;
   if (remaining) {
@@ -68,6 +69,7 @@ TARGET static inline void bf_shift_reduce(__m256i* value, unsigned int words, ui
   value[0]         = _mm256_xor_si256(
       value[0], _mm256_set_epi64x(0, 0, 0, (long long)bf_fold_overflow(overflow, modulus)));
 }
+#endif
 
 // Select a 128-bit polynomial block without aliasing the register storage.
 TARGET static inline __m128i bf_half(const __m256i* value, unsigned int block) {
