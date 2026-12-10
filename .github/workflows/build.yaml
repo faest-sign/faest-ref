@@ -166,10 +166,10 @@ jobs:
         meson setup build-release --vsenv -Dbenchmarks=disabled --buildtype=release
         meson compile -C build-release
         meson test -C build-release --verbose
-    - name: Build and test (no openssl, no AES-NI, no VAES)
+    - name: Build and test (no openssl, no AES-NI)
       run: |
         mkdir build-release-no-openssl-aesni
-        meson setup build-release-no-openssl-aesni --vsenv -Dbenchmarks=disabled --buildtype=release -Dopenssl=disabled -Daesni=disabled -Dvaes=disabled
+        meson setup build-release-no-openssl-aesni --vsenv -Dbenchmarks=disabled --buildtype=release -Dopenssl=disabled -Daesni=disabled
         meson compile -C build-release-no-openssl-aesni
         meson test -C build-release-no-openssl-aesni --verbose
 
@@ -237,10 +237,8 @@ jobs:
       matrix:
         flag:
         - -Dopenssl=disabled
-        - -Dvaes=disabled
         - -Daesni=disabled
-        - -Daesni=disabled -Dvaes=disabled
-        - -Daesni=disabled -Dvaes=disabled -Dopenssl=disabled
+        - -Daesni=disabled -Dopenssl=disabled
     steps:
     - uses: actions/checkout@v7
       with:

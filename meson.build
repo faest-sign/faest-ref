@@ -178,7 +178,7 @@ int main() {
 )
 conf_data.set(
   'HAVE_VAES_256',
-  get_option('vaes').require(supports_vaes_256, error_message: 'VAES support enabled but not available').allowed(),
+  get_option('aesni').require(supports_vaes_256, error_message: 'VAES support enabled but not available').allowed(),
 )
 
 supports_vaes_512 = cc.links(
@@ -197,7 +197,7 @@ int main() {
 )
 conf_data.set(
   'HAVE_VAES_512',
-  get_option('vaes').require(supports_vaes_512, error_message: 'VAES support enabled but not available').allowed(),
+  get_option('aesni').require(supports_vaes_512, error_message: 'VAES support enabled but not available').allowed(),
 )
 
 # check VPCLMULQDQ
