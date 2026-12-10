@@ -89,3 +89,6 @@ known to support AVX2 and PCLMUL, `avx2` is the recommended implementation on
 x86-64. If AVX2 and PCLMUL are not available, `sse2` is the default
 implementation on `x86-64`. On ARM targets with NEON enabled, `neon` is the
 default. On other architectures, `vector` is used if possible.
+
+Note manually selecting specific field implementations may require adjusting
+the compilers flags accordingly.
