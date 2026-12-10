@@ -71,7 +71,7 @@
 #define HAVE_VAES_512
 #endif
 
-#if GNUC_CHECK(9, 0) || CLANG_CHECK(8)
+#if GNUC_CHECK(9, 0) || CLANG_CHECK(8, 0)
 #define HAVE_MM_LOADU_SI64
 #endif
 #endif
@@ -332,7 +332,7 @@ ATTR_CONST ATTR_ARTIFICIAL static inline uint32_t ceil_log2(uint32_t x) {
 #include <immintrin.h>
 
 #define __m128i_u __m128i
-#elif !GNUC_CHECK(7, 0) && !CLANG_CHECK(9)
+#elif !GNUC_CHECK(7, 0) && !CLANG_CHECK(9, 0)
 // workaround for gcc and clang
 #define __m128i_u __m128i
 #endif /* _MSC_VER */
@@ -341,7 +341,7 @@ ATTR_CONST ATTR_ARTIFICIAL static inline uint32_t ceil_log2(uint32_t x) {
 #if defined(_MSC_VER)
 // workarounds for MSVC
 #define __m256i_u __m256i
-#elif !GNUC_CHECK(7, 0) && !CLANG_CHECK(9)
+#elif !GNUC_CHECK(7, 0) && !CLANG_CHECK(9, 0)
 // workaround for gcc and clang
 #define __m256i_u __m256i
 #endif /* _MSC_VER */

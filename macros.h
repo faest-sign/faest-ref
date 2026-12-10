@@ -29,10 +29,10 @@
 #endif
 
 /* clang version check macro */
-#if defined(__clang__) && defined(__clang_major__)
-#define CLANG_CHECK(maj) (__clang_major__ >= (maj))
+#if defined(__clang__) && defined(__clang_major__) && defined(__clang_minor__)
+#define CLANG_CHECK(maj, min) ((__clang_major__ << 16) + __clang_minor__) >= (((maj << 16) + (min))))
 #else
-#define CLANG_CHECK(maj) 0
+#define CLANG_CHECK(maj, min) 0
 #endif
 
 /* glibc version check macro */
