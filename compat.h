@@ -74,6 +74,9 @@
 #if GNUC_CHECK(9, 0) || CLANG_CHECK(8, 0)
 #define HAVE_MM_LOADU_SI64
 #endif
+#if defined(__x86_64__) || defined(_M_X64) || defined(__clang__)
+#define HAVE_MM_CVTSI128_SI64
+#endif
 #endif
 
 #if defined(__aarch64__) || defined(_M_ARM64) || defined(_M_ARM64EC)
@@ -366,6 +369,20 @@ ATTR_TARGET_SSE2 ATTR_ALWAYS_INLINE static inline __m128i _mm_loadu_si64(const v
 #endif
 }
 #endif /* !HAVE_MM_LOADU_SI64 */
+
+#if !defined(HAVE_MM_CVTSI128_SI64)
+#include <emmintrin.h>
+#include <string.h>
+
+ATTR_TARGET_SSE2 ATTR_CONST ATTR_ALWAYS_INLINE static inline long long
+_mm_cvtsi128_si64(__m128i value) {
+  ATTR_ALIGNED(16) uint8_t bytes[sizeof(__m128i)];
+  _mm_store_si128((__m128i*)bytes, value);
+  long long word;
+  memcpy(&word, bytes, sizeof(word));
+  return word;
+}
+#endif /* !HAVE_MM_CVTSI128_SI64 */
 #endif /* HAVE_SSE2 */
 
 #endif

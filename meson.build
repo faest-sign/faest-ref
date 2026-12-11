@@ -277,6 +277,20 @@ int main() {
 )
 conf_data.set('HAVE_MM_LOADU_SI64', supports_loadu_si64)
 
+supports_cvtsi128_si64 = cc.links(
+  '''
+#include <emmintrin.h>
+
+int main(void) {
+  __m128i value = _mm_setr_epi32(1, 2, 3, 4);
+  return (int)_mm_cvtsi128_si64(value);
+}
+''',
+  name: 'compiler supports _mm_cvtsi128_si64',
+  args: [sse2_flag],
+)
+conf_data.set('HAVE_MM_CVTSI128_SI64', supports_cvtsi128_si64)
+
 # check if compiler supports NEON
 neon_flag = cc.get_supported_arguments('-mfpu=neon')
 supports_neon = cc.links(
