@@ -77,7 +77,7 @@ ATTR_ALWAYS_INLINE static inline void vole_hash_128_impl(uint8_t* h, const uint8
   }
 }
 
-void vole_hash_128(uint8_t* h, const uint8_t* sd, const uint8_t* x, unsigned int ell) {
+static void vole_hash_128(uint8_t* h, const uint8_t* sd, const uint8_t* x, unsigned int ell) {
   vole_hash_128_impl(h, sd, x, ell, NULL, NULL);
 }
 
@@ -152,7 +152,7 @@ ATTR_ALWAYS_INLINE static inline void vole_hash_192_impl(uint8_t* h, const uint8
   }
 }
 
-void vole_hash_192(uint8_t* h, const uint8_t* sd, const uint8_t* x, unsigned int ell) {
+static void vole_hash_192(uint8_t* h, const uint8_t* sd, const uint8_t* x, unsigned int ell) {
   vole_hash_192_impl(h, sd, x, ell, NULL, NULL);
 }
 
@@ -227,7 +227,7 @@ ATTR_ALWAYS_INLINE static inline void vole_hash_256_impl(uint8_t* h, const uint8
   }
 }
 
-void vole_hash_256(uint8_t* h, const uint8_t* sd, const uint8_t* x, unsigned int ell) {
+static void vole_hash_256(uint8_t* h, const uint8_t* sd, const uint8_t* x, unsigned int ell) {
   vole_hash_256_impl(h, sd, x, ell, NULL, NULL);
 }
 

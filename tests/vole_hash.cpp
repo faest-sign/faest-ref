@@ -61,7 +61,7 @@ BOOST_AUTO_TEST_CASE(test_vole_hash_128) {
   rand_bytes(x.data(), x.size());
 
   std::array<uint8_t, 4 * lambda_bytes> digest{};
-  vole_hash_128(digest.data(), sd.data(), x.data(), ell);
+  vole_hash(digest.data(), sd.data(), x.data(), ell, lambda);
   BOOST_TEST(digest != decltype(digest){});
 }
 
@@ -69,7 +69,7 @@ BOOST_AUTO_TEST_CASE(test_vole_hash_128_7_tv) {
   namespace tv = vole_hash_tvs::vole_hash_128_7_tv;
 
   std::array<uint8_t, 4 * BF128_NUM_BYTES> digest;
-  vole_hash_128(digest.data(), tv::sd.data(), tv::x.data(), tv::ell);
+  vole_hash(digest.data(), tv::sd.data(), tv::x.data(), tv::ell, 128);
   BOOST_TEST(digest == tv::digest);
   check_vole_hash_verifier(tv::sd, tv::x, tv::ell, tv::digest, BF128_MODULUS);
 }
@@ -85,7 +85,7 @@ BOOST_AUTO_TEST_CASE(test_vole_hash_192) {
   rand_bytes(x.data(), x.size());
 
   std::array<uint8_t, 4 * lambda_bytes> digest{};
-  vole_hash_192(digest.data(), sd.data(), x.data(), ell);
+  vole_hash(digest.data(), sd.data(), x.data(), ell, lambda);
   BOOST_TEST(digest != decltype(digest){});
 }
 
@@ -93,7 +93,7 @@ BOOST_AUTO_TEST_CASE(test_vole_hash_192_7_tv) {
   namespace tv = vole_hash_tvs::vole_hash_192_7_tv;
 
   std::array<uint8_t, 4 * BF192_NUM_BYTES> digest;
-  vole_hash_192(digest.data(), tv::sd.data(), tv::x.data(), tv::ell);
+  vole_hash(digest.data(), tv::sd.data(), tv::x.data(), tv::ell, 192);
   BOOST_TEST(digest == tv::digest);
   check_vole_hash_verifier(tv::sd, tv::x, tv::ell, tv::digest, BF192_MODULUS);
 }
@@ -109,7 +109,7 @@ BOOST_AUTO_TEST_CASE(test_vole_hash_256) {
   rand_bytes(x.data(), x.size());
 
   std::array<uint8_t, 4 * lambda_bytes> digest{};
-  vole_hash_256(digest.data(), sd.data(), x.data(), ell);
+  vole_hash(digest.data(), sd.data(), x.data(), ell, lambda);
   BOOST_TEST(digest != decltype(digest){});
 }
 
@@ -117,7 +117,7 @@ BOOST_AUTO_TEST_CASE(test_vole_hash_256_7_tv) {
   namespace tv = vole_hash_tvs::vole_hash_256_7_tv;
 
   std::array<uint8_t, 4 * BF256_NUM_BYTES> digest;
-  vole_hash_256(digest.data(), tv::sd.data(), tv::x.data(), tv::ell);
+  vole_hash(digest.data(), tv::sd.data(), tv::x.data(), tv::ell, 256);
   BOOST_TEST(digest == tv::digest);
   check_vole_hash_verifier(tv::sd, tv::x, tv::ell, tv::digest, BF256_MODULUS);
 }
