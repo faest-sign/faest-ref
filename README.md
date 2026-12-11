@@ -75,7 +75,8 @@ is the recommended implementation on x86-64.
 
 ## Implementation of finite fields
 
-Multiple implementation of finite field arithmetic is included in the reference implementations:
+Multiple implementations of finite field arithmetic are included in the
+reference implementations:
 
 * `avx512`: Uses AVX-512F and VPCLMULQDQ instructions
 * `avx2`: Uses AVX2 and PCLMUL instructions (all hardware supporting AVX2 also
@@ -85,7 +86,10 @@ Multiple implementation of finite field arithmetic is included in the reference 
 * `vector`: Uses GCC vector extensions
 * `u64`: Uses `uint64_t`
 
-These implementations are currently selected at compile time depending on the
-available CPU features. No runtime dispatching is implemented. Note manually
-selecting specific field implementations may require adjusting the compilers
-flags accordingly.
+With Meson's default `-Dfields=auto`, the library builds the `u64` (and
+`vector`) backend and supported backends for the target architecture. At runtime
+it selects `avx512`, `avx2`, `sse2`, or `neon` according to CPU capabilities.
+
+Use `-Dfields=u64`, `vector`, `sse2`, `avx2`, `avx512`, or `neon` to build a
+single implementation without runtime dispatch. This approach may require
+passing the necessary compiler flags.

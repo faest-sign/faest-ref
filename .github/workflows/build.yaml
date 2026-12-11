@@ -266,7 +266,9 @@ jobs:
         - { os: ubuntu-26.04, impl: sse2 }
         - { os: ubuntu-26.04, impl: vector }
         - { os: ubuntu-26.04, impl: u64 }
+        - { os: ubuntu-26.04, impl: auto }
         - { os: ubuntu-26.04-arm, impl: neon }
+        - { os: ubuntu-26.04-arm, impl: auto }
     steps:
     - uses: actions/checkout@v7
       with:

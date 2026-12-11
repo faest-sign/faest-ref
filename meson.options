@@ -52,7 +52,7 @@ option(
   type: 'combo',
   choices: ['auto', 'u64', 'vector', 'sse2', 'avx2', 'avx512', 'neon'],
   value: 'auto',
-  description: 'Select finite fields implementation',
+  description: 'Select finite fields implementation (auto uses runtime CPU dispatch)',
 )
 option(
   'tv-generators',

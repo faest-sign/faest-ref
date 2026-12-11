@@ -7,6 +7,8 @@
 
 #include <stdint.h>
 
+#include "field_backend_namespace.h"
+
 #include "macros.h"
 #include "fields.h"
 #include "fields_bf64.h"

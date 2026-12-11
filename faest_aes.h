@@ -5,6 +5,8 @@
 #ifndef FAEST_FAEST_AES_H
 #define FAEST_FAEST_AES_H
 
+#include "field_backend_namespace.h"
+
 #include <stdint.h>
 
 #include "instances.h"

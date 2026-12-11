@@ -5,6 +5,8 @@
 #ifndef FAEST_VOLE_HASH_H
 #define FAEST_VOLE_HASH_H
 
+#include "field_backend_namespace.h"
+
 #include "macros.h"
 
 #include <stdint.h>

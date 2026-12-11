@@ -92,6 +92,34 @@ has_usable_builtin = cc.compiles(
   include_directories: include_directories('.'),
 )
 
+# check if compiler supports __attribute__((vector_size(...)))
+supports_vector = cc.compiles(
+  '''
+#include <stdint.h>
+typedef uint64_t field_vector __attribute__((vector_size(32)));
+int main(void) {
+  field_vector a = {1, 2, 3, 4};
+  field_vector b = a ^ (a << 1);
+  return (int)b[0];
+}
+''',
+  name: 'compiler supports __attribute__((vector_size(...)))',
+)
+if not supports_vector
+  supports_vector = cc.compiles(
+    '''
+  #include <stdint.h>
+  typedef uint64_t field_vector __attribute__((__vector_size__(32)));
+  int main(void) {
+    field_vector a = {1, 2, 3, 4};
+    field_vector b = a ^ (a << 1);
+    return (int)b[0];
+  }
+  ''',
+    name: 'compiler supports __attribute__((__vector_size__(...)))',
+  )
+endif
+
 # check if compiler supports SSE2
 sse2_flag = cc.get_supported_arguments('-msse2')
 supports_sse2 = cc.links(
@@ -773,32 +801,41 @@ foreach preset : table_presets
   )
 endforeach
 
+# Sources whose field types and ZK contexts must agree within a backend.
+field_backend_sources = files(
+  'fields.c',
+  'leaf_hash.c',
+  'universal_hashing.c',
+  'vole_hash.c',
+) + [
+  faest_aes_128,
+  faest_aes_192,
+  faest_aes_256,
+]
+
 # source files
 faest_sources = files(
   'aes.c',
   'bavc.c',
   'cpu.c',
   'faest_impl.c',
-  'fields.c',
   'fields_bf2.c',
-  'fields_bf8.c',
   'fields_bf64.c',
+  'fields_bf8.c',
   'instances.c',
   'owf.c',
   'random_oracle.c',
-  'leaf_hash.c',
-  'universal_hashing.c',
   'utils.c',
   'vole.c',
-  'vole_hash.c',
 ) + [
   config_header,
-  faest_aes_128,
-  faest_aes_192,
-  faest_aes_256,
   parameters_header,
   tables,
 ]
+
+if get_option('fields') != 'auto'
+  faest_sources += field_backend_sources
+endif
 
 if conf_data.get('HAVE_ALIGNED_ALLOC') == false
   faest_sources += files('compat_aligned_alloc.c')
@@ -882,7 +919,7 @@ else
   endif
 endif
 
-# select fields implementation
+# select fields implementation if a specific implementation was requested
 fields_impl = get_option('fields')
 if fields_impl == 'avx512'
   if not supports_avx512f or not supports_vpclmulqdq
@@ -918,15 +955,75 @@ elif fields_impl == 'vector'
 elif fields_impl == 'u64'
   defines += ['-DFAEST_FIELDS=FAEST_FIELDS_USE_U64']
   faest_sources += files('fields_u64.c')
-else
-  faest_sources += files(
-    'fields_avx2.c',
-    'fields_avx512.c',
-    'fields_neon.c',
-    'fields_sse2.c',
-    'fields_u64.c',
-    'fields_vector.c',
-  )
+endif
+
+# if automatic selection of the fields was requested, build supported backends
+field_backend_test_objects = []
+field_backend_objects = []
+if fields_impl == 'auto'
+  defines += ['-DFAEST_RUNTIME_FIELDS', '-DFAEST_FIELDS=FAEST_FIELDS_USE_U64']
+  faest_sources += files('field_dispatch.c')
+
+  # build list of supported bakcends
+  field_backends = [['u64', 'FAEST_FIELDS_USE_U64', []]]
+  if supports_vector
+    field_backends += [['vector', 'FAEST_FIELDS_USE_VECTOR', []]]
+  endif
+  if host_machine.cpu_family() in ['x86', 'x86_64']
+    if supports_sse2
+      field_backends += [['sse2', 'FAEST_FIELDS_USE_SSE2', sse2_flag]]
+    endif
+    if supports_avx2 and supports_pclmul
+      field_backends += [['avx2', 'FAEST_FIELDS_USE_AVX2', avx2_flag + pclmul_flag]]
+    endif
+    if supports_avx512f and supports_vpclmulqdq
+      field_backends += [['avx512', 'FAEST_FIELDS_USE_AVX512', avx512f_flag + vpclmulqdq_flag]]
+    endif
+  elif host_machine.cpu_family() in ['arm', 'aarch64'] and supports_neon
+    if host_machine.endian() == 'little'
+      field_backends += [['neon', 'FAEST_FIELDS_USE_NEON', neon_flag]]
+    endif
+  endif
+
+  foreach backend : field_backends
+    if backend[0] != 'u64'
+      defines += '-DFAEST_HAVE_BACKEND_' + backend[0].to_upper()
+    endif
+  endforeach
+
+  # build all backends as static libraries
+  foreach backend : field_backends
+    backend_defines = defines + [
+      '-UFAEST_FIELDS',
+      '-DFAEST_FIELDS=' + backend[1],
+      '-DFAEST_FIELD_BACKEND=' + backend[0],
+      '-DFAEST_EXPORT=',
+    ]
+    foreach mode : ['test', 'notest']
+      mode_defines = backend_defines
+      if mode == 'test'
+        mode_defines += '-DFAEST_TESTS'
+        if backend[0] == 'u64'
+          mode_defines += '-DFAEST_FIELD_BACKEND_RAW'
+        endif
+      endif
+      backend_library = static_library(
+        'faest_fields_' + backend[0] + '_' + mode,
+        field_backend_sources
+        + files('fields_' + backend[0] + '.c', 'field_backend.c'),
+        dependencies: build_dependencies + [valgrind],
+        include_directories: include_directories,
+        c_args: mode_defines + c_flags + backend[2] + valgrind_defines,
+        gnu_symbol_visibility: 'hidden',
+        pic: true,
+      )
+      if mode == 'test'
+        field_backend_test_objects += backend_library.extract_all_objects(recursive: false)
+      else
+        field_backend_objects += backend_library.extract_all_objects(recursive: false)
+      endif
+    endforeach
+  endforeach
 endif
 
 # generate files for parameter sets
@@ -947,6 +1044,7 @@ endforeach
 libfaest_no_random_static = static_library(
   'faest_no_random',
   faest_sources,
+  objects: field_backend_test_objects,
   dependencies: build_dependencies + [valgrind],
   include_directories: include_directories,
   c_args: defines
@@ -956,6 +1054,7 @@ libfaest_no_random_static = static_library(
 )
 libfaest_no_random_static_dependency = declare_dependency(
   link_with: libfaest_no_random_static,
+  dependencies: build_dependencies,
   include_directories: include_directories,
   compile_args: ['-DFAEST_EXPORT='],
 )
@@ -972,6 +1071,7 @@ libfaest_static = static_library(
 )
 libfaest_static_dependency = declare_dependency(
   link_with: libfaest_static,
+  dependencies: build_dependencies,
   include_directories: include_directories,
   compile_args: ['-DFAEST_EXPORT='],
 )
@@ -986,6 +1086,7 @@ endif
 libfaest = shared_library(
   'faest',
   faest_sources + files('randomness.c'),
+  objects: field_backend_objects,
   dependencies: build_dependencies,
   include_directories: include_directories,
   c_args: defines + c_flags + visibility_define,

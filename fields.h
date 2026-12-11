@@ -5,6 +5,8 @@
 #ifndef FAEST_FIELDS_H
 #define FAEST_FIELDS_H
 
+#include "field_backend_namespace.h"
+
 #include "macros.h"
 #include "compat.h"
 #include "endian_compat.h"
@@ -44,9 +46,7 @@ ATTR_CONST uint8_t bits_sq(uint8_t x);
 #define FAEST_FIELDS_USE_VECTOR 1
 #define FAEST_FIELDS_USE_U64 0
 
-// If no field implementation has been selected, select the best candidate. Since the current code
-// base only supports one field implementation, this is a compile decision and there is no runtime
-// dispatch based on CPU features. Hence, we select the best option that is supported by
+// Each backend group fixes FAEST_FIELDS. Standalone builds select the best candidate from
 // compile-time settings.
 #if !defined(FAEST_FIELDS)
 #if defined(HAVE_AVX512F) && defined(HAVE_VPCLMULQDQ) && defined(__AVX512F__) &&                   \
