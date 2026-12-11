@@ -890,8 +890,6 @@ if fields_impl == 'avx512'
       'avx512 selected as fields implementation, but AVX-512F or VPCLMULQDQ is not supported.',
     )
   endif
-  c_flags += avx512f_flag + vpclmulqdq_flag
-  cpp_flags += cpp.get_supported_arguments(['-mavx512f', '-mvpclmulqdq'])
   defines += ['-DFAEST_FIELDS=FAEST_FIELDS_USE_AVX512']
   faest_sources += files('fields_avx512.c')
 elif fields_impl == 'avx2'
