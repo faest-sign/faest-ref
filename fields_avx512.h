@@ -5,6 +5,8 @@
 #ifndef FAEST_FIELDS_AVX512_H
 #define FAEST_FIELDS_AVX512_H
 
+#include "fields_bf64.h"
+
 #include <immintrin.h>
 
 typedef struct {

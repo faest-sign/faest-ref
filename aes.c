@@ -17,7 +17,7 @@
 #include "aes.h"
 
 #include "cpu.h"
-#include "fields.h"
+#include "fields_bf8.h"
 #include "compat.h"
 #include "utils.h"
 

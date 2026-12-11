@@ -8,6 +8,8 @@ if boost_test.found()
     'bavc.cpp',
     'extended_tests.cpp',
     'fields.cpp',
+    'fields_bf64.cpp',
+    'fields_bf8.cpp',
     'hash_shake.cpp',
     'instances.cpp',
     'owf.cpp',
@@ -102,14 +104,24 @@ if boost_test.found()
     args: ['-t', 'vole'],
     timeout: 6000,
   )
-  if ntl.found()
-    test(
-      'Fields',
-      extended_tests,
-      args: ['-t', 'fields'],
-      timeout: 6000,
-    )
-  endif
+  test(
+    'Field GF(2^8)',
+    extended_tests,
+    args: ['-t', 'fields_bf8'],
+    timeout: 6000,
+  )
+  test(
+    'Field GF(2^64)',
+    extended_tests,
+    args: ['-t', 'fields_bf64'],
+    timeout: 6000,
+  )
+  test(
+    'Fields GF(2^128), GF(2^192), GF(2^256)',
+    extended_tests,
+    args: ['-t', 'fields'],
+    timeout: 6000,
+  )
   foreach parameter_set : parameter_sets
     test(
       'FAEST_@0@'.format(parameter_set.get('PARAM')),

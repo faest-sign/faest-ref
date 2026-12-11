@@ -5,6 +5,8 @@
 #ifndef FAEST_FIELDS_NEON_H
 #define FAEST_FIELDS_NEON_H
 
+#include "fields_bf64.h"
+
 // Included by fields.h after the common field types and sizes.
 // The NEON backend assumes little-endian targets.
 #if defined(_MSC_VER) && !defined(__clang__) && (defined(_M_ARM64) || defined(_M_ARM64EC))

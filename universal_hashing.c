@@ -8,6 +8,7 @@
 
 #include "instances.h"
 #include "universal_hashing.h"
+#include "fields_bf64.h"
 #include "utils.h"
 
 #include <assert.h>

@@ -5,6 +5,8 @@
 #ifndef FAEST_FIELDS_VECTOR_H
 #define FAEST_FIELDS_VECTOR_H
 
+#include "fields_bf64.h"
+
 // Included by fields.h after the common field types and sizes.
 
 typedef uint64_t bf128_t ATTR_VECTOR_SIZE(16);

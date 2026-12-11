@@ -7,6 +7,7 @@
 #endif
 
 #include "fields.h"
+#include "fields_bf64.h"
 
 #if FAEST_FIELDS == FAEST_FIELDS_USE_VECTOR
 static const uint8_t bf256_modulus_bytes[BF256_NUM_BYTES] = {0x25, 0x04};

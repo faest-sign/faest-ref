@@ -5,6 +5,8 @@
 #ifndef FAEST_FIELDS_SSE2_H
 #define FAEST_FIELDS_SSE2_H
 
+#include "fields_bf64.h"
+
 // Included by fields.h after the common field types and sizes.
 #include <emmintrin.h>
 

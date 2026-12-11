@@ -7,6 +7,7 @@
 #endif
 
 #include "fields.h"
+#include "fields_bf64.h"
 
 #if FAEST_FIELDS == FAEST_FIELDS_USE_AVX512
 #define TARGET ATTR_TARGET_AVX512F ATTR_TARGET_VPCLMULQDQ

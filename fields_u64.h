@@ -5,6 +5,8 @@
 #ifndef FAEST_FIELDS_U64_H
 #define FAEST_FIELDS_U64_H
 
+#include "fields_bf64.h"
+
 // Included by fields.h after the common field types and sizes.
 
 typedef struct {

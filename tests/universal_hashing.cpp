@@ -9,6 +9,7 @@
 #include "universal_hashing.h"
 #include "instances.h"
 #include "fields.hpp"
+#include "fields_bf64.hpp"
 #include "randomness.h"
 #include "universal_hashing_tvs.hpp"
 

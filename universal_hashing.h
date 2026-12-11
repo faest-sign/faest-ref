@@ -9,6 +9,7 @@
 
 #include "macros.h"
 #include "fields.h"
+#include "fields_bf64.h"
 
 FAEST_BEGIN_C_DECL
 

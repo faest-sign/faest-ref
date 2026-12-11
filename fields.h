@@ -15,9 +15,6 @@
 
 FAEST_BEGIN_C_DECL
 
-typedef uint8_t bf8_t;
-typedef uint64_t bf64_t;
-
 #define BF128_NUM_BYTES (128 / 8)
 #define BF192_NUM_BYTES (192 / 8)
 #define BF256_NUM_BYTES (256 / 8)
@@ -39,76 +36,6 @@ typedef uint64_t bf64_t;
 #define BF768_MODULUS (UINT64_C((1 << 19) | (1 << 17) | (1 << 4) | 1))
 
 ATTR_CONST uint8_t bits_sq(uint8_t x);
-
-// GF(2^8) implementation
-
-ATTR_PURE ATTR_ALWAYS_INLINE ATTR_ARTIFICIAL static inline bf8_t bf8_load(const uint8_t* src) {
-  return *src;
-}
-
-ATTR_ALWAYS_INLINE ATTR_ARTIFICIAL static inline void bf8_store(uint8_t* dst, bf8_t src) {
-  *dst = src;
-}
-
-ATTR_CONST ATTR_ALWAYS_INLINE ATTR_ARTIFICIAL static inline bf8_t bf8_zero(void) {
-  return 0;
-}
-
-ATTR_CONST ATTR_ALWAYS_INLINE ATTR_ARTIFICIAL static inline bf8_t bf8_one(void) {
-  return 1;
-}
-
-ATTR_CONST ATTR_ALWAYS_INLINE ATTR_ARTIFICIAL inline bf8_t bf8_add(bf8_t lhs, bf8_t rhs) {
-  return lhs ^ rhs;
-}
-
-ATTR_CONST bf8_t bf8_mul(bf8_t lhs, bf8_t rhs);
-ATTR_CONST bf8_t bf8_mulX(bf8_t v);
-ATTR_CONST bf8_t bf8_square(bf8_t lhs);
-ATTR_CONST bf8_t bf8_inv(bf8_t lhs);
-
-ATTR_CONST ATTR_ALWAYS_INLINE ATTR_ARTIFICIAL static inline bf8_t bf8_from_bit(uint8_t bit) {
-  return bit & 1;
-}
-
-// GF(2^64) implementation
-
-ATTR_PURE ATTR_ALWAYS_INLINE ATTR_ARTIFICIAL static inline bf64_t bf64_load(const uint8_t* src) {
-  bf64_t ret;
-  memcpy(&ret, src, sizeof(ret));
-#if defined(FAEST_IS_BIG_ENDIAN)
-  ret = le64toh(ret);
-#endif
-  return ret;
-}
-
-ATTR_ALWAYS_INLINE ATTR_ARTIFICIAL static inline void bf64_store(uint8_t* dst, bf64_t src) {
-#if defined(FAEST_IS_BIG_ENDIAN)
-  src = htole64(src);
-#endif
-  memcpy(dst, &src, sizeof(src));
-}
-
-ATTR_CONST ATTR_ALWAYS_INLINE ATTR_ARTIFICIAL static inline bf64_t bf64_zero(void) {
-  return 0;
-}
-
-ATTR_CONST ATTR_ALWAYS_INLINE ATTR_ARTIFICIAL static inline bf64_t bf64_one(void) {
-  return 1;
-}
-
-ATTR_CONST ATTR_ALWAYS_INLINE ATTR_ARTIFICIAL static inline bf64_t bf64_add(bf64_t lhs,
-                                                                            bf64_t rhs) {
-  return lhs ^ rhs;
-}
-
-#if defined(FAEST_TESTS)
-ATTR_CONST bf64_t bf64_mul(bf64_t lhs, bf64_t rhs);
-#endif
-
-ATTR_CONST ATTR_ALWAYS_INLINE ATTR_ARTIFICIAL static inline bf64_t bf64_from_bit(uint8_t bit) {
-  return bit & 1;
-}
 
 #define FAEST_FIELDS_USE_AVX512 5
 #define FAEST_FIELDS_USE_NEON 4
