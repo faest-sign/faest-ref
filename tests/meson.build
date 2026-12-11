@@ -18,6 +18,7 @@ if boost_test.found()
     'universal_hashing.cpp',
     'utils.cpp',
     'vole.cpp',
+    'vole_hash.cpp',
   )
   test_deps = []
   test_defines = ['-DBOOST_TEST_DYN_LINK', '-DFAEST_TESTS']
@@ -78,6 +79,12 @@ if boost_test.found()
     'PRG',
     extended_tests,
     args: ['-t', 'prgs'],
+    timeout: 6000,
+  )
+  test(
+    'VOLE hashing',
+    extended_tests,
+    args: ['-t', 'vole_hashing'],
     timeout: 6000,
   )
   test(
@@ -174,6 +181,15 @@ if get_option('tv-generators').enabled()
   executable(
     'generate_universal_hashing_tv',
     files('generate_universal_hashing_tv.cpp'),
+    dependencies: [libfaest_static_dependency],
+    include_directories: include_directories,
+    cpp_args: defines + test_defines + cpp_flags,
+    link_args: linker_flags,
+    override_options: ['b_lto=false'],
+  )
+  executable(
+    'generate_vole_hash_tv',
+    files('generate_vole_hash_tv.cpp'),
     dependencies: [libfaest_static_dependency],
     include_directories: include_directories,
     cpp_args: defines + test_defines + cpp_flags,

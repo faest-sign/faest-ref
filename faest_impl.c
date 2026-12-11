@@ -13,7 +13,7 @@
 #include "random_oracle.h"
 #include "utils.h"
 #include "vole.h"
-#include "universal_hashing.h"
+#include "vole_hash.h"
 
 #include <string.h>
 

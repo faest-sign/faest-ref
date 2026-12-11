@@ -758,6 +758,7 @@ faest_sources = files(
   'universal_hashing.c',
   'utils.c',
   'vole.c',
+  'vole_hash.c',
 ) + [
   config_header,
   faest_aes_128,
