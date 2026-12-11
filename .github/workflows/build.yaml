@@ -154,6 +154,22 @@ jobs:
     - name: Install meson and ninja
       run:
         pip install meson ninja
+    - name: Install Boost
+      uses: MarkusJx/install-boost@v2
+      id: boost
+      with:
+        boost_version: '1.90.0'
+        platform_version: '2025'
+        toolset: msvc
+        link: shared
+    - name: Configure Boost paths
+      run: |
+        $boostRoot = "${{ steps.boost.outputs.BOOST_ROOT }}"
+        "BOOST_ROOT=$boostRoot" >> $env:GITHUB_ENV
+        "BOOST_INCLUDEDIR=$boostRoot/include" >> $env:GITHUB_ENV
+        "BOOST_LIBRARYDIR=$boostRoot/lib" >> $env:GITHUB_ENV
+        "$boostRoot/lib" >> $env:GITHUB_PATH
+        "$boostRoot/bin" >> $env:GITHUB_PATH
     - name: Build and test (debug)
       run: |
         mkdir build-debug
