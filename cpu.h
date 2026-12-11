@@ -31,6 +31,9 @@
 #define CPU_CAP_VAES 0x00000010
 /* CPU support AVX-512F */
 #define CPU_CAP_AVX512F 0x00000020
+/* CPU supports carry-less multiplication. */
+#define CPU_CAP_PCLMUL 0x00000040
+#define CPU_CAP_VPCLMULQDQ 0x00000080
 
 /**
  * Helper function in case __builtin_cpu_supports is not available or not usable.
@@ -109,6 +112,28 @@ bool cpu_supports(unsigned int caps);
 #define CPU_SUPPORTS_VAES_256 cpu_supports(CPU_CAP_VAES | CPU_CAP_AVX2 | CPU_CAP_AESNI)
 #define CPU_SUPPORTS_VAES_512                                                                      \
   cpu_supports(CPU_CAP_VAES | CPU_CAP_AVX2 | CPU_CAP_AESNI | CPU_CAP_AVX512F)
+#endif
+#endif
+
+#if defined(__x86_64__) || (defined(_M_X64) && !defined(_M_ARM64) && !defined(_M_ARM64EC)) ||      \
+    defined(__i386__) || defined(_M_IX86)
+#if defined(__PCLMUL__)
+#define CPU_SUPPORTS_PCLMUL 1
+#elif defined(BUILTIN_CPU_SUPPORTED)
+#define CPU_SUPPORTS_PCLMUL __builtin_cpu_supports("pclmul")
+#else
+#define CPU_SUPPORTS_PCLMUL cpu_supports(CPU_CAP_PCLMUL)
+#endif
+#endif
+
+#if defined(__x86_64__) || (defined(_M_X64) && !defined(_M_ARM64) && !defined(_M_ARM64EC)) ||      \
+    defined(__i386__) || defined(_M_IX86)
+#if defined(__VPCLMULQDQ__)
+#define CPU_SUPPORTS_VPCLMULQDQ 1
+#elif defined(BUILTIN_CPU_SUPPORTED)
+#define CPU_SUPPORTS_VPCLMULQDQ __builtin_cpu_supports("vpclmulqdq")
+#else
+#define CPU_SUPPORTS_VPCLMULQDQ cpu_supports(CPU_CAP_VPCLMULQDQ)
 #endif
 #endif
 
@@ -191,6 +216,24 @@ bool cpu_supports(unsigned int caps);
 #endif
 #endif
 
+#if defined(__x86_64__) || (defined(_M_X64) && !defined(_M_ARM64) && !defined(_M_ARM64EC)) ||      \
+    defined(__i386__) || defined(_M_IX86)
+#if defined(__PCLMUL__)
+#define CPU_SUPPORTS_PCLMUL 1
+#else
+#define CPU_SUPPORTS_PCLMUL OQS_CPU_has_extension(OQS_CPU_EXT_PCLMULQDQ)
+#endif
+#endif
+
+#if defined(__x86_64__) || (defined(_M_X64) && !defined(_M_ARM64) && !defined(_M_ARM64EC)) ||      \
+    defined(__i386__) || defined(_M_IX86)
+#if defined(__VPCLMULQDQ__)
+#define CPU_SUPPORTS_VPCLMULQDQ 1
+#else
+#define CPU_SUPPORTS_VPCLMULQDQ OQS_CPU_has_extension(OQS_CPU_EXT_VPCLMULQDQ)
+#endif
+#endif
+
 #if defined(__aarch64__) || defined(__arm__) || defined(_M_ARM64) || defined(_M_ARM64EC) ||        \
     defined(_M_ARM)
 #if defined(__ARM_FEATURE_AES) || defined(__ARM_FEATURE_CRYPTO)
@@ -235,6 +278,12 @@ bool cpu_supports(unsigned int caps);
 #endif
 #if !defined(CPU_SUPPORTS_ARM_AES)
 #define CPU_SUPPORTS_ARM_AES 0
+#endif
+#if !defined(CPU_SUPPORTS_PCLMUL)
+#define CPU_SUPPORTS_PCLMUL 0
+#endif
+#if !defined(CPU_SUPPORTS_VPCLMULQDQ)
+#define CPU_SUPPORTS_VPCLMULQDQ 0
 #endif
 
 #endif

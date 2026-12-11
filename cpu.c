@@ -84,6 +84,9 @@ static unsigned init_caps(void) {
     if (regs.edx & (1 << 26)) {
       caps |= CPU_CAP_SSE2;
     }
+    if (regs.ecx & (1u << 1)) {
+      caps |= CPU_CAP_PCLMUL;
+    }
     if (regs.ecx & (1 << 25)) {
       caps |= CPU_CAP_AESNI;
     }
@@ -97,6 +100,9 @@ static unsigned init_caps(void) {
     __cpuidex(regs.data, 7, 0);
     if (regs.ebx & (1 << 5)) {
       caps |= CPU_CAP_AVX2;
+    }
+    if (regs.ecx & (1u << 10)) {
+      caps |= CPU_CAP_VPCLMULQDQ;
     }
     if (regs.ecx & (1u << 9)) {
       caps |= CPU_CAP_VAES;
@@ -120,6 +126,9 @@ static unsigned init_caps(void) {
     if (edx & (1 << 26)) {
       caps |= CPU_CAP_SSE2;
     }
+    if (ecx & (1u << 1)) {
+      caps |= CPU_CAP_PCLMUL;
+    }
     if (ecx & (1 << 25)) {
       caps |= CPU_CAP_AESNI;
     }
@@ -133,6 +142,9 @@ static unsigned init_caps(void) {
   if ((xcr0 & 0x06u) == 0x06u && __get_cpuid_count(7, 0, &eax, &ebx, &ecx, &edx)) {
     if (ebx & (1 << 5)) {
       caps |= CPU_CAP_AVX2;
+    }
+    if (ecx & (1u << 10)) {
+      caps |= CPU_CAP_VPCLMULQDQ;
     }
     if (ecx & (1u << 9)) {
       caps |= CPU_CAP_VAES;
