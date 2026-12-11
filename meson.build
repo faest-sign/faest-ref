@@ -923,6 +923,9 @@ endif
 # select fields implementation if a specific implementation was requested
 fields_impl = get_option('fields')
 if fields_impl == 'avx512'
+  if size_of_voidp < 8
+    error('The AVX-512 field implementation requires a 64-bit target.')
+  endif
   if not supports_avx512f or not supports_vpclmulqdq
     error(
       'avx512 selected as fields implementation, but AVX-512F or VPCLMULQDQ is not supported.',
@@ -977,7 +980,7 @@ if fields_impl == 'auto'
     if supports_avx2 and supports_pclmul
       field_backends += [['avx2', 'FAEST_FIELDS_USE_AVX2', avx2_flag + pclmul_flag]]
     endif
-    if supports_avx512f and supports_vpclmulqdq
+    if size_of_voidp >= 8 and supports_avx512f and supports_vpclmulqdq
       field_backends += [['avx512', 'FAEST_FIELDS_USE_AVX512', avx512f_flag + vpclmulqdq_flag]]
     endif
   elif host_machine.cpu_family() in ['arm', 'aarch64'] and supports_neon

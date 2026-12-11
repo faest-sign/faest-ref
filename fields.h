@@ -49,8 +49,8 @@ ATTR_CONST uint8_t bits_sq(uint8_t x);
 // Each backend group fixes FAEST_FIELDS. Standalone builds select the best candidate from
 // compile-time settings.
 #if !defined(FAEST_FIELDS)
-#if defined(HAVE_AVX512F) && defined(HAVE_VPCLMULQDQ) && defined(__AVX512F__) &&                   \
-    defined(__VPCLMULQDQ__)
+#if (defined(__x86_64__) || defined(_M_X64)) && defined(HAVE_AVX512F) &&                           \
+    defined(HAVE_VPCLMULQDQ) && defined(__AVX512F__) && defined(__VPCLMULQDQ__)
 // IF AVX512/VPCLMULQDQ is supported, and we are building with both enabled, use the AVX512
 // implementation.
 #define FAEST_FIELDS FAEST_FIELDS_USE_AVX512
@@ -75,6 +75,9 @@ ATTR_CONST uint8_t bits_sq(uint8_t x);
 
 // Use the selected implementation.
 #if FAEST_FIELDS == FAEST_FIELDS_USE_AVX512
+#if !(defined(__x86_64__) || defined(_M_X64))
+#error "The AVX-512 field implementation requires a 64-bit target."
+#endif
 #include "fields_avx512.h"
 #elif FAEST_FIELDS == FAEST_FIELDS_USE_AVX2
 #include "fields_avx2.h"
