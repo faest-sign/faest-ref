@@ -822,6 +822,7 @@ faest_sources = files(
   'fields_bf2.c',
   'fields_bf64.c',
   'fields_bf8.c',
+  'fields_constants.c',
   'instances.c',
   'owf.c',
   'random_oracle.c',
