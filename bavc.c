@@ -11,7 +11,7 @@
 #include "compat.h"
 #include "aes.h"
 #include "instances.h"
-#include "universal_hashing.h"
+#include "leaf_hash.h"
 #include "parameters.h"
 
 #include <assert.h>

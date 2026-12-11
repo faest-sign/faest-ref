@@ -91,10 +91,6 @@ void zk_hash_256_7_raise_and_update(zk_hash_256_7_ctx* ctx, const bf256_t* v_1, 
 void zk_hash_256_7_finalize(uint8_t* a0, uint8_t* a1toi, zk_hash_256_7_ctx* ctx,
                             const bf256_t* x1_i);
 
-void leaf_hash_128(uint8_t* h, const uint8_t* sd, const uint8_t* x);
-void leaf_hash_192(uint8_t* h, const uint8_t* sd, const uint8_t* x);
-void leaf_hash_256(uint8_t* h, const uint8_t* sd, const uint8_t* x);
-
 FAEST_END_C_DECL
 
 #endif

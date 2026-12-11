@@ -755,6 +755,7 @@ faest_sources = files(
   'instances.c',
   'owf.c',
   'random_oracle.c',
+  'leaf_hash.c',
   'universal_hashing.c',
   'utils.c',
   'vole.c',

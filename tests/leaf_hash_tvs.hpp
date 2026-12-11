@@ -1,10 +1,10 @@
-#ifndef TESTS_UNIVERSAL_HASHING_TVS_HPP
-#define TESTS_UNIVERSAL_HASHING_TVS_HPP
+#ifndef TESTS_LEAF_HASH_TVS_HPP
+#define TESTS_LEAF_HASH_TVS_HPP
 
 #include <array>
 #include <cstdint>
 
-namespace universal_hashing_tvs {
+namespace leaf_hash_tvs {
   namespace leaf_hash_128 {
     constexpr std::array<uint8_t, 48> uhash{
         0xe1, 0x52, 0x3a, 0x89, 0x80, 0xc1, 0x62, 0x83, 0xcb, 0xc8, 0x5e, 0x71,
@@ -82,6 +82,6 @@ namespace universal_hashing_tvs {
         0xa4, 0xec, 0x0f, 0x5a, 0xed, 0x42, 0xc5, 0x40, 0xf0, 0x9a, 0x58, 0x96,
     };
   } // namespace leaf_hash_256
-} // namespace universal_hashing_tvs
+} // namespace leaf_hash_tvs
 
 #endif

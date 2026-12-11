@@ -12,6 +12,7 @@ if boost_test.found()
     'fields_bf8.cpp',
     'hash_shake.cpp',
     'instances.cpp',
+    'leaf_hash.cpp',
     'owf.cpp',
     'prg.cpp',
     'test_utils.cpp',
@@ -85,6 +86,12 @@ if boost_test.found()
     'VOLE hashing',
     extended_tests,
     args: ['-t', 'vole_hashing'],
+    timeout: 6000,
+  )
+  test(
+    'Leaf hashing',
+    extended_tests,
+    args: ['-t', 'leaf_hashing'],
     timeout: 6000,
   )
   test(
@@ -179,8 +186,8 @@ if get_option('tv-generators').enabled()
     override_options: ['b_lto=false'],
   )
   executable(
-    'generate_universal_hashing_tv',
-    files('generate_universal_hashing_tv.cpp'),
+    'generate_leaf_hash_tv',
+    files('generate_leaf_hash_tv.cpp'),
     dependencies: [libfaest_static_dependency],
     include_directories: include_directories,
     cpp_args: defines + test_defines + cpp_flags,

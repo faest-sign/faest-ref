@@ -10,7 +10,6 @@
 #include "fields.hpp"
 #include "fields_bf64.hpp"
 #include "randomness.h"
-#include "universal_hashing_tvs.hpp"
 
 #include <boost/test/unit_test.hpp>
 #include <boost/test/data/test_case.hpp>
@@ -442,27 +441,6 @@ BOOST_DATA_TEST_CASE(test_zk_hash_256_tv, xrange(TEST_VECTORS), i) {
               zk_hash_256_sd.data() + i * (3 * sizeof(bf256::bytes) + sizeof(bf64::bytes)),
               x.data(), xs);
   BOOST_TEST(digest == expected_digest);
-}
-
-BOOST_AUTO_TEST_CASE(test_leaf_hash_128_tv) {
-  std::array<uint8_t, 3 * BF128_NUM_BYTES> digest{};
-  leaf_hash_128(digest.data(), universal_hashing_tvs::leaf_hash_128::uhash.data(),
-                universal_hashing_tvs::leaf_hash_128::x.data());
-  BOOST_TEST(digest == universal_hashing_tvs::leaf_hash_128::expected_h);
-}
-
-BOOST_AUTO_TEST_CASE(test_leaf_hash_192_tv) {
-  std::array<uint8_t, 3 * BF192_NUM_BYTES> digest{};
-  leaf_hash_192(digest.data(), universal_hashing_tvs::leaf_hash_192::uhash.data(),
-                universal_hashing_tvs::leaf_hash_192::x.data());
-  BOOST_TEST(digest == universal_hashing_tvs::leaf_hash_192::expected_h);
-}
-
-BOOST_AUTO_TEST_CASE(test_leaf_hash_256_tv) {
-  std::array<uint8_t, 3 * BF256_NUM_BYTES> digest{};
-  leaf_hash_256(digest.data(), universal_hashing_tvs::leaf_hash_256::uhash.data(),
-                universal_hashing_tvs::leaf_hash_256::x.data());
-  BOOST_TEST(digest == universal_hashing_tvs::leaf_hash_256::expected_h);
 }
 
 BOOST_AUTO_TEST_SUITE_END()
