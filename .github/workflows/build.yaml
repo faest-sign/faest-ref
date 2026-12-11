@@ -154,22 +154,15 @@ jobs:
     - name: Install meson and ninja
       run:
         pip install meson ninja
-    - name: Install Boost
-      uses: MarkusJx/install-boost@v2
-      id: boost
-      with:
-        boost_version: '1.90.0'
-        platform_version: '2025'
-        toolset: msvc
-        link: shared
-    - name: Configure Boost paths
+    - name: Install Boost.Test with vcpkg
       run: |
-        $boostRoot = "${{ steps.boost.outputs.BOOST_ROOT }}"
+        & "$env:VCPKG_INSTALLATION_ROOT/vcpkg.exe" install boost-test:x64-windows
+        if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+        $boostRoot = "$env:VCPKG_INSTALLATION_ROOT/installed/x64-windows"
         "BOOST_ROOT=$boostRoot" >> $env:GITHUB_ENV
         "BOOST_INCLUDEDIR=$boostRoot/include" >> $env:GITHUB_ENV
-        "BOOST_LIBRARYDIR=$boostRoot/lib" >> $env:GITHUB_ENV
-        "$boostRoot/lib" >> $env:GITHUB_PATH
-        "$boostRoot/bin" >> $env:GITHUB_PATH
+        Write-Host "Boost include directory: $boostRoot/include"
+        Get-ChildItem "$boostRoot/lib", "$boostRoot/debug/lib" -Filter "*unit_test_framework*.lib" | Select-Object -ExpandProperty FullName
     - name: Build and test (debug)
       run: |
         mkdir build-debug
@@ -178,12 +171,16 @@ jobs:
         meson test -C build-debug --verbose
     - name: Build and test
       run: |
+        $env:BOOST_LIBRARYDIR = "$env:BOOST_ROOT/lib"
+        $env:PATH = "$env:BOOST_ROOT/bin;$env:PATH"
         mkdir build-release
         meson setup build-release --vsenv -Dbenchmarks=disabled --buildtype=release
         meson compile -C build-release
         meson test -C build-release --verbose
     - name: Build and test (no openssl, no AES-NI)
       run: |
+        $env:BOOST_LIBRARYDIR = "$env:BOOST_ROOT/lib"
+        $env:PATH = "$env:BOOST_ROOT/bin;$env:PATH"
         mkdir build-release-no-openssl-aesni
         meson setup build-release-no-openssl-aesni --vsenv -Dbenchmarks=disabled --buildtype=release -Dopenssl=disabled -Daesni=disabled
         meson compile -C build-release-no-openssl-aesni
