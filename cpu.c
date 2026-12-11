@@ -81,13 +81,13 @@ static unsigned init_caps(void) {
 
   if (max >= 1) {
     __cpuid(regs.data, 1);
-    if (regs.edx & (1 << 26)) {
+    if (regs.edx & (1u << 26)) {
       caps |= CPU_CAP_SSE2;
     }
     if (regs.ecx & (1u << 1)) {
       caps |= CPU_CAP_PCLMUL;
     }
-    if (regs.ecx & (1 << 25)) {
+    if (regs.ecx & (1u << 25)) {
       caps |= CPU_CAP_AESNI;
     }
     const unsigned int avx_flags = (1u << 27) | (1u << 28);
@@ -98,7 +98,7 @@ static unsigned init_caps(void) {
 
   if ((xcr0 & 0x06u) == 0x06u && max >= 7) {
     __cpuidex(regs.data, 7, 0);
-    if (regs.ebx & (1 << 5)) {
+    if (regs.ebx & (1u << 5)) {
       caps |= CPU_CAP_AVX2;
     }
     if (regs.ecx & (1u << 10)) {
@@ -123,13 +123,13 @@ static unsigned init_caps(void) {
   unsigned int eax, ebx, ecx, edx;
 
   if (__get_cpuid(1, &eax, &ebx, &ecx, &edx)) {
-    if (edx & (1 << 26)) {
+    if (edx & (1u << 26)) {
       caps |= CPU_CAP_SSE2;
     }
     if (ecx & (1u << 1)) {
       caps |= CPU_CAP_PCLMUL;
     }
-    if (ecx & (1 << 25)) {
+    if (ecx & (1u << 25)) {
       caps |= CPU_CAP_AESNI;
     }
     const unsigned int avx_flags = (1u << 27) | (1u << 28);
@@ -140,7 +140,7 @@ static unsigned init_caps(void) {
   }
 
   if ((xcr0 & 0x06u) == 0x06u && __get_cpuid_count(7, 0, &eax, &ebx, &ecx, &edx)) {
-    if (ebx & (1 << 5)) {
+    if (ebx & (1u << 5)) {
       caps |= CPU_CAP_AVX2;
     }
     if (ecx & (1u << 10)) {
