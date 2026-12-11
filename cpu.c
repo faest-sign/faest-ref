@@ -166,22 +166,59 @@ static unsigned init_caps(void) {
 
 #endif
 
-#include <limits.h>
+#if defined(_WIN32)
+#include <windows.h>
 
-static unsigned int cpu_caps = UINT_MAX;
+static INIT_ONCE cpu_caps_once = INIT_ONCE_STATIC_INIT;
+static unsigned int cpu_caps;
+
+static BOOL CALLBACK initialize_cpu_caps(PINIT_ONCE once, PVOID parameter, PVOID* context) {
+  (void)once;
+  (void)parameter;
+  (void)context;
+  cpu_caps = init_caps();
+  return TRUE;
+}
+
+unsigned int cpu_capabilities(void) {
+  InitOnceExecuteOnce(&cpu_caps_once, initialize_cpu_caps, NULL, NULL);
+  return cpu_caps;
+}
+#else
+#if defined(HAVE_STDATOMIC)
+#include <stdatomic.h>
+static atomic_uint cpu_caps;
+#else
+static unsigned int cpu_caps;
+#endif
+
+// The extra bit distinguishes an initialized, featureless CPU from the initial state.
+#define CPU_CAP_INITIALIZED (1u << 31)
+
+static unsigned int cpu_capabilities(void) {
+#if defined(HAVE_STDATOMIC)
+  unsigned int caps = atomic_load_explicit(&cpu_caps, memory_order_relaxed);
+#else
+  unsigned int caps = cpu_caps;
+#endif
+  if (!(caps & CPU_CAP_INITIALIZED)) {
+    caps = init_caps() | CPU_CAP_INITIALIZED;
+#if defined(HAVE_STDATOMIC)
+    atomic_store_explicit(&cpu_caps, caps, memory_order_relaxed);
+#else
+    cpu_caps = caps;
+#endif
+  }
+  return caps & ~CPU_CAP_INITIALIZED;
+}
+#endif
 
 #if defined(ATTR_CONSTRUCTOR)
-ATTR_CONSTRUCTOR void do_init_caps(void) {
-  cpu_caps = init_caps();
+ATTR_CONSTRUCTOR static void do_init_caps(void) {
+  cpu_capabilities();
 }
 #endif
 
 bool cpu_supports(unsigned int caps) {
-#if !defined(ATTR_CONSTRUCTOR)
-  if (cpu_caps == UINT_MAX) {
-    cpu_caps = init_caps();
-  }
-#endif
-
-  return (cpu_caps & caps) == caps;
+  return (cpu_capabilities() & caps) == caps;
 }

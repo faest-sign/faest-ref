@@ -685,6 +685,37 @@ if get_option('benchmarks').enabled() and get_option('catch2').enabled()
   )
 endif
 
+have_stdatomic = false
+if host_machine.system() != 'windows'
+  atomic_test = '''
+#include <stdatomic.h>
+static atomic_uint caps;
+static _Atomic(const void*) backend;
+int main(void) {
+  atomic_store_explicit(&caps, 1u, memory_order_relaxed);
+  unsigned int value = atomic_load_explicit(&caps, memory_order_relaxed);
+  atomic_store_explicit(&backend, &caps, memory_order_release);
+  const void* pointer = atomic_load_explicit(&backend, memory_order_acquire);
+  return value != 1u || pointer != &caps;
+}
+'''
+  have_stdatomic = cc.links(atomic_test, name: 'C11 integer and pointer atomics')
+  if not have_stdatomic
+    atomic_library = cc.find_library('atomic', required: false)
+    if atomic_library.found()
+      have_stdatomic = cc.links(
+        atomic_test,
+        dependencies: atomic_library,
+        name: 'C11 integer and pointer atomics with libatomic',
+      )
+      if have_stdatomic
+        build_dependencies += atomic_library
+      endif
+    endif
+  endif
+endif
+conf_data.set('HAVE_STDATOMIC', have_stdatomic)
+
 # generate config.h
 config_header = configure_file(output: 'config.h', output_format: 'c', configuration: conf_data)
 defines += '-DHAVE_CONFIG_H'
