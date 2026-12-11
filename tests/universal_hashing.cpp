@@ -46,6 +46,33 @@ namespace {
     zk_hash_256_finalize(h, &ctx, &x[ell]);
   }
 
+  template <size_t N, size_t S, size_t X>
+  void check_vole_hash_verifier(const std::array<uint8_t, S>& sd, const std::array<uint8_t, X>& x,
+                                unsigned int ell, const std::array<uint8_t, N>& hash,
+                                uint64_t modulus) {
+    constexpr size_t lambda_bytes = N / 4;
+    std::array<uint8_t, lambda_bytes> delta{};
+    delta[0] = 2;
+
+    // Multiplication by X
+    std::array<uint8_t, N> u_tilde{};
+    u_tilde[lambda_bytes]         = 0x01;
+    u_tilde[3 * lambda_bytes - 1] = 0x80;
+    u_tilde[4 * lambda_bytes - 1] = 0x40;
+
+    auto expected = hash;
+    expected[lambda_bytes] ^= 0x02;
+    for (size_t byte = 0; byte != sizeof(modulus); ++byte) {
+      expected[2 * lambda_bytes + byte] ^= static_cast<uint8_t>(modulus >> (8 * byte));
+    }
+    expected.back() ^= 0x80;
+
+    std::array<uint8_t, N> result{};
+    vole_hash_verifier(result.data(), sd.data(), x.data(), delta.data(), u_tilde.data(), ell,
+                       8 * lambda_bytes);
+    BOOST_TEST(result == expected);
+  }
+
   static constexpr size_t xs         = 8;
   static constexpr unsigned int ell  = 32;
   static constexpr unsigned int d_zk = D_ZK;
@@ -437,6 +464,7 @@ BOOST_AUTO_TEST_CASE(test_vole_hash_128_7_tv) {
   std::array<uint8_t, 4 * sizeof(bf128::bytes)> digest;
   vole_hash_128(digest.data(), tv::sd.data(), tv::x.data(), tv::ell);
   BOOST_TEST(digest == tv::digest);
+  check_vole_hash_verifier(tv::sd, tv::x, tv::ell, tv::digest, BF128_MODULUS);
 }
 
 BOOST_AUTO_TEST_CASE(test_vole_hash_192_7_tv) {
@@ -445,6 +473,7 @@ BOOST_AUTO_TEST_CASE(test_vole_hash_192_7_tv) {
   std::array<uint8_t, 4 * sizeof(bf192::bytes)> digest;
   vole_hash_192(digest.data(), tv::sd.data(), tv::x.data(), tv::ell);
   BOOST_TEST(digest == tv::digest);
+  check_vole_hash_verifier(tv::sd, tv::x, tv::ell, tv::digest, BF192_MODULUS);
 }
 
 BOOST_AUTO_TEST_CASE(test_vole_hash_256_7_tv) {
@@ -453,6 +482,7 @@ BOOST_AUTO_TEST_CASE(test_vole_hash_256_7_tv) {
   std::array<uint8_t, 4 * sizeof(bf256::bytes)> digest;
   vole_hash_256(digest.data(), tv::sd.data(), tv::x.data(), tv::ell);
   BOOST_TEST(digest == tv::digest);
+  check_vole_hash_verifier(tv::sd, tv::x, tv::ell, tv::digest, BF256_MODULUS);
 }
 
 BOOST_DATA_TEST_CASE(test_zk_hash_128_tv, xrange(TEST_VECTORS), i) {

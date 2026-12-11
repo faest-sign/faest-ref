@@ -315,55 +315,6 @@ static inline void aes_verify(uint8_t* a0_tilde, const uint8_t* d, const byte_ma
   }
 }
 
-static inline void compute_D(uint8_t* D, const uint8_t* Q_tilde, const uint8_t* delta,
-                             const uint8_t* u_tilde, const faest_paramset_t* params) {
-  unsigned int lambda_bytes = params->lambda / 8;
-  switch (params->lambda) {
-  case 256: {
-    bf256_t bf_delta;
-    bf256_load(&bf_delta, delta);
-    for (unsigned int i = 0; i < 4; i++) {
-      bf256_t bf_Q_tilde;
-      bf256_t bf_u_tilde;
-      bf256_load(&bf_Q_tilde, Q_tilde + i * lambda_bytes);
-      bf256_load(&bf_u_tilde, u_tilde + i * lambda_bytes);
-      bf256_mul_inplace(&bf_u_tilde, &bf_delta);
-      bf256_add_inplace(&bf_Q_tilde, &bf_u_tilde);
-      bf256_store(D + i * lambda_bytes, &bf_Q_tilde);
-    }
-    break;
-  }
-  case 192: {
-    bf192_t bf_delta;
-    bf192_load(&bf_delta, delta);
-    for (unsigned int i = 0; i < 4; i++) {
-      bf192_t bf_Q_tilde;
-      bf192_t bf_u_tilde;
-      bf192_load(&bf_Q_tilde, Q_tilde + i * lambda_bytes);
-      bf192_load(&bf_u_tilde, u_tilde + i * lambda_bytes);
-      bf192_mul_inplace(&bf_u_tilde, &bf_delta);
-      bf192_add_inplace(&bf_Q_tilde, &bf_u_tilde);
-      bf192_store(D + i * lambda_bytes, &bf_Q_tilde);
-    }
-    break;
-  }
-  default: {
-    bf128_t bf_delta;
-    bf128_load(&bf_delta, delta);
-    for (unsigned int i = 0; i < 4; i++) {
-      bf128_t bf_Q_tilde;
-      bf128_t bf_u_tilde;
-      bf128_load(&bf_Q_tilde, Q_tilde + i * lambda_bytes);
-      bf128_load(&bf_u_tilde, u_tilde + i * lambda_bytes);
-      bf128_mul_inplace(&bf_u_tilde, &bf_delta);
-      bf128_add_inplace(&bf_Q_tilde, &bf_u_tilde);
-      bf128_store(D + i * lambda_bytes, &bf_Q_tilde);
-    }
-    break;
-  }
-  }
-}
-
 // FAEST.Sign()
 void faest_sign(uint8_t* sig, const uint8_t* msg, size_t msg_len, const uint8_t* owf_key,
                 const uint8_t* owf_input, const uint8_t* owf_output, const uint8_t* witness,
@@ -563,13 +514,12 @@ int faest_verify(const uint8_t* msg, size_t msglen, const uint8_t* sig, const ui
   hash_challenge_2_init(&chall_2_ctx, chall_1, dsignature_u_tilde(sig, params), lambda);
   {
     // line 13
-    uint8_t Q_tilde[MAX_LAMBDA_BYTES * 4] = {0};
-    vole_hash(Q_tilde, chall_1, matrix_row(&Q_row, 0), ell, lambda);
-
-    compute_D(Q_tilde, Q_tilde, Delta, dsignature_u_tilde(sig, params), params);
+    uint8_t d[MAX_LAMBDA_BYTES * 4] = {0};
+    vole_hash_verifier(d, chall_1, matrix_row(&Q_row, 0), Delta, dsignature_u_tilde(sig, params),
+                       ell, lambda);
 
     // line 15
-    hash_challenge_2_update_v_tilde(&chall_2_ctx, Q_tilde, lambda);
+    hash_challenge_2_update_v_tilde(&chall_2_ctx, d, lambda);
   }
 
   // line 16

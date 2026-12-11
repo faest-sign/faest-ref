@@ -14,7 +14,10 @@
 #include <assert.h>
 #include <string.h>
 
-void vole_hash_128(uint8_t* h, const uint8_t* sd, const uint8_t* x, unsigned int ell) {
+ATTR_ALWAYS_INLINE static inline void vole_hash_128_impl(uint8_t* h, const uint8_t* sd,
+                                                         const uint8_t* x, unsigned int ell,
+                                                         const bf128_t* delta,
+                                                         const uint8_t* u_tilde) {
   const unsigned int ell_prime = ell + D_ZK - 1;
 
   bf128_t bf_y[5];
@@ -64,11 +67,32 @@ void vole_hash_128(uint8_t* h, const uint8_t* sd, const uint8_t* x, unsigned int
     bf128_load(&x1i, x + (ell_prime + i) * BF128_NUM_BYTES);
     bf128_add_inplace(&bf_h, &x1i);
 
+    if (delta) {
+      bf128_t bf_u_tilde;
+      bf128_load(&bf_u_tilde, u_tilde + i * BF128_NUM_BYTES);
+      bf128_mul_inplace(&bf_u_tilde, delta);
+      bf128_add_inplace(&bf_h, &bf_u_tilde);
+    }
+
     bf128_store(h + i * BF128_NUM_BYTES, &bf_h);
   }
 }
 
-void vole_hash_192(uint8_t* h, const uint8_t* sd, const uint8_t* x, unsigned int ell) {
+void vole_hash_128(uint8_t* h, const uint8_t* sd, const uint8_t* x, unsigned int ell) {
+  vole_hash_128_impl(h, sd, x, ell, NULL, NULL);
+}
+
+static void vole_hash_verifier_128(uint8_t* d, const uint8_t* sd, const uint8_t* x,
+                                   const uint8_t* delta, const uint8_t* u_tilde, unsigned int ell) {
+  bf128_t bf_delta;
+  bf128_load(&bf_delta, delta);
+  vole_hash_128_impl(d, sd, x, ell, &bf_delta, u_tilde);
+}
+
+ATTR_ALWAYS_INLINE static inline void vole_hash_192_impl(uint8_t* h, const uint8_t* sd,
+                                                         const uint8_t* x, unsigned int ell,
+                                                         const bf192_t* delta,
+                                                         const uint8_t* u_tilde) {
   const unsigned int ell_prime = ell + D_ZK - 1;
 
   bf192_t bf_y[5];
@@ -118,11 +142,32 @@ void vole_hash_192(uint8_t* h, const uint8_t* sd, const uint8_t* x, unsigned int
     bf192_load(&x1i, x + (ell_prime + i) * BF192_NUM_BYTES);
     bf192_add_inplace(&bf_h, &x1i);
 
+    if (delta) {
+      bf192_t bf_u_tilde;
+      bf192_load(&bf_u_tilde, u_tilde + i * BF192_NUM_BYTES);
+      bf192_mul_inplace(&bf_u_tilde, delta);
+      bf192_add_inplace(&bf_h, &bf_u_tilde);
+    }
+
     bf192_store(h + i * BF192_NUM_BYTES, &bf_h);
   }
 }
 
-void vole_hash_256(uint8_t* h, const uint8_t* sd, const uint8_t* x, unsigned int ell) {
+void vole_hash_192(uint8_t* h, const uint8_t* sd, const uint8_t* x, unsigned int ell) {
+  vole_hash_192_impl(h, sd, x, ell, NULL, NULL);
+}
+
+static void vole_hash_verifier_192(uint8_t* d, const uint8_t* sd, const uint8_t* x,
+                                   const uint8_t* delta, const uint8_t* u_tilde, unsigned int ell) {
+  bf192_t bf_delta;
+  bf192_load(&bf_delta, delta);
+  vole_hash_192_impl(d, sd, x, ell, &bf_delta, u_tilde);
+}
+
+ATTR_ALWAYS_INLINE static inline void vole_hash_256_impl(uint8_t* h, const uint8_t* sd,
+                                                         const uint8_t* x, unsigned int ell,
+                                                         const bf256_t* delta,
+                                                         const uint8_t* u_tilde) {
   const unsigned int ell_prime = ell + D_ZK - 1;
 
   bf256_t bf_y[5];
@@ -172,8 +217,26 @@ void vole_hash_256(uint8_t* h, const uint8_t* sd, const uint8_t* x, unsigned int
     bf256_load(&x1i, x + (ell_prime + i) * BF256_NUM_BYTES);
     bf256_add_inplace(&bf_h, &x1i);
 
+    if (delta) {
+      bf256_t bf_u_tilde;
+      bf256_load(&bf_u_tilde, u_tilde + i * BF256_NUM_BYTES);
+      bf256_mul_inplace(&bf_u_tilde, delta);
+      bf256_add_inplace(&bf_h, &bf_u_tilde);
+    }
+
     bf256_store(h + i * BF256_NUM_BYTES, &bf_h);
   }
+}
+
+void vole_hash_256(uint8_t* h, const uint8_t* sd, const uint8_t* x, unsigned int ell) {
+  vole_hash_256_impl(h, sd, x, ell, NULL, NULL);
+}
+
+static void vole_hash_verifier_256(uint8_t* d, const uint8_t* sd, const uint8_t* x,
+                                   const uint8_t* delta, const uint8_t* u_tilde, unsigned int ell) {
+  bf256_t bf_delta;
+  bf256_load(&bf_delta, delta);
+  vole_hash_256_impl(d, sd, x, ell, &bf_delta, u_tilde);
 }
 
 void vole_hash(uint8_t* h, const uint8_t* sd, const uint8_t* x, unsigned int ell, uint32_t lambda) {
@@ -186,6 +249,21 @@ void vole_hash(uint8_t* h, const uint8_t* sd, const uint8_t* x, unsigned int ell
     break;
   default:
     vole_hash_128(h, sd, x, ell);
+    break;
+  }
+}
+
+void vole_hash_verifier(uint8_t* d, const uint8_t* sd, const uint8_t* x, const uint8_t* delta,
+                        const uint8_t* u_tilde, unsigned int ell, uint32_t lambda) {
+  switch (lambda) {
+  case 256:
+    vole_hash_verifier_256(d, sd, x, delta, u_tilde, ell);
+    break;
+  case 192:
+    vole_hash_verifier_192(d, sd, x, delta, u_tilde, ell);
+    break;
+  default:
+    vole_hash_verifier_128(d, sd, x, delta, u_tilde, ell);
     break;
   }
 }
