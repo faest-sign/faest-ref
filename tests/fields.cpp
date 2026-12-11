@@ -7,6 +7,7 @@
 #endif
 
 #include "fields.hpp"
+#include "fields_bf2.h"
 #include "fields_bf64.hpp"
 #include "fields_test_helpers.hpp"
 #include "randomness.h"

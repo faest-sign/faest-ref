@@ -7,7 +7,7 @@
 #endif
 
 #include "bavc.h"
-#include "fields.h"
+#include "fields_bf2.h"
 #include "instances.hpp"
 #include "utils.h"
 #include "vole.h"

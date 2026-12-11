@@ -12,7 +12,7 @@
 #include "aes.h"
 #include "utils.h"
 #include "random_oracle.h"
-#include "fields.h"
+#include "fields_bf2.h"
 
 #include <stdbool.h>
 #include <string.h>
