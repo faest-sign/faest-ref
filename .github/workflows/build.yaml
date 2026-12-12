@@ -154,9 +154,9 @@ jobs:
     - name: Install meson and ninja
       run:
         pip install meson ninja
-    - name: Install Boost.Test with vcpkg
+    - name: Install Boost test dependencies with vcpkg
       run: |
-        & "$env:VCPKG_INSTALLATION_ROOT/vcpkg.exe" install boost-test:x64-windows
+        & "$env:VCPKG_INSTALLATION_ROOT/vcpkg.exe" install boost-test:x64-windows boost-format:x64-windows
         if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
         $boostRoot = "$env:VCPKG_INSTALLATION_ROOT/installed/x64-windows"
         "BOOST_ROOT=$boostRoot" >> $env:GITHUB_ENV
@@ -165,6 +165,8 @@ jobs:
         Get-ChildItem "$boostRoot/lib", "$boostRoot/debug/lib" -Filter "*unit_test_framework*.lib" | Select-Object -ExpandProperty FullName
     - name: Build and test (debug)
       run: |
+        $env:BOOST_LIBRARYDIR = "$env:BOOST_ROOT/debug/lib"
+        $env:PATH = "$env:BOOST_ROOT/debug/bin;$env:PATH"
         mkdir build-debug
         meson setup build-debug --vsenv -Dbenchmarks=disabled --buildtype=debug
         meson compile -C build-debug
