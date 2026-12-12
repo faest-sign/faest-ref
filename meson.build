@@ -709,14 +709,36 @@ if host_machine.system() == 'windows'
 endif
 
 # check if Catch2 is available
-system_catch2 = dependency('catch2', version: '>=3.3', required: false)
-if not system_catch2.found()
-  system_catch2 = dependency(
+catch2_tests = dependency('catch2', version: '>=3.3', required: false)
+if not catch2_tests.found()
+  catch2_tests = dependency(
     'Catch2',
     version: '>=3.3',
     modules: ['Catch2::Catch2'],
     required: false,
   )
+endif
+if not catch2_tests.found()
+  fs = import('fs')
+  catch2_source = join_paths(
+    meson.project_source_root(),
+    'catch2',
+    'extras',
+    'catch_amalgamated.cpp',
+  )
+  if fs.exists(catch2_source)
+    libcatch2 = static_library(
+      'catch2',
+      files(catch2_source),
+    )
+    catch2_tests = declare_dependency(
+      link_with: libcatch2,
+      include_directories: include_directories(join_paths('catch2', 'extras')),
+      compile_args: ['-DFAEST_BUNDLED_CATCH2'],
+    )
+  else
+    catch2_tests = dependency('', required: false)
+  endif
 endif
 
 # use bundlded Catch2 as a fallback for benchmarks
@@ -731,22 +753,7 @@ if get_option('benchmarks').enabled()
     )
   endif
   if not catch2.found()
-    libcatch2 = static_library(
-      'catch2',
-      files(
-        join_paths(
-          meson.project_source_root(),
-          'catch2',
-          'extras',
-          'catch_amalgamated.cpp',
-        ),
-      ),
-    )
-    catch2 = declare_dependency(
-      link_with: libcatch2,
-      include_directories: include_directories(join_paths('catch2', 'extras')),
-      compile_args: ['-DFAEST_BUNDLED_CATCH2'],
-    )
+    catch2 = catch2_tests
   endif
 endif
 

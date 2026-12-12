@@ -14,7 +14,6 @@
 #include "randomness.h"
 
 #include "catch2_helpers.hpp"
-#include <catch2/generators/catch_generators.hpp>
 #include <cmath>
 #include <array>
 #include <vector>
@@ -278,7 +277,10 @@ namespace test_aes_prove {
 
       bf256_t test_v0 = bf256_add(q_star_0, bf256_mul(bf_delta, bf_u_star_0));
 
-      CHECK(memcmp(&test_v0, &bf_v_star_0, lambdaBytes) == 0);
+      std::array<uint8_t, BF256_NUM_BYTES> actual_v0{}, expected_v0{};
+      bf256_store(actual_v0.data(), &test_v0);
+      bf256_store(expected_v0.data(), &bf_v_star_0);
+      CHECK_THAT(actual_v0, Catch::Matchers::RangeEquals(expected_v0));
 
       printf("testing aes_prove\n");
 
@@ -292,11 +294,14 @@ namespace test_aes_prove {
       // check that the proof verifies
       printf("FAEST - %s\n", faest_get_param_name(param_id));
       for (size_t i = 0; i < 24; i++) {
-        printf("%d-%d ", recomputed_a0_tilde[i], a0_tilde.data()[i]);
+        printf("0x%02x-0x%02x ", static_cast<unsigned int>(recomputed_a0_tilde[i]),
+               static_cast<unsigned int>(a0_tilde.data()[i]));
       }
       printf("\n");
 
-      CHECK(memcmp(recomputed_a0_tilde, a0_tilde.data(), lambdaBytes) == 0);
+      const std::vector<uint8_t> recomputed_a0(recomputed_a0_tilde,
+                                               recomputed_a0_tilde + lambdaBytes);
+      CHECK_THAT(recomputed_a0, Catch::Matchers::RangeEquals(a0_tilde));
       free(recomputed_a0_tilde);
       free(w);
       free(bf_u_bits);
@@ -421,7 +426,10 @@ namespace test_aes_prove {
 
       bf192_t test_v0 = bf192_add(q_star_0, bf192_mul(bf_delta, bf_u_star_0));
 
-      CHECK(memcmp(&test_v0, &bf_v_star_0, lambdaBytes) == 0);
+      std::array<uint8_t, BF192_NUM_BYTES> actual_v0{}, expected_v0{};
+      bf192_store(actual_v0.data(), &test_v0);
+      bf192_store(expected_v0.data(), &bf_v_star_0);
+      CHECK_THAT(actual_v0, Catch::Matchers::RangeEquals(expected_v0));
 
       printf("testing aes_prove\n");
 
@@ -435,11 +443,14 @@ namespace test_aes_prove {
       // check that the proof verifies
       printf("FAEST - %s\n", faest_get_param_name(param_id));
       for (size_t i = 0; i < 24; i++) {
-        printf("%d-%d ", recomputed_a0_tilde[i], a0_tilde.data()[i]);
+        printf("0x%02x-0x%02x ", static_cast<unsigned int>(recomputed_a0_tilde[i]),
+               static_cast<unsigned int>(a0_tilde.data()[i]));
       }
       printf("\n");
 
-      CHECK(memcmp(recomputed_a0_tilde, a0_tilde.data(), lambdaBytes) == 0);
+      const std::vector<uint8_t> recomputed_a0(recomputed_a0_tilde,
+                                               recomputed_a0_tilde + lambdaBytes);
+      CHECK_THAT(recomputed_a0, Catch::Matchers::RangeEquals(a0_tilde));
       free(recomputed_a0_tilde);
       free(w);
       free(bf_u_bits);
@@ -625,7 +636,10 @@ namespace test_aes_prove {
       // printf("q_star_0 + delta * u_star_0\n");
       //  print_array<uint8_t>((uint8_t*) &test_v0, lambdaBytes);
 
-      CHECK(memcmp(&test_v0, &bf_v_star_0, lambdaBytes) == 0);
+      std::array<uint8_t, BF128_NUM_BYTES> actual_v0{}, expected_v0{};
+      bf128_store(actual_v0.data(), &test_v0);
+      bf128_store(expected_v0.data(), &bf_v_star_0);
+      CHECK_THAT(actual_v0, Catch::Matchers::RangeEquals(expected_v0));
 
       printf("testing aes_prove\n");
 
@@ -639,11 +653,14 @@ namespace test_aes_prove {
       // check that the proof verifies
       printf("FAEST - %s\n", faest_get_param_name(param_id));
       for (size_t i = 0; i < 16; i++) {
-        printf("%d-%d ", recomputed_a0_tilde[i], a0_tilde.data()[i]);
+        printf("0x%02x-0x%02x ", static_cast<unsigned int>(recomputed_a0_tilde[i]),
+               static_cast<unsigned int>(a0_tilde.data()[i]));
       }
       printf("\n");
 
-      CHECK(memcmp(recomputed_a0_tilde, a0_tilde.data(), lambdaBytes) == 0);
+      const std::vector<uint8_t> recomputed_a0(recomputed_a0_tilde,
+                                               recomputed_a0_tilde + lambdaBytes);
+      CHECK_THAT(recomputed_a0, Catch::Matchers::RangeEquals(a0_tilde));
       free(recomputed_a0_tilde);
       free(w);
       free(bf_u_bits);

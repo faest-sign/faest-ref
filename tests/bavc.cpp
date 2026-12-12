@@ -15,7 +15,6 @@
 
 #include <array>
 #include "catch2_helpers.hpp"
-#include <catch2/generators/catch_generators.hpp>
 #include <random>
 #include <vector>
 
@@ -226,7 +225,8 @@ namespace bavc {
       vc_rec.s = rec_s.data();
 
       CHECK(bavc_reconstruct(&vc_rec, decom_i.data(), i_delta.data(), iv.data(), &params));
-      CHECK(memcmp(vc.h, vc_rec.h, 2 * lambda_bytes) == 0);
+      const std::vector<uint8_t> expected_h(vc.h, vc.h + 2 * lambda_bytes);
+      CHECK_THAT(rec_h, Catch::Matchers::RangeEquals(expected_h));
 
       bavc_clear(&vc, &params);
     }

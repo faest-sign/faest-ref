@@ -116,7 +116,7 @@ namespace {
 
   static inline std::ostream& operator<<(std::ostream& stream, bf8 v) {
     std::ostringstream formatted;
-    formatted << std::hex << std::setfill('0') << std::setw(2)
+    formatted << "0x" << std::hex << std::setfill('0') << std::setw(2)
               << static_cast<unsigned int>(v.as_internal());
     stream << formatted.str();
     return stream;

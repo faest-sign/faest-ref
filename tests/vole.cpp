@@ -14,7 +14,6 @@
 #include "vole_tvs.hpp"
 
 #include "catch2_helpers.hpp"
-#include <catch2/generators/catch_generators.hpp>
 #include <cmath>
 #include <random>
 #include <array>
@@ -294,16 +293,15 @@ namespace vole {
         ptr_xor_bit(Delta, col, acc);
       }
 
-      for (unsigned int row = 0; row < ell; ++row) { // Python: for j in range(ell)
-        // rhs = mV[row] ^ (Delta if (u>>row)&1 else 0)
-        for (unsigned int b = 0; b < lambda_bytes; ++b) {
-          uint8_t rhs_b = mV_bytes[row * lambda_bytes + b]; // however mV rows are laid out
-          if ((ptr_get_bit(u.data(), row))) {
-            rhs_b ^= Delta[b];
+      auto expected_q = mV_bytes;
+      for (unsigned int row = 0; row < ell; ++row) {
+        if (ptr_get_bit(u.data(), row)) {
+          for (unsigned int b = 0; b < lambda_bytes; ++b) {
+            expected_q[row * lambda_bytes + b] ^= Delta[b];
           }
-          CHECK(mQ_bytes[row * lambda_bytes + b] == rhs_b);
         }
       }
+      CHECK_THAT(mQ_bytes, Catch::Matchers::RangeEquals(expected_q));
     }
   } // namespace
 

@@ -5,8 +5,16 @@
 #ifndef FAEST_TESTS_CATCH2_HELPERS_HPP
 #define FAEST_TESTS_CATCH2_HELPERS_HPP
 
+#if defined(FAEST_BUNDLED_CATCH2)
+#include <catch_amalgamated.hpp>
+#else
+#include <catch2/catch_session.hpp>
 #include <catch2/catch_test_macros.hpp>
 #include <catch2/catch_tostring.hpp>
+#include <catch2/generators/catch_generators.hpp>
+#include <catch2/generators/catch_generators_range.hpp>
+#include <catch2/matchers/catch_matchers_range_equals.hpp>
+#endif
 
 #include <array>
 #include <cstdint>
@@ -26,6 +34,7 @@ namespace faest_test {
         i = bytes.size() - 16;
       }
       const auto byte = bytes[i];
+      result += "0x";
       result += hex[byte >> 4];
       result += hex[byte & 0x0f];
       result += ' ';

@@ -9,7 +9,6 @@
 #include "instances.hpp"
 
 #include "catch2_helpers.hpp"
-#include <catch2/generators/catch_generators.hpp>
 #include <cmath>
 
 namespace instances {

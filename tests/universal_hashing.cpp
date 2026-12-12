@@ -15,8 +15,6 @@
 
 #include "catch2_helpers.hpp"
 #include <algorithm>
-#include <catch2/generators/catch_generators.hpp>
-#include <catch2/generators/catch_generators_range.hpp>
 #include <array>
 #include <iterator>
 
@@ -97,16 +95,12 @@ namespace universal_hashing {
     for (unsigned int stream = 0; stream != 7; ++stream) {
       std::array<uint8_t, BF128_NUM_BYTES> expected{};
       zk_hash_128_finalize(expected.data(), &single[stream], &masks[stream]);
-      const uint8_t* actual = stream == 0 ? a0.data() : a1.data() + (stream - 1) * BF128_NUM_BYTES;
-      {
-        INFO("stream " << stream);
-        for (size_t byte = 0; byte != expected.size(); ++byte) {
-          {
-            INFO("byte " << byte);
-            CHECK(actual[byte] == expected[byte]);
-          }
-        }
-      }
+      const uint8_t* actual_data =
+          stream == 0 ? a0.data() : a1.data() + (stream - 1) * BF128_NUM_BYTES;
+      decltype(expected) actual{};
+      std::copy_n(actual_data, actual.size(), actual.begin());
+      INFO("stream " << stream);
+      CHECK_THAT(actual, Catch::Matchers::RangeEquals(expected));
     }
   }
 
@@ -151,16 +145,12 @@ namespace universal_hashing {
     for (unsigned int stream = 0; stream != 7; ++stream) {
       std::array<uint8_t, BF192_NUM_BYTES> expected{};
       zk_hash_192_finalize(expected.data(), &single[stream], &masks[stream]);
-      const uint8_t* actual = stream == 0 ? a0.data() : a1.data() + (stream - 1) * BF192_NUM_BYTES;
-      {
-        INFO("stream " << stream);
-        for (size_t byte = 0; byte != expected.size(); ++byte) {
-          {
-            INFO("byte " << byte);
-            CHECK(actual[byte] == expected[byte]);
-          }
-        }
-      }
+      const uint8_t* actual_data =
+          stream == 0 ? a0.data() : a1.data() + (stream - 1) * BF192_NUM_BYTES;
+      decltype(expected) actual{};
+      std::copy_n(actual_data, actual.size(), actual.begin());
+      INFO("stream " << stream);
+      CHECK_THAT(actual, Catch::Matchers::RangeEquals(expected));
     }
   }
 
@@ -205,16 +195,12 @@ namespace universal_hashing {
     for (unsigned int stream = 0; stream != 7; ++stream) {
       std::array<uint8_t, BF256_NUM_BYTES> expected{};
       zk_hash_256_finalize(expected.data(), &single[stream], &masks[stream]);
-      const uint8_t* actual = stream == 0 ? a0.data() : a1.data() + (stream - 1) * BF256_NUM_BYTES;
-      {
-        INFO("stream " << stream);
-        for (size_t byte = 0; byte != expected.size(); ++byte) {
-          {
-            INFO("byte " << byte);
-            CHECK(actual[byte] == expected[byte]);
-          }
-        }
-      }
+      const uint8_t* actual_data =
+          stream == 0 ? a0.data() : a1.data() + (stream - 1) * BF256_NUM_BYTES;
+      decltype(expected) actual{};
+      std::copy_n(actual_data, actual.size(), actual.begin());
+      INFO("stream " << stream);
+      CHECK_THAT(actual, Catch::Matchers::RangeEquals(expected));
     }
   }
 
