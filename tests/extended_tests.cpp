@@ -15,7 +15,7 @@
 
 namespace {
   struct test_execution_observer : boost::unit_test::test_observer {
-    bool ran_test = false;
+    bool ran_test     = false;
     bool skipped_test = false;
 
     void test_unit_start(const boost::unit_test::test_unit& test) override {

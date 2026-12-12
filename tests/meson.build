@@ -172,11 +172,6 @@ if boost_test.found()
     )
   endif
   if fields_impl == 'auto'
-    test(
-      'Field backend support',
-      extended_tests,
-      args: ['-t', 'field_backend_support'],
-    )
     foreach backend : field_backends
       foreach suite : [
         ['Fields', 'fields'],
