@@ -63,6 +63,7 @@ typedef void (*faest_leaf_hash_192_fn)(uint8_t* h, const uint8_t* uhash, const u
 typedef void (*faest_leaf_hash_256_fn)(uint8_t* h, const uint8_t* uhash, const uint8_t* x);
 
 typedef struct {
+  const char* name;
   faest_aes_128_prover_fn aes_128_prover;
   faest_aes_192_prover_fn aes_192_prover;
   faest_aes_256_prover_fn aes_256_prover;
