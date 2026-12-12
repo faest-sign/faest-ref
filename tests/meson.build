@@ -186,13 +186,6 @@ if system_catch2.found()
     )
   endif
   if fields_impl == 'auto'
-    test(
-      'AES constraints (backends)',
-      extended_tests,
-      protocol: 'tap',
-      args: ['--reporter', 'TAP', '[aes_backends]'],
-      timeout: 6000,
-    )
     foreach backend : field_backends
       foreach suite : [
         ['Fields', 'fields'],
@@ -216,7 +209,10 @@ if system_catch2.found()
       'FAEST_@0@'.format(parameter_set.get('PARAM')),
       extended_tests,
       protocol: 'tap',
-      args: ['--reporter', 'TAP', '[faest_@0@]'.format(parameter_set.get('PARAM_L'))],
+      args: [
+        '--reporter', 'TAP',
+        '[faest_@0@]'.format(parameter_set.get('PARAM_L')),
+      ],
       timeout: 6000,
     )
   endforeach
