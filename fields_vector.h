@@ -9,22 +9,25 @@
 
 // Included by fields.h after the common field types and sizes.
 
-typedef uint64_t bf128_t ATTR_VECTOR_SIZE(16);
-typedef uint64_t bf192_t ATTR_VECTOR_SIZE(32);
-typedef uint64_t bf256_t ATTR_VECTOR_SIZE(32);
-typedef struct {
-  bf128_t inner[3];
-} bf384_t;
-typedef struct {
-  bf192_t inner[3];
-} bf576_t;
-typedef struct {
-  bf256_t inner[3];
-} bf768_t;
-
 #define BF128_ALIGN 16
 #define BF192_ALIGN 32
 #define BF256_ALIGN 32
+#define BF384_ALIGN 16
+#define BF576_ALIGN 32
+#define BF768_ALIGN 32
+
+typedef uint64_t bf128_t ATTR_VECTOR_SIZE(16) ATTR_ALIGNED(BF128_ALIGN);
+typedef uint64_t bf192_t ATTR_VECTOR_SIZE(32) ATTR_ALIGNED(BF192_ALIGN);
+typedef uint64_t bf256_t ATTR_VECTOR_SIZE(32) ATTR_ALIGNED(BF256_ALIGN);
+typedef struct ATTR_ALIGNED(BF384_ALIGN) {
+  bf128_t inner[3];
+} bf384_t;
+typedef struct ATTR_ALIGNED(BF576_ALIGN) {
+  bf192_t inner[3];
+} bf576_t;
+typedef struct ATTR_ALIGNED(BF768_ALIGN) {
+  bf256_t inner[3];
+} bf768_t;
 
 // GF(2^128) implementation
 

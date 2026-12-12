@@ -47,11 +47,11 @@ namespace {
     typedef std::array<uint8_t, BF128_NUM_BYTES> bytes;
 
     TARGET bf128() : value{0} {}
-    TARGET bf128(bf128_t v) : value{v} {}
+    TARGET bf128(const bf128_t& v) : value{v} {}
     TARGET bf128(const bytes& b) {
       bf128_load(&value, b.data());
     }
-    TARGET bf128(const bf128&) = default;
+    TARGET bf128(const bf128& other) : value(other.value) {}
 
     TARGET bf128& operator=(const bf128&) = default;
 
@@ -114,7 +114,7 @@ namespace {
     }
 #endif
 
-    TARGET bf128_t as_internal() const {
+    TARGET const bf128_t& as_internal() const {
       return value;
     }
 
@@ -200,11 +200,11 @@ namespace {
     typedef std::array<uint8_t, BF192_NUM_BYTES> bytes;
 
     TARGET bf192() : value{0} {}
-    TARGET bf192(bf192_t v) : value{v} {}
+    TARGET bf192(const bf192_t& v) : value{v} {}
     TARGET bf192(const bytes& b) {
       bf192_load(&value, b.data());
     }
-    TARGET bf192(const bf192&) = default;
+    TARGET bf192(const bf192& other) : value(other.value) {}
 
     TARGET bf192& operator=(const bf192&) = default;
 
@@ -267,7 +267,7 @@ namespace {
     }
 #endif
 
-    TARGET bf192_t as_internal() const {
+    TARGET const bf192_t& as_internal() const {
       return value;
     }
 
@@ -353,11 +353,11 @@ namespace {
     typedef std::array<uint8_t, BF256_NUM_BYTES> bytes;
 
     TARGET bf256() : value{0} {}
-    TARGET bf256(bf256_t v) : value{v} {}
+    TARGET bf256(const bf256_t& v) : value{v} {}
     TARGET bf256(const bytes& b) {
       bf256_load(&value, b.data());
     }
-    TARGET bf256(const bf256&) = default;
+    TARGET bf256(const bf256& other) : value(other.value) {}
 
     TARGET bf256& operator=(const bf256&) = default;
 
@@ -420,7 +420,7 @@ namespace {
     }
 #endif
 
-    TARGET bf256_t as_internal() const {
+    TARGET const bf256_t& as_internal() const {
       return value;
     }
 

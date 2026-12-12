@@ -32,33 +32,36 @@ bf_neon_store(uint8_t* dst, uint64x2_t value) {
   vst1q_u8(dst, vreinterpretq_u8_u64(value));
 }
 
-typedef struct {
-  uint64x2_t values[1];
-} bf128_t;
-
-typedef struct {
-  uint64x2_t values[2];
-} bf192_t;
-
-typedef struct {
-  uint64x2_t values[2];
-} bf256_t;
-
-typedef struct {
-  uint64x2_t values[3];
-} bf384_t;
-
-typedef struct {
-  uint64x2_t values[5];
-} bf576_t;
-
-typedef struct {
-  uint64x2_t values[6];
-} bf768_t;
-
 #define BF128_ALIGN 16
 #define BF192_ALIGN 16
 #define BF256_ALIGN 16
+#define BF384_ALIGN 16
+#define BF576_ALIGN 16
+#define BF768_ALIGN 16
+
+typedef struct ATTR_ALIGNED(BF128_ALIGN) {
+  uint64x2_t values[1];
+} bf128_t;
+
+typedef struct ATTR_ALIGNED(BF192_ALIGN) {
+  uint64x2_t values[2];
+} bf192_t;
+
+typedef struct ATTR_ALIGNED(BF256_ALIGN) {
+  uint64x2_t values[2];
+} bf256_t;
+
+typedef struct ATTR_ALIGNED(BF384_ALIGN) {
+  uint64x2_t values[3];
+} bf384_t;
+
+typedef struct ATTR_ALIGNED(BF576_ALIGN) {
+  uint64x2_t values[5];
+} bf576_t;
+
+typedef struct ATTR_ALIGNED(BF768_ALIGN) {
+  uint64x2_t values[6];
+} bf768_t;
 
 // GF(2^128) implementation
 

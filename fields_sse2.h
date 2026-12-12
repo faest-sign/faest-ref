@@ -10,33 +10,36 @@
 // Included by fields.h after the common field types and sizes.
 #include <emmintrin.h>
 
-typedef struct {
-  __m128i values[1];
-} bf128_t;
-
-typedef struct {
-  __m128i values[2];
-} bf192_t;
-
-typedef struct {
-  __m128i values[2];
-} bf256_t;
-
-typedef struct {
-  __m128i values[3];
-} bf384_t;
-
-typedef struct {
-  __m128i values[5];
-} bf576_t;
-
-typedef struct {
-  __m128i values[6];
-} bf768_t;
-
 #define BF128_ALIGN 16
 #define BF192_ALIGN 16
 #define BF256_ALIGN 16
+#define BF384_ALIGN 16
+#define BF576_ALIGN 16
+#define BF768_ALIGN 16
+
+typedef struct ATTR_ALIGNED(BF128_ALIGN) {
+  __m128i values[1];
+} bf128_t;
+
+typedef struct ATTR_ALIGNED(BF192_ALIGN) {
+  __m128i values[2];
+} bf192_t;
+
+typedef struct ATTR_ALIGNED(BF256_ALIGN) {
+  __m128i values[2];
+} bf256_t;
+
+typedef struct ATTR_ALIGNED(BF384_ALIGN) {
+  __m128i values[3];
+} bf384_t;
+
+typedef struct ATTR_ALIGNED(BF576_ALIGN) {
+  __m128i values[5];
+} bf576_t;
+
+typedef struct ATTR_ALIGNED(BF768_ALIGN) {
+  __m128i values[6];
+} bf768_t;
 
 // GF(2^128) implementation
 
