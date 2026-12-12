@@ -10,13 +10,12 @@
 
 #include "catch2_helpers.hpp"
 #include <catch2/generators/catch_generators.hpp>
-#include <catch2/generators/catch_generators_range.hpp>
 #include <cmath>
 
 namespace instances {
 
   TEST_CASE("instances/instance_parameters", "[instances]") {
-    const auto param_id = GENERATE(Catch::Generators::from_range(all_parameters));
+    const auto param_id = GENERATE(Catch::Generators::values(all_parameters));
     {
       INFO("Parameter set: " << faest_get_param_name(param_id));
       const auto faest_param = *faest_get_paramset(param_id);
