@@ -137,7 +137,7 @@ int main() {
 conf_data.set('HAVE_SSE2', supports_sse2)
 
 # check if compiler supports AVX2
-avx2_flag = cc.get_supported_arguments('-mavx2')
+avx2_flag = cc.get_supported_arguments('-mavx2') + sse2_flag
 supports_avx2 = cc.links(
   '''
 #include <immintrin.h>
@@ -153,7 +153,7 @@ int main() {
 conf_data.set('HAVE_AVX2', supports_avx2)
 
 # check if compiler supports AVX-512F
-avx512f_flag = cc.get_supported_arguments('-mavx512f')
+avx512f_flag = cc.get_supported_arguments('-mavx512f') + avx2_flag
 supports_avx512f = cc.links(
   '''
 #include <immintrin.h>
@@ -189,7 +189,7 @@ conf_data.set(
 )
 
 # check if compiler supports VAES
-vaes_flag = cc.get_supported_arguments('-mvaes')
+vaes_flag = cc.get_supported_arguments('-mvaes') + aesni_flag
 supports_vaes_256 = cc.links(
   '''
 #include <immintrin.h>
@@ -228,23 +228,6 @@ conf_data.set(
   get_option('aesni').require(supports_vaes_512, error_message: 'VAES support enabled but not available').allowed(),
 )
 
-# check VPCLMULQDQ
-vpclmulqdq_flag = cc.get_supported_arguments('-mvpclmulqdq')
-supports_vpclmulqdq = cc.links(
-  '''
-#include <immintrin.h>
-
-int main() {
-  __m256i value = _mm256_setzero_si256();
-  value = _mm256_clmulepi64_epi128(value, value, 0x00);
-  return _mm_cvtsi128_si32(_mm256_castsi256_si128(value));
-}
-''',
-  name: 'compiler supports VPCLMULQDQ',
-  args: [vpclmulqdq_flag, cc.get_supported_arguments('-mavx')],
-)
-conf_data.set('HAVE_VPCLMULQDQ', supports_vpclmulqdq)
-
 # check if compiler supports PCLMUL
 pclmul_flag = cc.get_supported_arguments('-mpclmul')
 supports_pclmul = cc.links(
@@ -260,6 +243,23 @@ int main() {
   args: [pclmul_flag, sse2_flag],
 )
 conf_data.set('HAVE_PCLMUL', supports_pclmul)
+
+# check if compiler supports VPCLMULQDQ
+vpclmulqdq_flag = cc.get_supported_arguments('-mvpclmulqdq') + pclmul_flag
+supports_vpclmulqdq = cc.links(
+  '''
+#include <immintrin.h>
+
+int main() {
+  __m256i value = _mm256_setzero_si256();
+  value = _mm256_clmulepi64_epi128(value, value, 0x00);
+  return _mm_cvtsi128_si32(_mm256_castsi256_si128(value));
+}
+''',
+  name: 'compiler supports VPCLMULQDQ',
+  args: [vpclmulqdq_flag, cc.get_supported_arguments('-mavx')],
+)
+conf_data.set('HAVE_VPCLMULQDQ', supports_vpclmulqdq)
 
 supports_loadu_si64 = cc.links(
   '''
