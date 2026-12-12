@@ -12,89 +12,149 @@
 #if FAEST_FIELDS == FAEST_FIELDS_USE_AVX512
 #define TARGET ATTR_TARGET_AVX512F ATTR_TARGET_VPCLMULQDQ
 
+#if defined(FAEST_TESTS)
 TARGET ATTR_CONST ATTR_ALWAYS_INLINE ATTR_ARTIFICIAL static inline uint64_t
 bf_word(__m512i value, unsigned int lane) {
   return (uint64_t)_mm_cvtsi128_si64(
       _mm512_castsi512_si128(_mm512_permutexvar_epi64(_mm512_set1_epi64(lane), value)));
 }
+#endif
 
-// Multiply all eight limbs by the same 64-bit polynomial. VPCLMULQDQ computes
-// four independent products per instruction; interleave their low/high limbs.
+// Multiply each limb by the same 64-bit polynomial, keeping low and high halves separate.
 TARGET static inline void bf_limb_products(__m512i* low, __m512i* high, __m512i lhs, __m512i rhs) {
   const __m512i even = _mm512_clmulepi64_epi128(lhs, rhs, 0x00);
   const __m512i odd  = _mm512_clmulepi64_epi128(lhs, rhs, 0x01);
+
   *low  = _mm512_permutex2var_epi64(even, _mm512_setr_epi64(0, 8, 2, 10, 4, 12, 6, 14), odd);
   *high = _mm512_permutex2var_epi64(even, _mm512_setr_epi64(1, 9, 3, 11, 5, 13, 7, 15), odd);
 }
 
-// Accumulate a register starting at the given limb offset. The second input
-// register is only partially occupied, so its shifted product fits in product[1].
-TARGET static inline void bf_accumulate(__m512i* product, __m512i value, unsigned int offset,
-                                        unsigned int block) {
-  const __m512i indices =
-      _mm512_sub_epi64(_mm512_setr_epi64(0, 1, 2, 3, 4, 5, 6, 7), _mm512_set1_epi64(offset));
-  const __mmask8 carry_mask = (__mmask8)((1u << offset) - 1);
-  product[block]            = _mm512_xor_si512(
-      product[block], _mm512_maskz_permutexvar_epi64((__mmask8)~carry_mask, indices, value));
-  if (block == 0) {
-    product[1] =
-        _mm512_xor_si512(product[1], _mm512_maskz_permutexvar_epi64(carry_mask, indices, value));
-  }
+TARGET static inline __m512i bf_shift_1(__m512i value) {
+  return _mm512_maskz_permutexvar_epi64(0xfe, _mm512_setr_epi64(0, 0, 1, 2, 3, 4, 5, 6), value);
 }
 
-TARGET static inline void bf_reduce(__m512i* dst, const __m512i* product, unsigned int words,
-                                    unsigned int upper_words, uint64_t modulus) {
-  // The upper part has at most four limbs, even for the extension fields.
-  const __m512i indices =
-      _mm512_add_epi64(_mm512_setr_epi64(0, 1, 2, 3, 4, 5, 6, 7), _mm512_set1_epi64(words));
-  const __m512i upper = _mm512_maskz_permutex2var_epi64((__mmask8)((1u << upper_words) - 1),
-                                                        product[0], indices, product[1]);
-  const __m512i mod   = _mm512_set1_epi64((long long)modulus);
-  __m512i low, high;
-  bf_limb_products(&low, &high, upper, mod);
-  const __m512i carry =
-      _mm512_maskz_permutexvar_epi64(0xfe, _mm512_setr_epi64(0, 0, 1, 2, 3, 4, 5, 6), high);
-  const __m512i folded = _mm512_xor_si512(low, carry);
-
-  // Folding can overflow the small fields by at most deg(modulus) bits. A
-  // second carryless multiply fits entirely into the first limb.
-  const __m512i overflow =
-      words < 8 ? _mm512_set1_epi64((long long)bf_word(folded, words)) : _mm512_setzero_si512();
-  const __m512i folded_twice =
-      _mm512_maskz_mov_epi64(0x01, _mm512_clmulepi64_epi128(overflow, mod, 0x00));
-  const __m512i result = _mm512_xor_si512(product[0], _mm512_xor_si512(folded, folded_twice));
-  dst[0] = _mm512_maskz_mov_epi64((__mmask8)((1u << (words < 8 ? words : 8)) - 1), result);
-  if (words > 8) {
-    dst[1] = _mm512_maskz_mov_epi64((__mmask8)((1u << (words - 8)) - 1), product[1]);
-  }
+TARGET static inline __m512i bf_shift_2(__m512i value) {
+  return _mm512_maskz_permutexvar_epi64(0xfc, _mm512_setr_epi64(0, 0, 0, 1, 2, 3, 4, 5), value);
 }
 
-TARGET static inline void bf_multiply(__m512i* dst, const __m512i* lhs, const __m512i* rhs,
-                                      unsigned int words, unsigned int rhs_words,
-                                      uint64_t modulus) {
-  __m512i product[2] = {_mm512_setzero_si512(), _mm512_setzero_si512()};
-  for (unsigned int j = 0; j != rhs_words; ++j) {
-    const __m512i right = _mm512_permutexvar_epi64(_mm512_set1_epi64(j), rhs[0]);
-    for (unsigned int i = 0; i < words; i += 8) {
-      __m512i low, high;
-      bf_limb_products(&low, &high, lhs[i / 8], right);
-      bf_accumulate(product, low, j, i / 8);
-      bf_accumulate(product, high, j + 1, i / 8);
-    }
-  }
-  bf_reduce(dst, product, words, rhs_words, modulus);
+TARGET static inline __m512i bf_shift_3(__m512i value) {
+  return _mm512_maskz_permutexvar_epi64(0xf8, _mm512_setr_epi64(0, 0, 0, 0, 1, 2, 3, 4), value);
 }
 
-TARGET static inline void bf_square(__m512i* dst, __m512i lhs, unsigned int words,
-                                    uint64_t modulus) {
-  // Cross terms cancel in characteristic two. Interleave the four independent
-  // squares of even and odd limbs into the unreduced polynomial.
-  const __m512i even       = _mm512_clmulepi64_epi128(lhs, lhs, 0x00);
-  const __m512i odd        = _mm512_clmulepi64_epi128(lhs, lhs, 0x11);
-  const __m512i product[2] = {
-      _mm512_permutex2var_epi64(even, _mm512_setr_epi64(0, 1, 8, 9, 2, 3, 10, 11), odd),
-      _mm512_setzero_si512()};
-  bf_reduce(dst, product, words, words, modulus);
+TARGET static inline __m512i bf_shift_4(__m512i value) {
+  return _mm512_maskz_permutexvar_epi64(0xf0, _mm512_setr_epi64(0, 0, 0, 0, 0, 1, 2, 3), value);
+}
+
+TARGET static inline __m512i bf_high_1(__m512i value) {
+  return _mm512_maskz_permutexvar_epi64(0x01, _mm512_setr_epi64(7, 0, 0, 0, 0, 0, 0, 0), value);
+}
+
+TARGET static inline __m512i bf_high_2(__m512i value) {
+  return _mm512_maskz_permutexvar_epi64(0x03, _mm512_setr_epi64(6, 7, 0, 0, 0, 0, 0, 0), value);
+}
+
+TARGET static inline __m512i bf_high_3(__m512i value) {
+  return _mm512_maskz_permutexvar_epi64(0x07, _mm512_setr_epi64(5, 6, 7, 0, 0, 0, 0, 0), value);
+}
+
+TARGET static inline __m512i bf_high_4(__m512i value) {
+  return _mm512_maskz_permutexvar_epi64(0x0f, _mm512_setr_epi64(4, 5, 6, 7, 0, 0, 0, 0), value);
+}
+
+TARGET static inline __m512i bf_fold_7_2_1(__m512i high) {
+  return _mm512_xor_si512(_mm512_xor_si512(high, _mm512_slli_epi64(high, 7)),
+                          _mm512_xor_si512(_mm512_slli_epi64(high, 2), _mm512_slli_epi64(high, 1)));
+}
+
+TARGET static inline __m512i bf_carry_7_2_1(__m512i high) {
+  return _mm512_xor_si512(
+      _mm512_srli_epi64(high, 57),
+      _mm512_xor_si512(_mm512_srli_epi64(high, 62), _mm512_srli_epi64(high, 63)));
+}
+
+TARGET static inline __m512i bf_fold_10_5_2(__m512i high) {
+  return _mm512_xor_si512(_mm512_xor_si512(high, _mm512_slli_epi64(high, 10)),
+                          _mm512_xor_si512(_mm512_slli_epi64(high, 5), _mm512_slli_epi64(high, 2)));
+}
+
+TARGET static inline __m512i bf_carry_10_5_2(__m512i high) {
+  return _mm512_xor_si512(
+      _mm512_srli_epi64(high, 54),
+      _mm512_xor_si512(_mm512_srli_epi64(high, 59), _mm512_srli_epi64(high, 62)));
+}
+
+TARGET static inline void bf128_reduce(bf128_t* dst, __m512i product) {
+  const __m512i high =
+      _mm512_maskz_permutexvar_epi64(0x03, _mm512_setr_epi64(2, 3, 0, 0, 0, 0, 0, 0), product);
+  const __m512i carry    = bf_carry_7_2_1(high);
+  const __m512i overflow = _mm512_maskz_permutexvar_epi64(0x01, _mm512_set1_epi64(1), carry);
+
+  __m512i result = _mm512_xor_si512(product, bf_fold_7_2_1(high));
+  result         = _mm512_xor_si512(result, bf_shift_1(carry));
+  result         = _mm512_xor_si512(result, bf_fold_7_2_1(overflow));
+  dst->values[0] = _mm512_castsi512_si128(_mm512_maskz_mov_epi64(0x03, result));
+}
+
+TARGET static inline void bf192_reduce(bf192_t* dst, __m512i product) {
+  const __m512i high =
+      _mm512_maskz_permutexvar_epi64(0x07, _mm512_setr_epi64(3, 4, 5, 0, 0, 0, 0, 0), product);
+  const __m512i carry    = bf_carry_7_2_1(high);
+  const __m512i overflow = _mm512_maskz_permutexvar_epi64(0x01, _mm512_set1_epi64(2), carry);
+
+  __m512i result = _mm512_xor_si512(product, bf_fold_7_2_1(high));
+  result         = _mm512_xor_si512(result, bf_shift_1(carry));
+  result         = _mm512_xor_si512(result, bf_fold_7_2_1(overflow));
+  dst->values[0] = _mm512_castsi512_si256(_mm512_maskz_mov_epi64(0x07, result));
+}
+
+TARGET static inline void bf256_reduce(bf256_t* dst, __m512i product) {
+  const __m512i high =
+      _mm512_maskz_permutexvar_epi64(0x0f, _mm512_setr_epi64(4, 5, 6, 7, 0, 0, 0, 0), product);
+  const __m512i carry    = bf_carry_10_5_2(high);
+  const __m512i overflow = _mm512_maskz_permutexvar_epi64(0x01, _mm512_set1_epi64(3), carry);
+
+  __m512i result = _mm512_xor_si512(product, bf_fold_10_5_2(high));
+  result         = _mm512_xor_si512(result, bf_shift_1(carry));
+  result         = _mm512_xor_si512(result, bf_fold_10_5_2(overflow));
+  dst->values[0] = _mm512_castsi512_si256(_mm512_maskz_mov_epi64(0x0f, result));
+}
+
+TARGET static inline void bf384_reduce(bf384_t* dst, __m512i product) {
+  // The upper product is at most 128 bits, so a single fold suffices.
+  const __m512i high =
+      _mm512_maskz_permutexvar_epi64(0x03, _mm512_setr_epi64(6, 7, 0, 0, 0, 0, 0, 0), product);
+
+  __m512i low, carry;
+  bf_limb_products(&low, &carry, high, _mm512_set1_epi64(BF384_MODULUS));
+
+  const __m512i result = _mm512_xor_si512(product, _mm512_xor_si512(low, bf_shift_1(carry)));
+  dst->values[0]       = _mm512_maskz_mov_epi64(0x3f, result);
+}
+
+TARGET static inline void bf576_reduce(bf576_t* dst, __m512i product0, __m512i product1) {
+  // The upper product is at most 192 bits, so a single fold suffices.
+  const __m512i high =
+      _mm512_maskz_permutexvar_epi64(0x07, _mm512_setr_epi64(1, 2, 3, 0, 0, 0, 0, 0), product1);
+
+  __m512i low, carry;
+  bf_limb_products(&low, &carry, high, _mm512_set1_epi64(BF576_MODULUS));
+
+  const __m512i result = _mm512_xor_si512(product0, _mm512_xor_si512(low, bf_shift_1(carry)));
+  dst->values[0]       = result;
+  dst->values[1]       = _mm512_maskz_mov_epi64(0x01, product1);
+}
+
+TARGET static inline void bf768_reduce(bf768_t* dst, __m512i product0, __m512i product1) {
+  // The upper product is at most 256 bits, so a single fold suffices.
+  const __m512i high =
+      _mm512_maskz_permutexvar_epi64(0x0f, _mm512_setr_epi64(4, 5, 6, 7, 0, 0, 0, 0), product1);
+
+  __m512i low, carry;
+  bf_limb_products(&low, &carry, high, _mm512_set1_epi64(BF768_MODULUS));
+
+  const __m512i result = _mm512_xor_si512(product0, _mm512_xor_si512(low, bf_shift_1(carry)));
+  dst->values[0]       = result;
+  dst->values[1]       = _mm512_maskz_mov_epi64(0x0f, product1);
 }
 
 // GF(2^128) implementation
@@ -110,9 +170,17 @@ TARGET void bf128_mul_bit_8(bf128_t* dst, const bf128_t* lhs, uint8_t rhs) {
 TARGET void bf128_mul(bf128_t* dst, const bf128_t* lhs, const bf128_t* rhs) {
   const __m512i left  = _mm512_zextsi128_si512(lhs->values[0]);
   const __m512i right = _mm512_zextsi128_si512(rhs->values[0]);
-  __m512i result;
-  bf_multiply(&result, &left, &right, 2, 2, BF128_MODULUS);
-  dst->values[0] = _mm512_castsi512_si128(result);
+
+  __m512i low0, high0;
+  bf_limb_products(&low0, &high0, left, _mm512_permutexvar_epi64(_mm512_set1_epi64(0), right));
+
+  __m512i low1, high1;
+  bf_limb_products(&low1, &high1, left, _mm512_permutexvar_epi64(_mm512_set1_epi64(1), right));
+
+  __m512i product = low0;
+  product         = _mm512_xor_si512(product, bf_shift_1(_mm512_xor_si512(high0, low1)));
+  product         = _mm512_xor_si512(product, bf_shift_2(high1));
+  bf128_reduce(dst, product);
 }
 
 TARGET void bf128_mul_inplace(bf128_t* lhs, const bf128_t* rhs) {
@@ -120,17 +188,23 @@ TARGET void bf128_mul_inplace(bf128_t* lhs, const bf128_t* rhs) {
 }
 
 TARGET void bf128_mul_64_inplace(bf128_t* lhs, bf64_t rhs) {
-  const __m512i right = _mm512_maskz_set1_epi64(0x01, (long long)rhs);
   const __m512i left  = _mm512_zextsi128_si512(lhs->values[0]);
-  __m512i result;
-  bf_multiply(&result, &left, &right, 2, 1, BF128_MODULUS);
-  lhs->values[0] = _mm512_castsi512_si128(result);
+  const __m512i right = _mm512_set1_epi64((long long)rhs);
+
+  __m512i low, high;
+  bf_limb_products(&low, &high, left, right);
+
+  bf128_reduce(lhs, _mm512_xor_si512(low, bf_shift_1(high)));
 }
 
 TARGET void bf128_square(bf128_t* dst, const bf128_t* lhs) {
-  __m512i result;
-  bf_square(&result, _mm512_zextsi128_si512(lhs->values[0]), 2, BF128_MODULUS);
-  dst->values[0] = _mm512_castsi512_si128(result);
+  const __m512i value = _mm512_zextsi128_si512(lhs->values[0]);
+  const __m512i even  = _mm512_clmulepi64_epi128(value, value, 0x00);
+  const __m512i odd   = _mm512_clmulepi64_epi128(value, value, 0x11);
+
+  const __m512i product =
+      _mm512_permutex2var_epi64(even, _mm512_setr_epi64(0, 1, 8, 9, 2, 3, 10, 11), odd);
+  bf128_reduce(dst, product);
 }
 
 #if defined(FAEST_TESTS)
@@ -142,7 +216,8 @@ TARGET void bf128_sum_poly(bf128_t* dst, const bf128_t* xs) {
         0xfe, _mm512_setr_epi64(0, 0, 1, 2, 3, 4, 5, 6), _mm512_srli_epi64(value, 63));
     const uint64_t overflow = bf_word(value, 1) >> 63;
     const __m512i folded    = _mm512_maskz_set1_epi64(0x01, (long long)(BF128_MODULUS & -overflow));
-    acc.values[0]           = _mm512_castsi512_si128(_mm512_maskz_mov_epi64(
+
+    acc.values[0] = _mm512_castsi512_si128(_mm512_maskz_mov_epi64(
         0x03, _mm512_xor_si512(_mm512_or_si512(_mm512_slli_epi64(value, 1), carries), folded)));
     bf128_add_inplace(&acc, &xs[128 - 1 - i]);
   }
@@ -176,9 +251,21 @@ TARGET void bf192_mul_bit_8(bf192_t* dst, const bf192_t* lhs, uint8_t rhs) {
 TARGET void bf192_mul(bf192_t* dst, const bf192_t* lhs, const bf192_t* rhs) {
   const __m512i left  = _mm512_zextsi256_si512(lhs->values[0]);
   const __m512i right = _mm512_zextsi256_si512(rhs->values[0]);
-  __m512i result;
-  bf_multiply(&result, &left, &right, 3, 3, BF192_MODULUS);
-  dst->values[0] = _mm512_castsi512_si256(result);
+
+  __m512i low0, high0;
+  bf_limb_products(&low0, &high0, left, _mm512_permutexvar_epi64(_mm512_set1_epi64(0), right));
+
+  __m512i low1, high1;
+  bf_limb_products(&low1, &high1, left, _mm512_permutexvar_epi64(_mm512_set1_epi64(1), right));
+
+  __m512i low2, high2;
+  bf_limb_products(&low2, &high2, left, _mm512_permutexvar_epi64(_mm512_set1_epi64(2), right));
+
+  __m512i product = low0;
+  product         = _mm512_xor_si512(product, bf_shift_1(_mm512_xor_si512(high0, low1)));
+  product         = _mm512_xor_si512(product, bf_shift_2(_mm512_xor_si512(high1, low2)));
+  product         = _mm512_xor_si512(product, bf_shift_3(high2));
+  bf192_reduce(dst, product);
 }
 
 TARGET void bf192_mul_inplace(bf192_t* lhs, const bf192_t* rhs) {
@@ -186,17 +273,23 @@ TARGET void bf192_mul_inplace(bf192_t* lhs, const bf192_t* rhs) {
 }
 
 TARGET void bf192_mul_64_inplace(bf192_t* lhs, bf64_t rhs) {
-  const __m512i right = _mm512_maskz_set1_epi64(0x01, (long long)rhs);
   const __m512i left  = _mm512_zextsi256_si512(lhs->values[0]);
-  __m512i result;
-  bf_multiply(&result, &left, &right, 3, 1, BF192_MODULUS);
-  lhs->values[0] = _mm512_castsi512_si256(result);
+  const __m512i right = _mm512_set1_epi64((long long)rhs);
+
+  __m512i low, high;
+  bf_limb_products(&low, &high, left, right);
+
+  bf192_reduce(lhs, _mm512_xor_si512(low, bf_shift_1(high)));
 }
 
 TARGET void bf192_square(bf192_t* dst, const bf192_t* lhs) {
-  __m512i result;
-  bf_square(&result, _mm512_zextsi256_si512(lhs->values[0]), 3, BF192_MODULUS);
-  dst->values[0] = _mm512_castsi512_si256(result);
+  const __m512i value = _mm512_zextsi256_si512(lhs->values[0]);
+  const __m512i even  = _mm512_clmulepi64_epi128(value, value, 0x00);
+  const __m512i odd   = _mm512_clmulepi64_epi128(value, value, 0x11);
+
+  const __m512i product =
+      _mm512_permutex2var_epi64(even, _mm512_setr_epi64(0, 1, 8, 9, 2, 3, 10, 11), odd);
+  bf192_reduce(dst, product);
 }
 
 #if defined(FAEST_TESTS)
@@ -208,7 +301,8 @@ TARGET void bf192_sum_poly(bf192_t* dst, const bf192_t* xs) {
         0xfe, _mm512_setr_epi64(0, 0, 1, 2, 3, 4, 5, 6), _mm512_srli_epi64(value, 63));
     const uint64_t overflow = bf_word(value, 2) >> 63;
     const __m512i folded    = _mm512_maskz_set1_epi64(0x01, (long long)(BF192_MODULUS & -overflow));
-    acc.values[0]           = _mm512_castsi512_si256(_mm512_maskz_mov_epi64(
+
+    acc.values[0] = _mm512_castsi512_si256(_mm512_maskz_mov_epi64(
         0x07, _mm512_xor_si512(_mm512_or_si512(_mm512_slli_epi64(value, 1), carries), folded)));
     bf192_add_inplace(&acc, &xs[192 - 1 - i]);
   }
@@ -242,9 +336,25 @@ TARGET void bf256_mul_bit_8(bf256_t* dst, const bf256_t* lhs, uint8_t rhs) {
 TARGET void bf256_mul(bf256_t* dst, const bf256_t* lhs, const bf256_t* rhs) {
   const __m512i left  = _mm512_zextsi256_si512(lhs->values[0]);
   const __m512i right = _mm512_zextsi256_si512(rhs->values[0]);
-  __m512i result;
-  bf_multiply(&result, &left, &right, 4, 4, BF256_MODULUS);
-  dst->values[0] = _mm512_castsi512_si256(result);
+
+  __m512i low0, high0;
+  bf_limb_products(&low0, &high0, left, _mm512_permutexvar_epi64(_mm512_set1_epi64(0), right));
+
+  __m512i low1, high1;
+  bf_limb_products(&low1, &high1, left, _mm512_permutexvar_epi64(_mm512_set1_epi64(1), right));
+
+  __m512i low2, high2;
+  bf_limb_products(&low2, &high2, left, _mm512_permutexvar_epi64(_mm512_set1_epi64(2), right));
+
+  __m512i low3, high3;
+  bf_limb_products(&low3, &high3, left, _mm512_permutexvar_epi64(_mm512_set1_epi64(3), right));
+
+  __m512i product = low0;
+  product         = _mm512_xor_si512(product, bf_shift_1(_mm512_xor_si512(high0, low1)));
+  product         = _mm512_xor_si512(product, bf_shift_2(_mm512_xor_si512(high1, low2)));
+  product         = _mm512_xor_si512(product, bf_shift_3(_mm512_xor_si512(high2, low3)));
+  product         = _mm512_xor_si512(product, bf_shift_4(high3));
+  bf256_reduce(dst, product);
 }
 
 TARGET void bf256_mul_inplace(bf256_t* lhs, const bf256_t* rhs) {
@@ -252,17 +362,23 @@ TARGET void bf256_mul_inplace(bf256_t* lhs, const bf256_t* rhs) {
 }
 
 TARGET void bf256_mul_64_inplace(bf256_t* lhs, bf64_t rhs) {
-  const __m512i right = _mm512_maskz_set1_epi64(0x01, (long long)rhs);
   const __m512i left  = _mm512_zextsi256_si512(lhs->values[0]);
-  __m512i result;
-  bf_multiply(&result, &left, &right, 4, 1, BF256_MODULUS);
-  lhs->values[0] = _mm512_castsi512_si256(result);
+  const __m512i right = _mm512_set1_epi64((long long)rhs);
+
+  __m512i low, high;
+  bf_limb_products(&low, &high, left, right);
+
+  bf256_reduce(lhs, _mm512_xor_si512(low, bf_shift_1(high)));
 }
 
 TARGET void bf256_square(bf256_t* dst, const bf256_t* lhs) {
-  __m512i result;
-  bf_square(&result, _mm512_zextsi256_si512(lhs->values[0]), 4, BF256_MODULUS);
-  dst->values[0] = _mm512_castsi512_si256(result);
+  const __m512i value = _mm512_zextsi256_si512(lhs->values[0]);
+  const __m512i even  = _mm512_clmulepi64_epi128(value, value, 0x00);
+  const __m512i odd   = _mm512_clmulepi64_epi128(value, value, 0x11);
+
+  const __m512i product =
+      _mm512_permutex2var_epi64(even, _mm512_setr_epi64(0, 1, 8, 9, 2, 3, 10, 11), odd);
+  bf256_reduce(dst, product);
 }
 
 #if defined(FAEST_TESTS)
@@ -274,7 +390,8 @@ TARGET void bf256_sum_poly(bf256_t* dst, const bf256_t* xs) {
         0xfe, _mm512_setr_epi64(0, 0, 1, 2, 3, 4, 5, 6), _mm512_srli_epi64(value, 63));
     const uint64_t overflow = bf_word(value, 3) >> 63;
     const __m512i folded    = _mm512_maskz_set1_epi64(0x01, (long long)(BF256_MODULUS & -overflow));
-    acc.values[0]           = _mm512_castsi512_si256(_mm512_maskz_mov_epi64(
+
+    acc.values[0] = _mm512_castsi512_si256(_mm512_maskz_mov_epi64(
         0x0f, _mm512_xor_si512(_mm512_or_si512(_mm512_slli_epi64(value, 1), carries), folded)));
     bf256_add_inplace(&acc, &xs[256 - 1 - i]);
   }
@@ -297,17 +414,112 @@ TARGET void bf256_sq_bit(bf256_t* out_tag, const bf256_t* in_tag) {
 
 TARGET void bf384_mul_128_inplace(bf384_t* lhs, const bf128_t* rhs) {
   const __m512i right = _mm512_zextsi128_si512(rhs->values[0]);
-  bf_multiply(lhs->values, lhs->values, &right, 6, 2, BF384_MODULUS);
+  const __m512i left0 = lhs->values[0];
+
+  __m512i low00, high00;
+  bf_limb_products(&low00, &high00, left0, _mm512_permutexvar_epi64(_mm512_set1_epi64(0), right));
+
+  __m512i low01, high01;
+  bf_limb_products(&low01, &high01, left0, _mm512_permutexvar_epi64(_mm512_set1_epi64(1), right));
+
+  __m512i product0       = low00;
+  const __m512i middle01 = _mm512_xor_si512(high00, low01);
+  product0               = _mm512_xor_si512(product0, bf_shift_1(middle01));
+  product0               = _mm512_xor_si512(product0, bf_shift_2(high01));
+  bf384_reduce(lhs, product0);
 }
 
 TARGET void bf576_mul_192_inplace(bf576_t* lhs, const bf192_t* rhs) {
   const __m512i right = _mm512_zextsi256_si512(rhs->values[0]);
-  bf_multiply(lhs->values, lhs->values, &right, 9, 3, BF576_MODULUS);
+  const __m512i left0 = lhs->values[0];
+  const __m512i left1 = lhs->values[1];
+
+  __m512i low00, high00;
+  bf_limb_products(&low00, &high00, left0, _mm512_permutexvar_epi64(_mm512_set1_epi64(0), right));
+
+  __m512i low01, high01;
+  bf_limb_products(&low01, &high01, left0, _mm512_permutexvar_epi64(_mm512_set1_epi64(1), right));
+
+  __m512i low02, high02;
+  bf_limb_products(&low02, &high02, left0, _mm512_permutexvar_epi64(_mm512_set1_epi64(2), right));
+
+  __m512i low10, high10;
+  bf_limb_products(&low10, &high10, left1, _mm512_permutexvar_epi64(_mm512_set1_epi64(0), right));
+
+  __m512i low11, high11;
+  bf_limb_products(&low11, &high11, left1, _mm512_permutexvar_epi64(_mm512_set1_epi64(1), right));
+
+  __m512i low12, high12;
+  bf_limb_products(&low12, &high12, left1, _mm512_permutexvar_epi64(_mm512_set1_epi64(2), right));
+
+  __m512i product0       = low00;
+  const __m512i middle01 = _mm512_xor_si512(high00, low01);
+  product0               = _mm512_xor_si512(product0, bf_shift_1(middle01));
+  const __m512i middle02 = _mm512_xor_si512(high01, low02);
+  product0               = _mm512_xor_si512(product0, bf_shift_2(middle02));
+  product0               = _mm512_xor_si512(product0, bf_shift_3(high02));
+  __m512i product1       = low10;
+  const __m512i middle11 = _mm512_xor_si512(high10, low11);
+  product1               = _mm512_xor_si512(product1, bf_shift_1(middle11));
+  const __m512i middle12 = _mm512_xor_si512(high11, low12);
+  product1               = _mm512_xor_si512(product1, bf_shift_2(middle12));
+  product1               = _mm512_xor_si512(product1, bf_shift_3(high12));
+  product1               = _mm512_xor_si512(product1, bf_high_1(middle01));
+  product1               = _mm512_xor_si512(product1, bf_high_2(middle02));
+  product1               = _mm512_xor_si512(product1, bf_high_3(high02));
+  bf576_reduce(lhs, product0, product1);
 }
 
 TARGET void bf768_mul_256_inplace(bf768_t* lhs, const bf256_t* rhs) {
   const __m512i right = _mm512_zextsi256_si512(rhs->values[0]);
-  bf_multiply(lhs->values, lhs->values, &right, 12, 4, BF768_MODULUS);
+  const __m512i left0 = lhs->values[0];
+  const __m512i left1 = lhs->values[1];
+
+  __m512i low00, high00;
+  bf_limb_products(&low00, &high00, left0, _mm512_permutexvar_epi64(_mm512_set1_epi64(0), right));
+
+  __m512i low01, high01;
+  bf_limb_products(&low01, &high01, left0, _mm512_permutexvar_epi64(_mm512_set1_epi64(1), right));
+
+  __m512i low02, high02;
+  bf_limb_products(&low02, &high02, left0, _mm512_permutexvar_epi64(_mm512_set1_epi64(2), right));
+
+  __m512i low03, high03;
+  bf_limb_products(&low03, &high03, left0, _mm512_permutexvar_epi64(_mm512_set1_epi64(3), right));
+
+  __m512i low10, high10;
+  bf_limb_products(&low10, &high10, left1, _mm512_permutexvar_epi64(_mm512_set1_epi64(0), right));
+
+  __m512i low11, high11;
+  bf_limb_products(&low11, &high11, left1, _mm512_permutexvar_epi64(_mm512_set1_epi64(1), right));
+
+  __m512i low12, high12;
+  bf_limb_products(&low12, &high12, left1, _mm512_permutexvar_epi64(_mm512_set1_epi64(2), right));
+
+  __m512i low13, high13;
+  bf_limb_products(&low13, &high13, left1, _mm512_permutexvar_epi64(_mm512_set1_epi64(3), right));
+
+  __m512i product0       = low00;
+  const __m512i middle01 = _mm512_xor_si512(high00, low01);
+  product0               = _mm512_xor_si512(product0, bf_shift_1(middle01));
+  const __m512i middle02 = _mm512_xor_si512(high01, low02);
+  product0               = _mm512_xor_si512(product0, bf_shift_2(middle02));
+  const __m512i middle03 = _mm512_xor_si512(high02, low03);
+  product0               = _mm512_xor_si512(product0, bf_shift_3(middle03));
+  product0               = _mm512_xor_si512(product0, bf_shift_4(high03));
+  __m512i product1       = low10;
+  const __m512i middle11 = _mm512_xor_si512(high10, low11);
+  product1               = _mm512_xor_si512(product1, bf_shift_1(middle11));
+  const __m512i middle12 = _mm512_xor_si512(high11, low12);
+  product1               = _mm512_xor_si512(product1, bf_shift_2(middle12));
+  const __m512i middle13 = _mm512_xor_si512(high12, low13);
+  product1               = _mm512_xor_si512(product1, bf_shift_3(middle13));
+  product1               = _mm512_xor_si512(product1, bf_shift_4(high13));
+  product1               = _mm512_xor_si512(product1, bf_high_1(middle01));
+  product1               = _mm512_xor_si512(product1, bf_high_2(middle02));
+  product1               = _mm512_xor_si512(product1, bf_high_3(middle03));
+  product1               = _mm512_xor_si512(product1, bf_high_4(high03));
+  bf768_reduce(lhs, product0, product1);
 }
 
 #endif
