@@ -16,7 +16,8 @@
 #endif
 
 // Form a register with a zero high limb, including padding in 192- and 576-bit values.
-ATTR_TARGET_NEON ATTR_CONST ATTR_ALWAYS_INLINE ATTR_ARTIFICIAL static inline uint64x2_t bf_neon_low64(uint64_t low) {
+ATTR_TARGET_NEON ATTR_CONST ATTR_ALWAYS_INLINE ATTR_ARTIFICIAL static inline uint64x2_t
+bf_neon_low64(uint64_t low) {
   return vcombine_u64(vcreate_u64(low), vdup_n_u64(0));
 }
 
@@ -26,8 +27,8 @@ bf_neon_load(const uint8_t* src) {
   return vreinterpretq_u64_u8(vld1q_u8(src));
 }
 
-ATTR_TARGET_NEON ATTR_ALWAYS_INLINE ATTR_ARTIFICIAL static inline void bf_neon_store(uint8_t* dst,
-                                                                    uint64x2_t value) {
+ATTR_TARGET_NEON ATTR_ALWAYS_INLINE ATTR_ARTIFICIAL static inline void
+bf_neon_store(uint8_t* dst, uint64x2_t value) {
   vst1q_u8(dst, vreinterpretq_u8_u64(value));
 }
 
@@ -61,40 +62,44 @@ typedef struct {
 
 // GF(2^128) implementation
 
-ATTR_TARGET_NEON ATTR_ALWAYS_INLINE ATTR_ARTIFICIAL static inline void bf128_load(bf128_t* dst, const uint8_t* src) {
+ATTR_TARGET_NEON ATTR_ALWAYS_INLINE ATTR_ARTIFICIAL static inline void
+bf128_load(bf128_t* dst, const uint8_t* src) {
   dst->values[0] = bf_neon_load(src + 0);
 }
 
-ATTR_TARGET_NEON ATTR_ALWAYS_INLINE ATTR_ARTIFICIAL static inline void bf128_store(uint8_t* dst,
-                                                                  const bf128_t* src) {
+ATTR_TARGET_NEON ATTR_ALWAYS_INLINE ATTR_ARTIFICIAL static inline void
+bf128_store(uint8_t* dst, const bf128_t* src) {
   bf_neon_store(dst + 0, src->values[0]);
 }
 
-ATTR_TARGET_NEON ATTR_CONST ATTR_ALWAYS_INLINE ATTR_ARTIFICIAL static inline bf128_t bf128_zero(void) {
+ATTR_TARGET_NEON ATTR_CONST ATTR_ALWAYS_INLINE ATTR_ARTIFICIAL static inline bf128_t
+bf128_zero(void) {
   bf128_t ret;
   ret.values[0] = vdupq_n_u64(0);
   return ret;
 }
 
-ATTR_TARGET_NEON ATTR_CONST ATTR_ALWAYS_INLINE ATTR_ARTIFICIAL static inline bf128_t bf128_from_bit(uint8_t bit) {
+ATTR_TARGET_NEON ATTR_CONST ATTR_ALWAYS_INLINE ATTR_ARTIFICIAL static inline bf128_t
+bf128_from_bit(uint8_t bit) {
   bf128_t ret;
   ret.values[0] = bf_neon_low64(bit & 1u);
   return ret;
 }
 
-ATTR_TARGET_NEON ATTR_CONST ATTR_ALWAYS_INLINE ATTR_ARTIFICIAL static inline bf128_t bf128_one(void) {
+ATTR_TARGET_NEON ATTR_CONST ATTR_ALWAYS_INLINE ATTR_ARTIFICIAL static inline bf128_t
+bf128_one(void) {
   bf128_t ret;
   ret.values[0] = bf_neon_low64(1);
   return ret;
 }
 
-ATTR_TARGET_NEON ATTR_ALWAYS_INLINE ATTR_ARTIFICIAL static inline void bf128_add(bf128_t* dst, const bf128_t* lhs,
-                                                                const bf128_t* rhs) {
+ATTR_TARGET_NEON ATTR_ALWAYS_INLINE ATTR_ARTIFICIAL static inline void
+bf128_add(bf128_t* dst, const bf128_t* lhs, const bf128_t* rhs) {
   dst->values[0] = veorq_u64(lhs->values[0], rhs->values[0]);
 }
 
-ATTR_TARGET_NEON ATTR_ALWAYS_INLINE ATTR_ARTIFICIAL static inline void bf128_add_inplace(bf128_t* lhs,
-                                                                        const bf128_t* rhs) {
+ATTR_TARGET_NEON ATTR_ALWAYS_INLINE ATTR_ARTIFICIAL static inline void
+bf128_add_inplace(bf128_t* lhs, const bf128_t* rhs) {
   lhs->values[0] = veorq_u64(lhs->values[0], rhs->values[0]);
 }
 
@@ -113,18 +118,20 @@ void bf128_mul_64_inplace(bf128_t* lhs, bf64_t rhs);
 
 // GF(2^192) implementation
 
-ATTR_TARGET_NEON ATTR_ALWAYS_INLINE ATTR_ARTIFICIAL static inline void bf192_load(bf192_t* dst, const uint8_t* src) {
+ATTR_TARGET_NEON ATTR_ALWAYS_INLINE ATTR_ARTIFICIAL static inline void
+bf192_load(bf192_t* dst, const uint8_t* src) {
   dst->values[0] = bf_neon_load(src + 0);
   dst->values[1] = vcombine_u64(vreinterpret_u64_u8(vld1_u8(src + 16)), vdup_n_u64(0));
 }
 
-ATTR_TARGET_NEON ATTR_ALWAYS_INLINE ATTR_ARTIFICIAL static inline void bf192_store(uint8_t* dst,
-                                                                  const bf192_t* src) {
+ATTR_TARGET_NEON ATTR_ALWAYS_INLINE ATTR_ARTIFICIAL static inline void
+bf192_store(uint8_t* dst, const bf192_t* src) {
   bf_neon_store(dst + 0, src->values[0]);
   vst1_u8(dst + 16, vreinterpret_u8_u64(vget_low_u64(src->values[1])));
 }
 
-ATTR_TARGET_NEON ATTR_CONST ATTR_ALWAYS_INLINE ATTR_ARTIFICIAL static inline bf192_t bf192_zero(void) {
+ATTR_TARGET_NEON ATTR_CONST ATTR_ALWAYS_INLINE ATTR_ARTIFICIAL static inline bf192_t
+bf192_zero(void) {
   bf192_t ret;
   for (unsigned int i = 0; i != 2; ++i) {
     ret.values[i] = vdupq_n_u64(0);
@@ -132,25 +139,27 @@ ATTR_TARGET_NEON ATTR_CONST ATTR_ALWAYS_INLINE ATTR_ARTIFICIAL static inline bf1
   return ret;
 }
 
-ATTR_TARGET_NEON ATTR_CONST ATTR_ALWAYS_INLINE ATTR_ARTIFICIAL static inline bf192_t bf192_from_bit(uint8_t bit) {
+ATTR_TARGET_NEON ATTR_CONST ATTR_ALWAYS_INLINE ATTR_ARTIFICIAL static inline bf192_t
+bf192_from_bit(uint8_t bit) {
   bf192_t ret   = bf192_zero();
   ret.values[0] = bf_neon_low64(bit & 1u);
   return ret;
 }
 
-ATTR_TARGET_NEON ATTR_CONST ATTR_ALWAYS_INLINE ATTR_ARTIFICIAL static inline bf192_t bf192_one(void) {
+ATTR_TARGET_NEON ATTR_CONST ATTR_ALWAYS_INLINE ATTR_ARTIFICIAL static inline bf192_t
+bf192_one(void) {
   return bf192_from_bit(1);
 }
 
-ATTR_TARGET_NEON ATTR_ALWAYS_INLINE ATTR_ARTIFICIAL static inline void bf192_add(bf192_t* dst, const bf192_t* lhs,
-                                                                const bf192_t* rhs) {
+ATTR_TARGET_NEON ATTR_ALWAYS_INLINE ATTR_ARTIFICIAL static inline void
+bf192_add(bf192_t* dst, const bf192_t* lhs, const bf192_t* rhs) {
   for (unsigned int i = 0; i != 2; ++i) {
     dst->values[i] = veorq_u64(lhs->values[i], rhs->values[i]);
   }
 }
 
-ATTR_TARGET_NEON ATTR_ALWAYS_INLINE ATTR_ARTIFICIAL static inline void bf192_add_inplace(bf192_t* lhs,
-                                                                        const bf192_t* rhs) {
+ATTR_TARGET_NEON ATTR_ALWAYS_INLINE ATTR_ARTIFICIAL static inline void
+bf192_add_inplace(bf192_t* lhs, const bf192_t* rhs) {
   bf192_add(lhs, lhs, rhs);
 }
 
@@ -171,18 +180,20 @@ void bf192_mul_64_inplace(bf192_t* lhs, bf64_t rhs);
 
 // GF(2^256) implementation
 
-ATTR_TARGET_NEON ATTR_ALWAYS_INLINE ATTR_ARTIFICIAL static inline void bf256_load(bf256_t* dst, const uint8_t* src) {
+ATTR_TARGET_NEON ATTR_ALWAYS_INLINE ATTR_ARTIFICIAL static inline void
+bf256_load(bf256_t* dst, const uint8_t* src) {
   dst->values[0] = bf_neon_load(src + 0);
   dst->values[1] = bf_neon_load(src + 16);
 }
 
-ATTR_TARGET_NEON ATTR_ALWAYS_INLINE ATTR_ARTIFICIAL static inline void bf256_store(uint8_t* dst,
-                                                                  const bf256_t* src) {
+ATTR_TARGET_NEON ATTR_ALWAYS_INLINE ATTR_ARTIFICIAL static inline void
+bf256_store(uint8_t* dst, const bf256_t* src) {
   bf_neon_store(dst + 0, src->values[0]);
   bf_neon_store(dst + 16, src->values[1]);
 }
 
-ATTR_TARGET_NEON ATTR_CONST ATTR_ALWAYS_INLINE ATTR_ARTIFICIAL static inline bf256_t bf256_zero(void) {
+ATTR_TARGET_NEON ATTR_CONST ATTR_ALWAYS_INLINE ATTR_ARTIFICIAL static inline bf256_t
+bf256_zero(void) {
   bf256_t ret;
   for (unsigned int i = 0; i != 2; ++i) {
     ret.values[i] = vdupq_n_u64(0);
@@ -190,26 +201,28 @@ ATTR_TARGET_NEON ATTR_CONST ATTR_ALWAYS_INLINE ATTR_ARTIFICIAL static inline bf2
   return ret;
 }
 
-ATTR_TARGET_NEON ATTR_CONST ATTR_ALWAYS_INLINE ATTR_ARTIFICIAL static inline bf256_t bf256_from_bit(uint8_t bit) {
+ATTR_TARGET_NEON ATTR_CONST ATTR_ALWAYS_INLINE ATTR_ARTIFICIAL static inline bf256_t
+bf256_from_bit(uint8_t bit) {
   bf256_t ret;
   ret.values[0] = bf_neon_low64(bit & 1u);
   ret.values[1] = vdupq_n_u64(0);
   return ret;
 }
 
-ATTR_TARGET_NEON ATTR_CONST ATTR_ALWAYS_INLINE ATTR_ARTIFICIAL static inline bf256_t bf256_one(void) {
+ATTR_TARGET_NEON ATTR_CONST ATTR_ALWAYS_INLINE ATTR_ARTIFICIAL static inline bf256_t
+bf256_one(void) {
   return bf256_from_bit(1);
 }
 
-ATTR_TARGET_NEON ATTR_ALWAYS_INLINE ATTR_ARTIFICIAL static inline void bf256_add(bf256_t* dst, const bf256_t* lhs,
-                                                                const bf256_t* rhs) {
+ATTR_TARGET_NEON ATTR_ALWAYS_INLINE ATTR_ARTIFICIAL static inline void
+bf256_add(bf256_t* dst, const bf256_t* lhs, const bf256_t* rhs) {
   for (unsigned int i = 0; i != 2; ++i) {
     dst->values[i] = veorq_u64(lhs->values[i], rhs->values[i]);
   }
 }
 
-ATTR_TARGET_NEON ATTR_ALWAYS_INLINE ATTR_ARTIFICIAL static inline void bf256_add_inplace(bf256_t* lhs,
-                                                                        const bf256_t* rhs) {
+ATTR_TARGET_NEON ATTR_ALWAYS_INLINE ATTR_ARTIFICIAL static inline void
+bf256_add_inplace(bf256_t* lhs, const bf256_t* rhs) {
   bf256_add(lhs, lhs, rhs);
 }
 
@@ -230,20 +243,22 @@ void bf256_mul_64_inplace(bf256_t* lhs, bf64_t rhs);
 
 // GF(2^384) implementation
 
-ATTR_TARGET_NEON ATTR_ALWAYS_INLINE ATTR_ARTIFICIAL static inline void bf384_load(bf384_t* dst, const uint8_t* src) {
+ATTR_TARGET_NEON ATTR_ALWAYS_INLINE ATTR_ARTIFICIAL static inline void
+bf384_load(bf384_t* dst, const uint8_t* src) {
   dst->values[0] = bf_neon_load(src + 0);
   dst->values[1] = bf_neon_load(src + 16);
   dst->values[2] = bf_neon_load(src + 32);
 }
 
-ATTR_TARGET_NEON ATTR_ALWAYS_INLINE ATTR_ARTIFICIAL static inline void bf384_store(uint8_t* dst,
-                                                                  const bf384_t* src) {
+ATTR_TARGET_NEON ATTR_ALWAYS_INLINE ATTR_ARTIFICIAL static inline void
+bf384_store(uint8_t* dst, const bf384_t* src) {
   bf_neon_store(dst + 0, src->values[0]);
   bf_neon_store(dst + 16, src->values[1]);
   bf_neon_store(dst + 32, src->values[2]);
 }
 
-ATTR_TARGET_NEON ATTR_CONST ATTR_ALWAYS_INLINE ATTR_ARTIFICIAL static inline bf384_t bf384_zero(void) {
+ATTR_TARGET_NEON ATTR_CONST ATTR_ALWAYS_INLINE ATTR_ARTIFICIAL static inline bf384_t
+bf384_zero(void) {
   bf384_t ret;
   for (unsigned int i = 0; i != 3; ++i) {
     ret.values[i] = vdupq_n_u64(0);
@@ -251,21 +266,22 @@ ATTR_TARGET_NEON ATTR_CONST ATTR_ALWAYS_INLINE ATTR_ARTIFICIAL static inline bf3
   return ret;
 }
 
-ATTR_TARGET_NEON ATTR_ALWAYS_INLINE ATTR_ARTIFICIAL static inline void bf384_add(bf384_t* dst, const bf384_t* lhs,
-                                                                const bf384_t* rhs) {
+ATTR_TARGET_NEON ATTR_ALWAYS_INLINE ATTR_ARTIFICIAL static inline void
+bf384_add(bf384_t* dst, const bf384_t* lhs, const bf384_t* rhs) {
   for (unsigned int i = 0; i != 3; ++i) {
     dst->values[i] = veorq_u64(lhs->values[i], rhs->values[i]);
   }
 }
 
-ATTR_TARGET_NEON ATTR_ALWAYS_INLINE ATTR_ARTIFICIAL static inline void bf384_add_inplace(bf384_t* lhs,
-                                                                        const bf384_t* rhs) {
+ATTR_TARGET_NEON ATTR_ALWAYS_INLINE ATTR_ARTIFICIAL static inline void
+bf384_add_inplace(bf384_t* lhs, const bf384_t* rhs) {
   bf384_add(lhs, lhs, rhs);
 }
 
 // GF(2^576) implementation
 
-ATTR_TARGET_NEON ATTR_ALWAYS_INLINE ATTR_ARTIFICIAL static inline void bf576_load(bf576_t* dst, const uint8_t* src) {
+ATTR_TARGET_NEON ATTR_ALWAYS_INLINE ATTR_ARTIFICIAL static inline void
+bf576_load(bf576_t* dst, const uint8_t* src) {
   dst->values[0] = bf_neon_load(src + 0);
   dst->values[1] = bf_neon_load(src + 16);
   dst->values[2] = bf_neon_load(src + 32);
@@ -273,8 +289,8 @@ ATTR_TARGET_NEON ATTR_ALWAYS_INLINE ATTR_ARTIFICIAL static inline void bf576_loa
   dst->values[4] = vcombine_u64(vreinterpret_u64_u8(vld1_u8(src + 64)), vdup_n_u64(0));
 }
 
-ATTR_TARGET_NEON ATTR_ALWAYS_INLINE ATTR_ARTIFICIAL static inline void bf576_store(uint8_t* dst,
-                                                                  const bf576_t* src) {
+ATTR_TARGET_NEON ATTR_ALWAYS_INLINE ATTR_ARTIFICIAL static inline void
+bf576_store(uint8_t* dst, const bf576_t* src) {
   bf_neon_store(dst + 0, src->values[0]);
   bf_neon_store(dst + 16, src->values[1]);
   bf_neon_store(dst + 32, src->values[2]);
@@ -282,7 +298,8 @@ ATTR_TARGET_NEON ATTR_ALWAYS_INLINE ATTR_ARTIFICIAL static inline void bf576_sto
   vst1_u8(dst + 64, vreinterpret_u8_u64(vget_low_u64(src->values[4])));
 }
 
-ATTR_TARGET_NEON ATTR_CONST ATTR_ALWAYS_INLINE ATTR_ARTIFICIAL static inline bf576_t bf576_zero(void) {
+ATTR_TARGET_NEON ATTR_CONST ATTR_ALWAYS_INLINE ATTR_ARTIFICIAL static inline bf576_t
+bf576_zero(void) {
   bf576_t ret;
   for (unsigned int i = 0; i != 5; ++i) {
     ret.values[i] = vdupq_n_u64(0);
@@ -290,21 +307,22 @@ ATTR_TARGET_NEON ATTR_CONST ATTR_ALWAYS_INLINE ATTR_ARTIFICIAL static inline bf5
   return ret;
 }
 
-ATTR_TARGET_NEON ATTR_ALWAYS_INLINE ATTR_ARTIFICIAL static inline void bf576_add(bf576_t* dst, const bf576_t* lhs,
-                                                                const bf576_t* rhs) {
+ATTR_TARGET_NEON ATTR_ALWAYS_INLINE ATTR_ARTIFICIAL static inline void
+bf576_add(bf576_t* dst, const bf576_t* lhs, const bf576_t* rhs) {
   for (unsigned int i = 0; i != 5; ++i) {
     dst->values[i] = veorq_u64(lhs->values[i], rhs->values[i]);
   }
 }
 
-ATTR_TARGET_NEON ATTR_ALWAYS_INLINE ATTR_ARTIFICIAL static inline void bf576_add_inplace(bf576_t* lhs,
-                                                                        const bf576_t* rhs) {
+ATTR_TARGET_NEON ATTR_ALWAYS_INLINE ATTR_ARTIFICIAL static inline void
+bf576_add_inplace(bf576_t* lhs, const bf576_t* rhs) {
   bf576_add(lhs, lhs, rhs);
 }
 
 // GF(2^768) implementation
 
-ATTR_TARGET_NEON ATTR_ALWAYS_INLINE ATTR_ARTIFICIAL static inline void bf768_load(bf768_t* dst, const uint8_t* src) {
+ATTR_TARGET_NEON ATTR_ALWAYS_INLINE ATTR_ARTIFICIAL static inline void
+bf768_load(bf768_t* dst, const uint8_t* src) {
   dst->values[0] = bf_neon_load(src + 0);
   dst->values[1] = bf_neon_load(src + 16);
   dst->values[2] = bf_neon_load(src + 32);
@@ -313,8 +331,8 @@ ATTR_TARGET_NEON ATTR_ALWAYS_INLINE ATTR_ARTIFICIAL static inline void bf768_loa
   dst->values[5] = bf_neon_load(src + 80);
 }
 
-ATTR_TARGET_NEON ATTR_ALWAYS_INLINE ATTR_ARTIFICIAL static inline void bf768_store(uint8_t* dst,
-                                                                  const bf768_t* src) {
+ATTR_TARGET_NEON ATTR_ALWAYS_INLINE ATTR_ARTIFICIAL static inline void
+bf768_store(uint8_t* dst, const bf768_t* src) {
   bf_neon_store(dst + 0, src->values[0]);
   bf_neon_store(dst + 16, src->values[1]);
   bf_neon_store(dst + 32, src->values[2]);
@@ -323,7 +341,8 @@ ATTR_TARGET_NEON ATTR_ALWAYS_INLINE ATTR_ARTIFICIAL static inline void bf768_sto
   bf_neon_store(dst + 80, src->values[5]);
 }
 
-ATTR_TARGET_NEON ATTR_CONST ATTR_ALWAYS_INLINE ATTR_ARTIFICIAL static inline bf768_t bf768_zero(void) {
+ATTR_TARGET_NEON ATTR_CONST ATTR_ALWAYS_INLINE ATTR_ARTIFICIAL static inline bf768_t
+bf768_zero(void) {
   bf768_t ret;
   for (unsigned int i = 0; i != 6; ++i) {
     ret.values[i] = vdupq_n_u64(0);
@@ -331,15 +350,15 @@ ATTR_TARGET_NEON ATTR_CONST ATTR_ALWAYS_INLINE ATTR_ARTIFICIAL static inline bf7
   return ret;
 }
 
-ATTR_TARGET_NEON ATTR_ALWAYS_INLINE ATTR_ARTIFICIAL static inline void bf768_add(bf768_t* dst, const bf768_t* lhs,
-                                                                const bf768_t* rhs) {
+ATTR_TARGET_NEON ATTR_ALWAYS_INLINE ATTR_ARTIFICIAL static inline void
+bf768_add(bf768_t* dst, const bf768_t* lhs, const bf768_t* rhs) {
   for (unsigned int i = 0; i != 6; ++i) {
     dst->values[i] = veorq_u64(lhs->values[i], rhs->values[i]);
   }
 }
 
-ATTR_TARGET_NEON ATTR_ALWAYS_INLINE ATTR_ARTIFICIAL static inline void bf768_add_inplace(bf768_t* lhs,
-                                                                        const bf768_t* rhs) {
+ATTR_TARGET_NEON ATTR_ALWAYS_INLINE ATTR_ARTIFICIAL static inline void
+bf768_add_inplace(bf768_t* lhs, const bf768_t* rhs) {
   for (unsigned int i = 0; i != 6; ++i) {
     lhs->values[i] = veorq_u64(lhs->values[i], rhs->values[i]);
   }

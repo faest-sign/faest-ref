@@ -385,8 +385,6 @@ namespace {
 
 using boost::unit_test::data::xrange;
 
-
-
 BOOST_DATA_TEST_CASE(test_zk_hash_128_tv, xrange(TEST_VECTORS), i) {
   std::array<bf128_t, xs + 1> x;
   for (unsigned int j = 0; j != xs + 1; ++j) {
