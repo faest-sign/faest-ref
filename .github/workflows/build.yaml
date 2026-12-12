@@ -56,7 +56,7 @@ jobs:
       run: |
         sudo dpkg --add-architecture i386
         sudo apt-get -q update
-        sudo apt-get -q -y install --no-install-recommends meson ninja-build pkg-config catch2:i386 libssl-dev:i386 gcc-i686-linux-gnu g++-i686-linux-gnu
+        sudo apt-get -q -y install --no-install-recommends meson ninja-build pkg-config catch2 libcatch2-dev:i386 libssl-dev:i386 gcc-i686-linux-gnu g++-i686-linux-gnu
     - name: Build and test
       run: |
         mkdir build
