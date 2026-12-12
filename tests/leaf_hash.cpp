@@ -6,11 +6,15 @@
 #include <config.h>
 #endif
 
+#include "field_test_backend.hpp"
+
 #include "leaf_hash.h"
 #include "leaf_hash_tvs.hpp"
 
 #include <boost/test/unit_test.hpp>
 #include <array>
+
+FAEST_FIELD_TEST_BEGIN
 
 BOOST_AUTO_TEST_SUITE(leaf_hashing)
 
@@ -36,3 +40,5 @@ BOOST_AUTO_TEST_CASE(test_leaf_hash_256_tv) {
 }
 
 BOOST_AUTO_TEST_SUITE_END()
+
+FAEST_FIELD_TEST_END

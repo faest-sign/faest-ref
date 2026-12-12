@@ -6,9 +6,10 @@
 #include <config.h>
 #endif
 
+#include "field_test_backend.hpp"
+
 #include "fields.hpp"
 #include "fields_bf2.h"
-#include "fields_bf64.hpp"
 #include "fields_test_helpers.hpp"
 #include "randomness.h"
 #include "utils.h"
@@ -17,6 +18,12 @@
 #include "field_tvs.hpp"
 
 #include <boost/test/unit_test.hpp>
+#include <algorithm>
+#include <array>
+#include <cstddef>
+#include <cstdint>
+
+FAEST_FIELD_TEST_BEGIN
 
 namespace {
   template <size_t N>
@@ -1415,7 +1422,7 @@ BOOST_AUTO_TEST_CASE(test_bf128_byte_combine_invariants) {
 
   std::array<bf128_t, 8> all_zeroes;
   for (auto& x : all_zeroes) {
-    x = bf128_zero();
+    x = bf128::zero().as_internal();
   }
   BOOST_TEST(bf128::byte_combine(all_zeroes.data()) == bf128::zero());
 }
@@ -1439,7 +1446,7 @@ BOOST_AUTO_TEST_CASE(test_bf192_byte_combine_invariants) {
 
   std::array<bf192_t, 8> all_zeroes;
   for (auto& x : all_zeroes) {
-    x = bf192_zero();
+    x = bf192::zero().as_internal();
   }
   BOOST_TEST(bf192::byte_combine(all_zeroes.data()) == bf192::zero());
 }
@@ -1463,7 +1470,7 @@ BOOST_AUTO_TEST_CASE(test_bf256_byte_combine_invariants) {
 
   std::array<bf256_t, 8> all_zeroes;
   for (auto& x : all_zeroes) {
-    x = bf256_zero();
+    x = bf256::zero().as_internal();
   }
   BOOST_TEST(bf256::byte_combine(all_zeroes.data()) == bf256::zero());
 }
@@ -1625,7 +1632,7 @@ BOOST_AUTO_TEST_CASE(test_bf128_sum_poly_bits) {
 
   std::array<bf128_t, sizeof(bf128::bytes) * 8> bf_bits;
   for (unsigned int i = 0; i != sizeof(bf128::bytes) * 8; ++i) {
-    bf_bits[i] = bf128_from_bit(ptr_get_bit(bits.data(), i));
+    bf_bits[i] = bf128::from_bit(ptr_get_bit(bits.data(), i)).as_internal();
   }
 
   bf128 sum   = bf128::sum_poly_bits(bits.data());
@@ -1657,7 +1664,7 @@ BOOST_AUTO_TEST_CASE(test_bf192_sum_poly_bits) {
 
   std::array<bf192_t, sizeof(bf192::bytes) * 8> bf_bits;
   for (unsigned int i = 0; i != sizeof(bf192::bytes) * 8; ++i) {
-    bf_bits[i] = bf192_from_bit(ptr_get_bit(bits.data(), i));
+    bf_bits[i] = bf192::from_bit(ptr_get_bit(bits.data(), i)).as_internal();
   }
 
   bf192 sum   = bf192::sum_poly_bits(bits.data());
@@ -1689,7 +1696,7 @@ BOOST_AUTO_TEST_CASE(test_bf256_sum_poly_bits) {
 
   std::array<bf256_t, sizeof(bf256::bytes) * 8> bf_bits;
   for (unsigned int i = 0; i != sizeof(bf256::bytes) * 8; ++i) {
-    bf_bits[i] = bf256_from_bit(ptr_get_bit(bits.data(), i));
+    bf_bits[i] = bf256::from_bit(ptr_get_bit(bits.data(), i)).as_internal();
   }
 
   bf256 sum   = bf256::sum_poly_bits(bits.data());
@@ -2040,3 +2047,5 @@ BOOST_AUTO_TEST_CASE(test_bf2_poly_faest_em_256s) {
 }
 
 BOOST_AUTO_TEST_SUITE_END()
+
+FAEST_FIELD_TEST_END

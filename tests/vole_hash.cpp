@@ -6,6 +6,8 @@
 #include <config.h>
 #endif
 
+#include "field_test_backend.hpp"
+
 #include "vole_hash.h"
 #include "fields.h"
 #include "instances.h"
@@ -15,6 +17,8 @@
 #include <boost/test/unit_test.hpp>
 #include <array>
 #include <vector>
+
+FAEST_FIELD_TEST_BEGIN
 
 namespace {
   template <size_t N, size_t S, size_t X>
@@ -123,3 +127,5 @@ BOOST_AUTO_TEST_CASE(test_vole_hash_256_7_tv) {
 }
 
 BOOST_AUTO_TEST_SUITE_END()
+
+FAEST_FIELD_TEST_END

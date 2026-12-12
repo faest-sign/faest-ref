@@ -63,7 +63,9 @@ typedef void (*faest_leaf_hash_192_fn)(uint8_t* h, const uint8_t* uhash, const u
 typedef void (*faest_leaf_hash_256_fn)(uint8_t* h, const uint8_t* uhash, const uint8_t* x);
 
 typedef struct {
+#if defined(FAEST_TESTS)
   const char* name;
+#endif
   faest_aes_128_prover_fn aes_128_prover;
   faest_aes_192_prover_fn aes_192_prover;
   faest_aes_256_prover_fn aes_256_prover;
@@ -97,6 +99,9 @@ extern const faest_field_backend_t faest_backend_neon;
 #endif
 
 #if defined(FAEST_RUNTIME_FIELDS)
+#if defined(FAEST_TESTS)
+bool faest_is_field_backend_supported(const char* name);
+#endif
 const faest_field_backend_t* faest_get_field_backend(void);
 #endif
 

@@ -7,7 +7,7 @@ if boost_test.found()
     # 'aes_prove.cpp',
     'bavc.cpp',
     'extended_tests.cpp',
-    'fields.cpp',
+    'field_backend_support.cpp',
     'fields_bf64.cpp',
     'fields_bf8.cpp',
     'hash_shake.cpp',
@@ -16,11 +16,13 @@ if boost_test.found()
     'owf.cpp',
     'prg.cpp',
     'test_utils.cpp',
-    'universal_hashing.cpp',
     'utils.cpp',
     'vole.cpp',
     'vole_hash.cpp',
   )
+  if fields_impl != 'auto'
+    test_sources += files('fields.cpp', 'universal_hashing.cpp')
+  endif
   test_deps = []
   test_defines = ['-DBOOST_TEST_DYN_LINK', '-DFAEST_TESTS']
   if ntl.found()
@@ -36,9 +38,35 @@ if boost_test.found()
     )
   endforeach
 
+  field_test_objects = []
+  if fields_impl == 'auto'
+    foreach backend : field_backends
+      backend_test_defines = defines + test_defines + [
+        '-UFAEST_FIELDS',
+        '-DFAEST_FIELDS=' + backend[1],
+        '-DFAEST_FIELD_BACKEND=' + backend[0],
+        '-DFAEST_TEST_FIELD_BACKEND_' + backend[0].to_upper(),
+      ]
+      if backend[0] == 'u64'
+        backend_test_defines += '-DFAEST_FIELD_BACKEND_RAW'
+      endif
+      backend_tests = static_library(
+        'field_tests_' + backend[0],
+        files('fields.cpp', 'vole_hash.cpp', 'leaf_hash.cpp', 'universal_hashing.cpp'),
+        dependencies: [boost_test] + test_deps,
+        include_directories: include_directories,
+        # Field wrappers carry target attributes; registration uses the baseline ISA.
+        cpp_args: backend_test_defines + cpp_flags,
+        override_options: ['b_lto=false'],
+      )
+      field_test_objects += backend_tests.extract_all_objects(recursive: false)
+    endforeach
+  endif
+
   extended_tests = executable(
     'test_extended_tests',
     test_sources,
+    objects: field_test_objects,
     dependencies: [libfaest_static_dependency, boost_test] + test_deps,
     include_directories: include_directories,
     cpp_args: defines + cpp_flags + test_defines,
@@ -94,12 +122,14 @@ if boost_test.found()
     args: ['-t', 'leaf_hashing'],
     timeout: 6000,
   )
-  test(
-    'Universal hashing',
-    extended_tests,
-    args: ['-t', 'universal_hashing'],
-    timeout: 6000,
-  )
+  if fields_impl != 'auto'
+    test(
+      'Universal hashing',
+      extended_tests,
+      args: ['-t', 'universal_hashing'],
+      timeout: 6000,
+    )
+  endif
   test(
     'Utils',
     extended_tests,
@@ -130,12 +160,33 @@ if boost_test.found()
     args: ['-t', 'fields_bf64'],
     timeout: 6000,
   )
-  test(
-    'Fields GF(2^128), GF(2^192), GF(2^256)',
-    extended_tests,
-    args: ['-t', 'fields'],
-    timeout: 6000,
-  )
+  if fields_impl != 'auto'
+    test(
+      'Fields GF(2^128), GF(2^192), GF(2^256)',
+      extended_tests,
+      args: ['-t', 'fields'],
+      timeout: 6000,
+    )
+  endif
+  if fields_impl == 'auto'
+    test('Field backend support', extended_tests, args: ['-t', 'field_backend_support'])
+    foreach backend : field_backends
+      foreach suite : [
+        ['Fields', 'fields'],
+        ['VOLE hashing', 'vole_hashing'],
+        ['Leaf hashing', 'leaf_hashing'],
+        ['ZK hashing', 'universal_hashing'],
+      ]
+        test(
+          suite[0] + ' (' + backend[0] + ')',
+          extended_tests,
+          args: ['-t', backend[0] + '/' + suite[1]],
+          timeout: 6000,
+        )
+      endforeach
+    endforeach
+  endif
+
   foreach parameter_set : parameter_sets
     test(
       'FAEST_@0@'.format(parameter_set.get('PARAM')),

@@ -10,6 +10,45 @@
 #include "field_dispatch.h"
 #include "cpu.h"
 
+#if defined(FAEST_TESTS)
+#include <string.h>
+
+bool faest_is_field_backend_supported(const char* name) {
+  if (!name) {
+    return false;
+  }
+  if (!strcmp(name, faest_backend_u64.name)) {
+    return true;
+  }
+#if defined(FAEST_HAVE_BACKEND_VECTOR)
+  if (!strcmp(name, faest_backend_vector.name)) {
+    return true;
+  }
+#endif
+#if defined(FAEST_HAVE_BACKEND_SSE2)
+  if (!strcmp(name, faest_backend_sse2.name)) {
+    return CPU_SUPPORTS_SSE2;
+  }
+#endif
+#if defined(FAEST_HAVE_BACKEND_AVX2)
+  if (!strcmp(name, faest_backend_avx2.name)) {
+    return CPU_SUPPORTS_AVX2 && CPU_SUPPORTS_PCLMUL;
+  }
+#endif
+#if UINTPTR_MAX > UINT32_MAX && defined(FAEST_HAVE_BACKEND_AVX512)
+  if (!strcmp(name, faest_backend_avx512.name)) {
+    return CPU_SUPPORTS_AVX512F && CPU_SUPPORTS_VPCLMULQDQ;
+  }
+#endif
+#if defined(FAEST_HAVE_BACKEND_NEON)
+  if (!strcmp(name, faest_backend_neon.name)) {
+    return CPU_SUPPORTS_NEON;
+  }
+#endif
+  return false;
+}
+#endif
+
 const faest_field_backend_t* faest_select_field_backend(void) {
 #if defined(FAEST_HAVE_BACKEND_AVX512)
   if (CPU_SUPPORTS_AVX512F && CPU_SUPPORTS_VPCLMULQDQ) {

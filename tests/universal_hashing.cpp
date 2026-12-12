@@ -6,14 +6,18 @@
 #include <config.h>
 #endif
 
+#include "field_test_backend.hpp"
+
 #include "universal_hashing.h"
 #include "fields.hpp"
-#include "fields_bf64.hpp"
 #include "randomness.h"
 
 #include <boost/test/unit_test.hpp>
+#include <algorithm>
 #include <boost/test/data/test_case.hpp>
 #include <array>
+
+FAEST_FIELD_TEST_BEGIN
 
 namespace {
   void zk_hash_128(uint8_t* h, const uint8_t* sd, const bf128_t* x, unsigned int ell) {
@@ -444,3 +448,5 @@ BOOST_DATA_TEST_CASE(test_zk_hash_256_tv, xrange(TEST_VECTORS), i) {
 }
 
 BOOST_AUTO_TEST_SUITE_END()
+
+FAEST_FIELD_TEST_END
