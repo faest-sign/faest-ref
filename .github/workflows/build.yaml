@@ -138,7 +138,6 @@ jobs:
 
   build-windows:
     name: Test on Windows with MSVC
-    needs: [build-base]
     runs-on: windows-latest
     steps:
     - uses: actions/checkout@v7
