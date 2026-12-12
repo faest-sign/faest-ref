@@ -167,21 +167,21 @@ jobs:
         mkdir build-debug
         meson setup build-debug --vsenv -Dbenchmarks=disabled --buildtype=debug
         meson compile -C build-debug
-        meson test -C build-debug --verbose
+        meson test -C build-debug
     - name: Build and test
       run: |
         $env:PATH = "$env:DEPS_ROOT/bin;$env:PATH"
         mkdir build-release
         meson setup build-release --vsenv -Dbenchmarks=disabled --buildtype=release
         meson compile -C build-release
-        meson test -C build-release --verbose
+        meson test -C build-release
     - name: Build and test (no openssl, no AES-NI)
       run: |
         $env:PATH = "$env:DEPS_ROOT/bin;$env:PATH"
         mkdir build-release-no-openssl-aesni
         meson setup build-release-no-openssl-aesni --vsenv -Dbenchmarks=disabled --buildtype=release -Dopenssl=disabled -Daesni=disabled
         meson compile -C build-release-no-openssl-aesni
-        meson test -C build-release-no-openssl-aesni --verbose
+        meson test -C build-release-no-openssl-aesni
 
   build-scan-build:
     name: Test on Ubuntu with scan-build
