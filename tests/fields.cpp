@@ -18,7 +18,7 @@
 #include "crt_vole_commit_tvs.hpp"
 #include "field_tvs.hpp"
 
-#include <boost/test/unit_test.hpp>
+#include "catch2_helpers.hpp"
 #include <algorithm>
 #include <array>
 #include <cstddef>
@@ -38,145 +38,145 @@ namespace {
       value |= uint32_t{input[byte]} << (8 * byte);
       remainder |= uint32_t{expected[byte]} << (8 * byte);
     }
-    BOOST_TEST(reduce_tree_product(value, modulus, degree) == remainder);
+    CHECK(reduce_tree_product(value, modulus, degree) == remainder);
   }
 } // namespace
 
-BOOST_AUTO_TEST_SUITE(fields)
+namespace fields {
 
-BOOST_AUTO_TEST_CASE(test_bf128_add_invariants) {
+FAEST_FIELD_TEST_CASE("fields/test_bf128_add_invariants", "fields") {
   add_invariants<bf128>();
 }
 
 #if defined(HAVE_NTL)
-BOOST_AUTO_TEST_CASE(test_bf128_add_random) {
+FAEST_FIELD_TEST_CASE("fields/test_bf128_add_random", "fields") {
   add_random<bf128>();
 }
 #endif
 
-BOOST_AUTO_TEST_CASE(test_bf128_mul_invariants) {
+FAEST_FIELD_TEST_CASE("fields/test_bf128_mul_invariants", "fields") {
   mul_invariants<bf128>();
 }
 
-BOOST_AUTO_TEST_CASE(test_bf128_square) {
+FAEST_FIELD_TEST_CASE("fields/test_bf128_square", "fields") {
   square_invariants<bf128>();
 }
 
 #if defined(HAVE_NTL)
-BOOST_AUTO_TEST_CASE(test_bf128_mul_random) {
+FAEST_FIELD_TEST_CASE("fields/test_bf128_mul_random", "fields") {
   mul_random<bf128>();
 }
 #endif
 
-BOOST_AUTO_TEST_CASE(test_bf192_add_invariants) {
+FAEST_FIELD_TEST_CASE("fields/test_bf192_add_invariants", "fields") {
   add_invariants<bf192>();
 }
 
 #if defined(HAVE_NTL)
-BOOST_AUTO_TEST_CASE(test_bf192_add_random) {
+FAEST_FIELD_TEST_CASE("fields/test_bf192_add_random", "fields") {
   add_random<bf192>();
 }
 #endif
 
-BOOST_AUTO_TEST_CASE(test_bf192_mul_invariants) {
+FAEST_FIELD_TEST_CASE("fields/test_bf192_mul_invariants", "fields") {
   mul_invariants<bf192>();
 }
 
-BOOST_AUTO_TEST_CASE(test_bf192_square) {
+FAEST_FIELD_TEST_CASE("fields/test_bf192_square", "fields") {
   square_invariants<bf192>();
 }
 
 #if defined(HAVE_NTL)
-BOOST_AUTO_TEST_CASE(test_bf192_mul_random) {
+FAEST_FIELD_TEST_CASE("fields/test_bf192_mul_random", "fields") {
   mul_random<bf192>();
 }
 #endif
 
-BOOST_AUTO_TEST_CASE(test_bf256_add_invariants) {
+FAEST_FIELD_TEST_CASE("fields/test_bf256_add_invariants", "fields") {
   add_invariants<bf256>();
 }
 
 #if defined(HAVE_NTL)
-BOOST_AUTO_TEST_CASE(test_bf256_add_random) {
+FAEST_FIELD_TEST_CASE("fields/test_bf256_add_random", "fields") {
   add_random<bf256>();
 }
 #endif
 
-BOOST_AUTO_TEST_CASE(test_bf256_mul_invariants) {
+FAEST_FIELD_TEST_CASE("fields/test_bf256_mul_invariants", "fields") {
   mul_invariants<bf256>();
 }
 
-BOOST_AUTO_TEST_CASE(test_bf256_square) {
+FAEST_FIELD_TEST_CASE("fields/test_bf256_square", "fields") {
   square_invariants<bf256>();
 }
 
 #if defined(HAVE_NTL)
-BOOST_AUTO_TEST_CASE(test_bf256_mul_random) {
+FAEST_FIELD_TEST_CASE("fields/test_bf256_mul_random", "fields") {
   mul_random<bf256>();
 }
 #endif
 
-BOOST_AUTO_TEST_CASE(test_bf128_test_vectors) {
+FAEST_FIELD_TEST_CASE("fields/test_bf128_test_vectors", "fields") {
   namespace tv = fields_tvs::bf128_mul;
 
   bf128 l{tv::lhs};
   bf128 r{tv::rhs};
 
   const auto o = (l * r).as_uint8();
-  BOOST_TEST(o == tv::expected);
+  CHECK(o == tv::expected);
 }
 
-BOOST_AUTO_TEST_CASE(test_bf128_test_vectors_with64) {
+FAEST_FIELD_TEST_CASE("fields/test_bf128_test_vectors_with64", "fields") {
   namespace tv = fields_tvs::bf128_mul_64;
 
   bf128 l{tv::lhs};
   bf64 r{tv::rhs};
 
   const auto o = (l * r).as_uint8();
-  BOOST_TEST(o == tv::expected);
+  CHECK(o == tv::expected);
 }
 
-BOOST_AUTO_TEST_CASE(test_bf192_test_vectors) {
+FAEST_FIELD_TEST_CASE("fields/test_bf192_test_vectors", "fields") {
   namespace tv = fields_tvs::bf192_mul;
 
   bf192 l{tv::lhs};
   bf192 r{tv::rhs};
 
   const auto o = (l * r).as_uint8();
-  BOOST_TEST(o == tv::expected);
+  CHECK(o == tv::expected);
 }
 
-BOOST_AUTO_TEST_CASE(test_bf192_test_vectors_with64) {
+FAEST_FIELD_TEST_CASE("fields/test_bf192_test_vectors_with64", "fields") {
   namespace tv = fields_tvs::bf192_mul_64;
 
   bf192 l{tv::lhs};
   bf64 r{tv::rhs};
 
   const auto o = (l * r).as_uint8();
-  BOOST_TEST(o == tv::expected);
+  CHECK(o == tv::expected);
 }
 
-BOOST_AUTO_TEST_CASE(test_bf256_test_vectors) {
+FAEST_FIELD_TEST_CASE("fields/test_bf256_test_vectors", "fields") {
   namespace tv = fields_tvs::bf256_mul;
 
   bf256 l{tv::lhs};
   bf256 r{tv::rhs};
 
   const auto o = (l * r).as_uint8();
-  BOOST_TEST(o == tv::expected);
+  CHECK(o == tv::expected);
 }
 
-BOOST_AUTO_TEST_CASE(test_bf256_test_vectors_with64) {
+FAEST_FIELD_TEST_CASE("fields/test_bf256_test_vectors_with64", "fields") {
   namespace tv = fields_tvs::bf256_mul_64;
 
   bf256 l{tv::lhs};
   bf64 r{tv::rhs};
 
   const auto o = (l * r).as_uint8();
-  BOOST_TEST(o == tv::expected);
+  CHECK(o == tv::expected);
 }
 
-BOOST_AUTO_TEST_CASE(test_bf128_tv) {
+FAEST_FIELD_TEST_CASE("fields/test_bf128_tv", "fields") {
   namespace tv = fields_tvs;
 
   for (size_t offset = 0; offset < tv::enc_poly128_vec_xs.size(); offset += sizeof(bf128::bytes)) {
@@ -191,11 +191,11 @@ BOOST_AUTO_TEST_CASE(test_bf128_tv) {
               tv::enc_poly128_vec_products.begin() + offset + tmp.size(), tmp.begin());
     bf128 prod{tmp};
 
-    BOOST_TEST(lhs * rhs == prod);
+    CHECK(lhs * rhs == prod);
   }
 }
 
-BOOST_AUTO_TEST_CASE(test_bf192_tv) {
+FAEST_FIELD_TEST_CASE("fields/test_bf192_tv", "fields") {
   namespace tv = fields_tvs;
 
   for (size_t offset = 0; offset < tv::enc_poly192_vec_xs.size(); offset += sizeof(bf192::bytes)) {
@@ -210,11 +210,11 @@ BOOST_AUTO_TEST_CASE(test_bf192_tv) {
               tv::enc_poly192_vec_products.begin() + offset + tmp.size(), tmp.begin());
     bf192 prod{tmp};
 
-    BOOST_TEST(lhs * rhs == prod);
+    CHECK(lhs * rhs == prod);
   }
 }
 
-BOOST_AUTO_TEST_CASE(test_bf256_tv) {
+FAEST_FIELD_TEST_CASE("fields/test_bf256_tv", "fields") {
   namespace tv = fields_tvs;
 
   for (size_t offset = 0; offset < tv::enc_poly256_vec_xs.size(); offset += sizeof(bf256::bytes)) {
@@ -229,22 +229,22 @@ BOOST_AUTO_TEST_CASE(test_bf256_tv) {
               tv::enc_poly256_vec_products.begin() + offset + tmp.size(), tmp.begin());
     bf256 prod{tmp};
 
-    BOOST_TEST(lhs * rhs == prod);
+    CHECK(lhs * rhs == prod);
   }
 }
 
-BOOST_AUTO_TEST_CASE(test_bf128_byte_combine_invariants) {
-  BOOST_TEST(bf128::byte_combine_bits(0) == bf128::zero());
-  BOOST_TEST(bf128::byte_combine_bits(1) == bf128::one());
+FAEST_FIELD_TEST_CASE("fields/test_bf128_byte_combine_invariants", "fields") {
+  CHECK(bf128::byte_combine_bits(0) == bf128::zero());
+  CHECK(bf128::byte_combine_bits(1) == bf128::one());
 
   bf128_t all_zeroes[8];
   for (auto& x : all_zeroes) {
     x = bf128::zero().as_internal();
   }
-  BOOST_TEST(bf128::byte_combine(all_zeroes) == bf128::zero());
+  CHECK(bf128::byte_combine(all_zeroes) == bf128::zero());
 }
 
-BOOST_AUTO_TEST_CASE(test_bf128_byte_combine_bits) {
+FAEST_FIELD_TEST_CASE("fields/test_bf128_byte_combine_bits", "fields") {
   const auto& inputs  = fields_tvs::poly128_from_8_poly1_input;
   const auto& outputs = fields_tvs::poly128_from_8_poly1_output;
 
@@ -253,22 +253,22 @@ BOOST_AUTO_TEST_CASE(test_bf128_byte_combine_bits) {
     std::copy(outputs[index].begin(), outputs[index].end(), out.begin());
 
     bf128 combined = bf128::byte_combine_bits(inputs[index]);
-    BOOST_TEST(combined == bf128{out});
+    CHECK(combined == bf128{out});
   }
 }
 
-BOOST_AUTO_TEST_CASE(test_bf192_byte_combine_invariants) {
-  BOOST_TEST(bf192::byte_combine_bits(0) == bf192::zero());
-  BOOST_TEST(bf192::byte_combine_bits(1) == bf192::one());
+FAEST_FIELD_TEST_CASE("fields/test_bf192_byte_combine_invariants", "fields") {
+  CHECK(bf192::byte_combine_bits(0) == bf192::zero());
+  CHECK(bf192::byte_combine_bits(1) == bf192::one());
 
   bf192_t all_zeroes[8];
   for (auto& x : all_zeroes) {
     x = bf192::zero().as_internal();
   }
-  BOOST_TEST(bf192::byte_combine(all_zeroes) == bf192::zero());
+  CHECK(bf192::byte_combine(all_zeroes) == bf192::zero());
 }
 
-BOOST_AUTO_TEST_CASE(test_bf192_byte_combine_bits) {
+FAEST_FIELD_TEST_CASE("fields/test_bf192_byte_combine_bits", "fields") {
   const auto& inputs  = fields_tvs::poly192_from_8_poly1_input;
   const auto& outputs = fields_tvs::poly192_from_8_poly1_output;
 
@@ -277,22 +277,22 @@ BOOST_AUTO_TEST_CASE(test_bf192_byte_combine_bits) {
     std::copy(outputs[index].begin(), outputs[index].end(), out.begin());
 
     bf192 combined = bf192::byte_combine_bits(inputs[index]);
-    BOOST_TEST(combined == bf192{out});
+    CHECK(combined == bf192{out});
   }
 }
 
-BOOST_AUTO_TEST_CASE(test_bf256_byte_combine_invariants) {
-  BOOST_TEST(bf256::byte_combine_bits(0) == bf256::zero());
-  BOOST_TEST(bf256::byte_combine_bits(1) == bf256::one());
+FAEST_FIELD_TEST_CASE("fields/test_bf256_byte_combine_invariants", "fields") {
+  CHECK(bf256::byte_combine_bits(0) == bf256::zero());
+  CHECK(bf256::byte_combine_bits(1) == bf256::one());
 
   bf256_t all_zeroes[8];
   for (auto& x : all_zeroes) {
     x = bf256::zero().as_internal();
   }
-  BOOST_TEST(bf256::byte_combine(all_zeroes) == bf256::zero());
+  CHECK(bf256::byte_combine(all_zeroes) == bf256::zero());
 }
 
-BOOST_AUTO_TEST_CASE(test_bf256_byte_combine_bits) {
+FAEST_FIELD_TEST_CASE("fields/test_bf256_byte_combine_bits", "fields") {
   const auto& inputs  = fields_tvs::poly256_from_8_poly1_input;
   const auto& outputs = fields_tvs::poly256_from_8_poly1_output;
 
@@ -301,11 +301,11 @@ BOOST_AUTO_TEST_CASE(test_bf256_byte_combine_bits) {
     std::copy(outputs[index].begin(), outputs[index].end(), out.begin());
 
     bf256 combined = bf256::byte_combine_bits(inputs[index]);
-    BOOST_TEST(combined == bf256{out});
+    CHECK(combined == bf256{out});
   }
 }
 
-BOOST_AUTO_TEST_CASE(test_bf128_byte_combine) {
+FAEST_FIELD_TEST_CASE("fields/test_bf128_byte_combine", "fields") {
   const auto& inputs  = fields_tvs::poly128_from_8_poly128_input;
   const auto& outputs = fields_tvs::poly128_from_8_poly128_output;
 
@@ -322,11 +322,11 @@ BOOST_AUTO_TEST_CASE(test_bf128_byte_combine) {
     std::copy(outputs[index].begin(), outputs[index].end(), out.begin());
 
     bf128 combined = bf128::byte_combine(polys);
-    BOOST_TEST(combined == bf128(out));
+    CHECK(combined == bf128(out));
   }
 }
 
-BOOST_AUTO_TEST_CASE(test_bf192_byte_combine) {
+FAEST_FIELD_TEST_CASE("fields/test_bf192_byte_combine", "fields") {
   const auto& inputs  = fields_tvs::poly192_from_8_poly192_input;
   const auto& outputs = fields_tvs::poly192_from_8_poly192_output;
 
@@ -343,11 +343,11 @@ BOOST_AUTO_TEST_CASE(test_bf192_byte_combine) {
     std::copy(outputs[index].begin(), outputs[index].end(), out.begin());
 
     bf192 combined = bf192::byte_combine(polys);
-    BOOST_TEST(combined == bf192(out));
+    CHECK(combined == bf192(out));
   }
 }
 
-BOOST_AUTO_TEST_CASE(test_bf256_byte_combine) {
+FAEST_FIELD_TEST_CASE("fields/test_bf256_byte_combine", "fields") {
   const auto& inputs  = fields_tvs::poly256_from_8_poly256_input;
   const auto& outputs = fields_tvs::poly256_from_8_poly256_output;
 
@@ -364,18 +364,18 @@ BOOST_AUTO_TEST_CASE(test_bf256_byte_combine) {
     std::copy(outputs[index].begin(), outputs[index].end(), out.begin());
 
     bf256 combined = bf256::byte_combine(polys);
-    BOOST_TEST(combined == bf256(out));
+    CHECK(combined == bf256(out));
   }
 }
 
-BOOST_AUTO_TEST_CASE(test_bf128_sum_poly_invariants) {
+FAEST_FIELD_TEST_CASE("fields/test_bf128_sum_poly_invariants", "fields") {
   bf128_t polys[128];
   for (size_t bit = 0; bit < 128; ++bit) {
     polys[bit] = bf128::zero().as_internal();
   }
 
   bf128 sum = bf128::sum_poly(polys);
-  BOOST_TEST(sum == bf128::zero());
+  CHECK(sum == bf128::zero());
 
   for (size_t bit = 0; bit < 128; ++bit) {
     polys[bit] = bf128::one().as_internal();
@@ -385,17 +385,17 @@ BOOST_AUTO_TEST_CASE(test_bf128_sum_poly_invariants) {
   all_ones.fill(0xff);
 
   sum = bf128::sum_poly(polys);
-  BOOST_TEST(sum == bf128(all_ones));
+  CHECK(sum == bf128(all_ones));
 }
 
-BOOST_AUTO_TEST_CASE(test_bf192_sum_poly_invariants) {
+FAEST_FIELD_TEST_CASE("fields/test_bf192_sum_poly_invariants", "fields") {
   bf192_t polys[192];
   for (size_t bit = 0; bit < 192; ++bit) {
     polys[bit] = bf192::zero().as_internal();
   }
 
   bf192 sum = bf192::sum_poly(polys);
-  BOOST_TEST(sum == bf192::zero());
+  CHECK(sum == bf192::zero());
 
   for (size_t bit = 0; bit < 192; ++bit) {
     polys[bit] = bf192::one().as_internal();
@@ -405,17 +405,17 @@ BOOST_AUTO_TEST_CASE(test_bf192_sum_poly_invariants) {
   all_ones.fill(0xff);
 
   sum = bf192::sum_poly(polys);
-  BOOST_TEST(sum == bf192(all_ones));
+  CHECK(sum == bf192(all_ones));
 }
 
-BOOST_AUTO_TEST_CASE(test_bf256_sum_poly_invariants) {
+FAEST_FIELD_TEST_CASE("fields/test_bf256_sum_poly_invariants", "fields") {
   bf256_t polys[256];
   for (size_t bit = 0; bit < 256; ++bit) {
     polys[bit] = bf256::zero().as_internal();
   }
 
   bf256 sum = bf256::sum_poly(polys);
-  BOOST_TEST(sum == bf256::zero());
+  CHECK(sum == bf256::zero());
 
   for (size_t bit = 0; bit < 256; ++bit) {
     polys[bit] = bf256::one().as_internal();
@@ -425,10 +425,10 @@ BOOST_AUTO_TEST_CASE(test_bf256_sum_poly_invariants) {
   all_ones.fill(0xff);
 
   sum = bf256::sum_poly(polys);
-  BOOST_TEST(sum == bf256(all_ones));
+  CHECK(sum == bf256(all_ones));
 }
 
-BOOST_AUTO_TEST_CASE(test_bf128_sum_poly) {
+FAEST_FIELD_TEST_CASE("fields/test_bf128_sum_poly", "fields") {
   const auto& inputs = fields_tvs::poly128_from_8_poly128_input;
   const auto& output = fields_tvs::poly128_sum_poly_output;
 
@@ -440,10 +440,10 @@ BOOST_AUTO_TEST_CASE(test_bf128_sum_poly) {
   }
 
   bf128 sum = bf128::sum_poly(polys);
-  BOOST_TEST(sum == bf128(output));
+  CHECK(sum == bf128(output));
 }
 
-BOOST_AUTO_TEST_CASE(test_bf128_sum_poly_bits) {
+FAEST_FIELD_TEST_CASE("fields/test_bf128_sum_poly_bits", "fields") {
   std::array<uint8_t, sizeof(bf128::bytes)> bits;
   rand_bytes(bits.data(), bits.size());
 
@@ -454,10 +454,10 @@ BOOST_AUTO_TEST_CASE(test_bf128_sum_poly_bits) {
 
   bf128 sum   = bf128::sum_poly_bits(bits.data());
   bf128 check = bf128::sum_poly(bf_bits);
-  BOOST_TEST(sum == check);
+  CHECK(sum == check);
 }
 
-BOOST_AUTO_TEST_CASE(test_bf192_sum_poly) {
+FAEST_FIELD_TEST_CASE("fields/test_bf192_sum_poly", "fields") {
   const auto& inputs = fields_tvs::poly192_from_8_poly192_input;
   const auto& output = fields_tvs::poly192_sum_poly_output;
 
@@ -472,10 +472,10 @@ BOOST_AUTO_TEST_CASE(test_bf192_sum_poly) {
   }
 
   bf192 sum = bf192::sum_poly(polys);
-  BOOST_TEST(sum == bf192(output));
+  CHECK(sum == bf192(output));
 }
 
-BOOST_AUTO_TEST_CASE(test_bf192_sum_poly_bits) {
+FAEST_FIELD_TEST_CASE("fields/test_bf192_sum_poly_bits", "fields") {
   std::array<uint8_t, sizeof(bf192::bytes)> bits;
   rand_bytes(bits.data(), bits.size());
 
@@ -486,10 +486,10 @@ BOOST_AUTO_TEST_CASE(test_bf192_sum_poly_bits) {
 
   bf192 sum   = bf192::sum_poly_bits(bits.data());
   bf192 check = bf192::sum_poly(bf_bits);
-  BOOST_TEST(sum == check);
+  CHECK(sum == check);
 }
 
-BOOST_AUTO_TEST_CASE(test_bf256_sum_poly) {
+FAEST_FIELD_TEST_CASE("fields/test_bf256_sum_poly", "fields") {
   const auto& inputs = fields_tvs::poly256_from_8_poly256_input;
   const auto& output = fields_tvs::poly256_sum_poly_output;
 
@@ -504,10 +504,10 @@ BOOST_AUTO_TEST_CASE(test_bf256_sum_poly) {
   }
 
   bf256 sum = bf256::sum_poly(polys);
-  BOOST_TEST(sum == bf256(output));
+  CHECK(sum == bf256(output));
 }
 
-BOOST_AUTO_TEST_CASE(test_bf256_sum_poly_bits) {
+FAEST_FIELD_TEST_CASE("fields/test_bf256_sum_poly_bits", "fields") {
   std::array<uint8_t, sizeof(bf256::bytes)> bits;
   rand_bytes(bits.data(), bits.size());
 
@@ -518,10 +518,10 @@ BOOST_AUTO_TEST_CASE(test_bf256_sum_poly_bits) {
 
   bf256 sum   = bf256::sum_poly_bits(bits.data());
   bf256 check = bf256::sum_poly(bf_bits);
-  BOOST_TEST(sum == check);
+  CHECK(sum == check);
 }
 
-BOOST_AUTO_TEST_CASE(test_bf128_sq_bit) {
+FAEST_FIELD_TEST_CASE("fields/test_bf128_sq_bit", "fields") {
   bf128_t in[8], out[8];
   for (auto& v : in) {
     v = bf128::random().as_internal();
@@ -529,17 +529,17 @@ BOOST_AUTO_TEST_CASE(test_bf128_sq_bit) {
 
   bf128_sq_bit(out, in);
   bf128_sq_bit_inplace(in);
-  BOOST_TEST(bf128{in[0]} == bf128{out[0]});
-  BOOST_TEST(bf128{in[1]} == bf128{out[1]});
-  BOOST_TEST(bf128{in[2]} == bf128{out[2]});
-  BOOST_TEST(bf128{in[3]} == bf128{out[3]});
-  BOOST_TEST(bf128{in[4]} == bf128{out[4]});
-  BOOST_TEST(bf128{in[5]} == bf128{out[5]});
-  BOOST_TEST(bf128{in[6]} == bf128{out[6]});
-  BOOST_TEST(bf128{in[7]} == bf128{out[7]});
+  CHECK(bf128{in[0]} == bf128{out[0]});
+  CHECK(bf128{in[1]} == bf128{out[1]});
+  CHECK(bf128{in[2]} == bf128{out[2]});
+  CHECK(bf128{in[3]} == bf128{out[3]});
+  CHECK(bf128{in[4]} == bf128{out[4]});
+  CHECK(bf128{in[5]} == bf128{out[5]});
+  CHECK(bf128{in[6]} == bf128{out[6]});
+  CHECK(bf128{in[7]} == bf128{out[7]});
 }
 
-BOOST_AUTO_TEST_CASE(test_bf192_sq_bit) {
+FAEST_FIELD_TEST_CASE("fields/test_bf192_sq_bit", "fields") {
   bf192_t in[8], out[8];
   for (auto& v : in) {
     v = bf192::random().as_internal();
@@ -547,17 +547,17 @@ BOOST_AUTO_TEST_CASE(test_bf192_sq_bit) {
 
   bf192_sq_bit(out, in);
   bf192_sq_bit_inplace(in);
-  BOOST_TEST(bf192{in[0]} == bf192{out[0]});
-  BOOST_TEST(bf192{in[1]} == bf192{out[1]});
-  BOOST_TEST(bf192{in[2]} == bf192{out[2]});
-  BOOST_TEST(bf192{in[3]} == bf192{out[3]});
-  BOOST_TEST(bf192{in[4]} == bf192{out[4]});
-  BOOST_TEST(bf192{in[5]} == bf192{out[5]});
-  BOOST_TEST(bf192{in[6]} == bf192{out[6]});
-  BOOST_TEST(bf192{in[7]} == bf192{out[7]});
+  CHECK(bf192{in[0]} == bf192{out[0]});
+  CHECK(bf192{in[1]} == bf192{out[1]});
+  CHECK(bf192{in[2]} == bf192{out[2]});
+  CHECK(bf192{in[3]} == bf192{out[3]});
+  CHECK(bf192{in[4]} == bf192{out[4]});
+  CHECK(bf192{in[5]} == bf192{out[5]});
+  CHECK(bf192{in[6]} == bf192{out[6]});
+  CHECK(bf192{in[7]} == bf192{out[7]});
 }
 
-BOOST_AUTO_TEST_CASE(test_bf256_sq_bit) {
+FAEST_FIELD_TEST_CASE("fields/test_bf256_sq_bit", "fields") {
   bf256_t in[8], out[8];
   for (auto& v : in) {
     v = bf256::random().as_internal();
@@ -565,17 +565,17 @@ BOOST_AUTO_TEST_CASE(test_bf256_sq_bit) {
 
   bf256_sq_bit(out, in);
   bf256_sq_bit_inplace(in);
-  BOOST_TEST(bf256{in[0]} == bf256{out[0]});
-  BOOST_TEST(bf256{in[1]} == bf256{out[1]});
-  BOOST_TEST(bf256{in[2]} == bf256{out[2]});
-  BOOST_TEST(bf256{in[3]} == bf256{out[3]});
-  BOOST_TEST(bf256{in[4]} == bf256{out[4]});
-  BOOST_TEST(bf256{in[5]} == bf256{out[5]});
-  BOOST_TEST(bf256{in[6]} == bf256{out[6]});
-  BOOST_TEST(bf256{in[7]} == bf256{out[7]});
+  CHECK(bf256{in[0]} == bf256{out[0]});
+  CHECK(bf256{in[1]} == bf256{out[1]});
+  CHECK(bf256{in[2]} == bf256{out[2]});
+  CHECK(bf256{in[3]} == bf256{out[3]});
+  CHECK(bf256{in[4]} == bf256{out[4]});
+  CHECK(bf256{in[5]} == bf256{out[5]});
+  CHECK(bf256{in[6]} == bf256{out[6]});
+  CHECK(bf256{in[7]} == bf256{out[7]});
 }
 
-BOOST_AUTO_TEST_CASE(test_bf2_matrix_mul_tbl_128f) {
+FAEST_FIELD_TEST_CASE("fields/test_bf2_matrix_mul_tbl_128f", "fields") {
   namespace tv = crt_tvs_128f;
 
   const auto& params = *faest_get_paramset(FAEST_128F);
@@ -583,10 +583,10 @@ BOOST_AUTO_TEST_CASE(test_bf2_matrix_mul_tbl_128f) {
   auto delta = decltype(tv::expected_crt_delta_bytes){0};
   bf2_matrix_mul_tbl(delta.data(), tv::delta_bytes.data(), params.W_CRT,
                      params.lambda - params.w_grind, params.lambda, params.w_crt_words);
-  BOOST_TEST(delta == tv::expected_crt_delta_bytes);
+  CHECK(delta == tv::expected_crt_delta_bytes);
 }
 
-BOOST_AUTO_TEST_CASE(test_bf2_matrix_mul_tbl_128s) {
+FAEST_FIELD_TEST_CASE("fields/test_bf2_matrix_mul_tbl_128s", "fields") {
   namespace tv = crt_tvs_128s;
 
   const auto& params = *faest_get_paramset(FAEST_128S);
@@ -594,10 +594,10 @@ BOOST_AUTO_TEST_CASE(test_bf2_matrix_mul_tbl_128s) {
   auto delta = decltype(tv::expected_crt_delta_bytes){0};
   bf2_matrix_mul_tbl(delta.data(), tv::delta_bytes.data(), params.W_CRT,
                      params.lambda - params.w_grind, params.lambda, params.w_crt_words);
-  BOOST_TEST(delta == tv::expected_crt_delta_bytes);
+  CHECK(delta == tv::expected_crt_delta_bytes);
 }
 
-BOOST_AUTO_TEST_CASE(test_bf2_matrix_mul_tbl_192f) {
+FAEST_FIELD_TEST_CASE("fields/test_bf2_matrix_mul_tbl_192f", "fields") {
   namespace tv = crt_tvs_192f;
 
   const auto& params = *faest_get_paramset(FAEST_192F);
@@ -605,10 +605,10 @@ BOOST_AUTO_TEST_CASE(test_bf2_matrix_mul_tbl_192f) {
   auto delta = decltype(tv::expected_crt_delta_bytes){0};
   bf2_matrix_mul_tbl(delta.data(), tv::delta_bytes.data(), params.W_CRT,
                      params.lambda - params.w_grind, params.lambda, params.w_crt_words);
-  BOOST_TEST(delta == tv::expected_crt_delta_bytes);
+  CHECK(delta == tv::expected_crt_delta_bytes);
 }
 
-BOOST_AUTO_TEST_CASE(test_bf2_matrix_mul_tbl_192s) {
+FAEST_FIELD_TEST_CASE("fields/test_bf2_matrix_mul_tbl_192s", "fields") {
   namespace tv = crt_tvs_192s;
 
   const auto& params = *faest_get_paramset(FAEST_192S);
@@ -616,10 +616,10 @@ BOOST_AUTO_TEST_CASE(test_bf2_matrix_mul_tbl_192s) {
   auto delta = decltype(tv::expected_crt_delta_bytes){0};
   bf2_matrix_mul_tbl(delta.data(), tv::delta_bytes.data(), params.W_CRT,
                      params.lambda - params.w_grind, params.lambda, params.w_crt_words);
-  BOOST_TEST(delta == tv::expected_crt_delta_bytes);
+  CHECK(delta == tv::expected_crt_delta_bytes);
 }
 
-BOOST_AUTO_TEST_CASE(test_bf2_matrix_mul_tbl_256f) {
+FAEST_FIELD_TEST_CASE("fields/test_bf2_matrix_mul_tbl_256f", "fields") {
   namespace tv = crt_tvs_256f;
 
   const auto& params = *faest_get_paramset(FAEST_256F);
@@ -627,10 +627,10 @@ BOOST_AUTO_TEST_CASE(test_bf2_matrix_mul_tbl_256f) {
   auto delta = decltype(tv::expected_crt_delta_bytes){0};
   bf2_matrix_mul_tbl(delta.data(), tv::delta_bytes.data(), params.W_CRT,
                      params.lambda - params.w_grind, params.lambda, params.w_crt_words);
-  BOOST_TEST(delta == tv::expected_crt_delta_bytes);
+  CHECK(delta == tv::expected_crt_delta_bytes);
 }
 
-BOOST_AUTO_TEST_CASE(test_bf2_matrix_mul_tbl_256s) {
+FAEST_FIELD_TEST_CASE("fields/test_bf2_matrix_mul_tbl_256s", "fields") {
   namespace tv = crt_tvs_256s;
 
   const auto& params = *faest_get_paramset(FAEST_256S);
@@ -638,10 +638,10 @@ BOOST_AUTO_TEST_CASE(test_bf2_matrix_mul_tbl_256s) {
   auto delta = decltype(tv::expected_crt_delta_bytes){0};
   bf2_matrix_mul_tbl(delta.data(), tv::delta_bytes.data(), params.W_CRT,
                      params.lambda - params.w_grind, params.lambda, params.w_crt_words);
-  BOOST_TEST(delta == tv::expected_crt_delta_bytes);
+  CHECK(delta == tv::expected_crt_delta_bytes);
 }
 
-BOOST_AUTO_TEST_CASE(test_bf2_matrix_mul_tbl_em_128f) {
+FAEST_FIELD_TEST_CASE("fields/test_bf2_matrix_mul_tbl_em_128f", "fields") {
   namespace tv = crt_tvs_128f;
 
   const auto& params = *faest_get_paramset(FAEST_EM_128F);
@@ -649,10 +649,10 @@ BOOST_AUTO_TEST_CASE(test_bf2_matrix_mul_tbl_em_128f) {
   auto delta = decltype(tv::expected_crt_delta_bytes){0};
   bf2_matrix_mul_tbl(delta.data(), tv::delta_bytes.data(), params.W_CRT,
                      params.lambda - params.w_grind, params.lambda, params.w_crt_words);
-  BOOST_TEST(delta == tv::expected_crt_delta_bytes);
+  CHECK(delta == tv::expected_crt_delta_bytes);
 }
 
-BOOST_AUTO_TEST_CASE(test_bf2_matrix_mul_tbl_em_128s) {
+FAEST_FIELD_TEST_CASE("fields/test_bf2_matrix_mul_tbl_em_128s", "fields") {
   namespace tv = crt_tvs_128s;
 
   const auto& params = *faest_get_paramset(FAEST_EM_128S);
@@ -660,10 +660,10 @@ BOOST_AUTO_TEST_CASE(test_bf2_matrix_mul_tbl_em_128s) {
   auto delta = decltype(tv::expected_crt_delta_bytes){0};
   bf2_matrix_mul_tbl(delta.data(), tv::delta_bytes.data(), params.W_CRT,
                      params.lambda - params.w_grind, params.lambda, params.w_crt_words);
-  BOOST_TEST(delta == tv::expected_crt_delta_bytes);
+  CHECK(delta == tv::expected_crt_delta_bytes);
 }
 
-BOOST_AUTO_TEST_CASE(test_bf2_matrix_mul_tbl_em_192f) {
+FAEST_FIELD_TEST_CASE("fields/test_bf2_matrix_mul_tbl_em_192f", "fields") {
   namespace tv = crt_tvs_em_192f;
 
   const auto& params = *faest_get_paramset(FAEST_EM_192F);
@@ -671,10 +671,10 @@ BOOST_AUTO_TEST_CASE(test_bf2_matrix_mul_tbl_em_192f) {
   auto delta = decltype(tv::expected_crt_delta_bytes){0};
   bf2_matrix_mul_tbl(delta.data(), tv::delta_bytes.data(), params.W_CRT,
                      params.lambda - params.w_grind, params.lambda, params.w_crt_words);
-  BOOST_TEST(delta == tv::expected_crt_delta_bytes);
+  CHECK(delta == tv::expected_crt_delta_bytes);
 }
 
-BOOST_AUTO_TEST_CASE(test_bf2_matrix_mul_tbl_em_192s) {
+FAEST_FIELD_TEST_CASE("fields/test_bf2_matrix_mul_tbl_em_192s", "fields") {
   namespace tv = crt_tvs_em_192s;
 
   const auto& params = *faest_get_paramset(FAEST_EM_192S);
@@ -682,10 +682,10 @@ BOOST_AUTO_TEST_CASE(test_bf2_matrix_mul_tbl_em_192s) {
   auto delta = decltype(tv::expected_crt_delta_bytes){0};
   bf2_matrix_mul_tbl(delta.data(), tv::delta_bytes.data(), params.W_CRT,
                      params.lambda - params.w_grind, params.lambda, params.w_crt_words);
-  BOOST_TEST(delta == tv::expected_crt_delta_bytes);
+  CHECK(delta == tv::expected_crt_delta_bytes);
 }
 
-BOOST_AUTO_TEST_CASE(test_bf2_matrix_mul_tbl_em_256f) {
+FAEST_FIELD_TEST_CASE("fields/test_bf2_matrix_mul_tbl_em_256f", "fields") {
   namespace tv = crt_tvs_256f;
 
   const auto& params = *faest_get_paramset(FAEST_EM_256F);
@@ -693,10 +693,10 @@ BOOST_AUTO_TEST_CASE(test_bf2_matrix_mul_tbl_em_256f) {
   auto delta = decltype(tv::expected_crt_delta_bytes){0};
   bf2_matrix_mul_tbl(delta.data(), tv::delta_bytes.data(), params.W_CRT,
                      params.lambda - params.w_grind, params.lambda, params.w_crt_words);
-  BOOST_TEST(delta == tv::expected_crt_delta_bytes);
+  CHECK(delta == tv::expected_crt_delta_bytes);
 }
 
-BOOST_AUTO_TEST_CASE(test_bf2_matrix_mul_tbl_em_256s) {
+FAEST_FIELD_TEST_CASE("fields/test_bf2_matrix_mul_tbl_em_256s", "fields") {
   namespace tv = crt_tvs_256s;
 
   const auto& params = *faest_get_paramset(FAEST_EM_256S);
@@ -704,10 +704,10 @@ BOOST_AUTO_TEST_CASE(test_bf2_matrix_mul_tbl_em_256s) {
   auto delta = decltype(tv::expected_crt_delta_bytes){0};
   bf2_matrix_mul_tbl(delta.data(), tv::delta_bytes.data(), params.W_CRT,
                      params.lambda - params.w_grind, params.lambda, params.w_crt_words);
-  BOOST_TEST(delta == tv::expected_crt_delta_bytes);
+  CHECK(delta == tv::expected_crt_delta_bytes);
 }
 
-BOOST_AUTO_TEST_CASE(test_bf2_poly_faest_128f) {
+FAEST_FIELD_TEST_CASE("fields/test_bf2_poly_faest_128f", "fields") {
   namespace tv = field_tvs::FAEST_128F;
 
   const auto& params = *faest_get_paramset(FAEST_128F);
@@ -715,12 +715,12 @@ BOOST_AUTO_TEST_CASE(test_bf2_poly_faest_128f) {
   auto res = decltype(tv::res){0};
   bf2_poly_mul(res.data(), tv::lhs.data(), params.w_grind, params.M_TREE,
                params.lambda - params.w_grind + 1);
-  BOOST_TEST(res == tv::res);
+  CHECK(res == tv::res);
 
   check_tree_reduction(tv::unreduced, tv::reduced, params.TREE_MODULI[0], tv::deg);
 }
 
-BOOST_AUTO_TEST_CASE(test_bf2_poly_faest_128s) {
+FAEST_FIELD_TEST_CASE("fields/test_bf2_poly_faest_128s", "fields") {
   namespace tv = field_tvs::FAEST_128S;
 
   const auto& params = *faest_get_paramset(FAEST_128S);
@@ -728,12 +728,12 @@ BOOST_AUTO_TEST_CASE(test_bf2_poly_faest_128s) {
   auto res = decltype(tv::res){0};
   bf2_poly_mul(res.data(), tv::lhs.data(), params.w_grind, params.M_TREE,
                params.lambda - params.w_grind + 1);
-  BOOST_TEST(res == tv::res);
+  CHECK(res == tv::res);
 
   check_tree_reduction(tv::unreduced, tv::reduced, params.TREE_MODULI[0], tv::deg);
 }
 
-BOOST_AUTO_TEST_CASE(test_bf2_poly_faest_192f) {
+FAEST_FIELD_TEST_CASE("fields/test_bf2_poly_faest_192f", "fields") {
   namespace tv = field_tvs::FAEST_192F;
 
   const auto& params = *faest_get_paramset(FAEST_192F);
@@ -741,12 +741,12 @@ BOOST_AUTO_TEST_CASE(test_bf2_poly_faest_192f) {
   auto res = decltype(tv::res){0};
   bf2_poly_mul(res.data(), tv::lhs.data(), params.w_grind, params.M_TREE,
                params.lambda - params.w_grind + 1);
-  BOOST_TEST(res == tv::res);
+  CHECK(res == tv::res);
 
   check_tree_reduction(tv::unreduced, tv::reduced, params.TREE_MODULI[0], tv::deg);
 }
 
-BOOST_AUTO_TEST_CASE(test_bf2_poly_faest_192s) {
+FAEST_FIELD_TEST_CASE("fields/test_bf2_poly_faest_192s", "fields") {
   namespace tv = field_tvs::FAEST_192S;
 
   const auto& params = *faest_get_paramset(FAEST_192S);
@@ -754,12 +754,12 @@ BOOST_AUTO_TEST_CASE(test_bf2_poly_faest_192s) {
   auto res = decltype(tv::res){0};
   bf2_poly_mul(res.data(), tv::lhs.data(), params.w_grind, params.M_TREE,
                params.lambda - params.w_grind + 1);
-  BOOST_TEST(res == tv::res);
+  CHECK(res == tv::res);
 
   check_tree_reduction(tv::unreduced, tv::reduced, params.TREE_MODULI[0], tv::deg);
 }
 
-BOOST_AUTO_TEST_CASE(test_bf2_poly_faest_256f) {
+FAEST_FIELD_TEST_CASE("fields/test_bf2_poly_faest_256f", "fields") {
   namespace tv = field_tvs::FAEST_256F;
 
   const auto& params = *faest_get_paramset(FAEST_256F);
@@ -767,12 +767,12 @@ BOOST_AUTO_TEST_CASE(test_bf2_poly_faest_256f) {
   auto res = decltype(tv::res){0};
   bf2_poly_mul(res.data(), tv::lhs.data(), params.w_grind, params.M_TREE,
                params.lambda - params.w_grind + 1);
-  BOOST_TEST(res == tv::res);
+  CHECK(res == tv::res);
 
   check_tree_reduction(tv::unreduced, tv::reduced, params.TREE_MODULI[0], tv::deg);
 }
 
-BOOST_AUTO_TEST_CASE(test_bf2_poly_faest_256s) {
+FAEST_FIELD_TEST_CASE("fields/test_bf2_poly_faest_256s", "fields") {
   namespace tv = field_tvs::FAEST_256S;
 
   const auto& params = *faest_get_paramset(FAEST_256S);
@@ -780,12 +780,12 @@ BOOST_AUTO_TEST_CASE(test_bf2_poly_faest_256s) {
   auto res = decltype(tv::res){0};
   bf2_poly_mul(res.data(), tv::lhs.data(), params.w_grind, params.M_TREE,
                params.lambda - params.w_grind + 1);
-  BOOST_TEST(res == tv::res);
+  CHECK(res == tv::res);
 
   check_tree_reduction(tv::unreduced, tv::reduced, params.TREE_MODULI[0], tv::deg);
 }
 
-BOOST_AUTO_TEST_CASE(test_bf2_poly_faest_em_128f) {
+FAEST_FIELD_TEST_CASE("fields/test_bf2_poly_faest_em_128f", "fields") {
   namespace tv = field_tvs::FAEST_EM_128F;
 
   const auto& params = *faest_get_paramset(FAEST_EM_128F);
@@ -793,12 +793,12 @@ BOOST_AUTO_TEST_CASE(test_bf2_poly_faest_em_128f) {
   auto res = decltype(tv::res){0};
   bf2_poly_mul(res.data(), tv::lhs.data(), params.w_grind, params.M_TREE,
                params.lambda - params.w_grind + 1);
-  BOOST_TEST(res == tv::res);
+  CHECK(res == tv::res);
 
   check_tree_reduction(tv::unreduced, tv::reduced, params.TREE_MODULI[0], tv::deg);
 }
 
-BOOST_AUTO_TEST_CASE(test_bf2_poly_faest_em_128s) {
+FAEST_FIELD_TEST_CASE("fields/test_bf2_poly_faest_em_128s", "fields") {
   namespace tv = field_tvs::FAEST_EM_128S;
 
   const auto& params = *faest_get_paramset(FAEST_EM_128S);
@@ -806,12 +806,12 @@ BOOST_AUTO_TEST_CASE(test_bf2_poly_faest_em_128s) {
   auto res = decltype(tv::res){0};
   bf2_poly_mul(res.data(), tv::lhs.data(), params.w_grind, params.M_TREE,
                params.lambda - params.w_grind + 1);
-  BOOST_TEST(res == tv::res);
+  CHECK(res == tv::res);
 
   check_tree_reduction(tv::unreduced, tv::reduced, params.TREE_MODULI[0], tv::deg);
 }
 
-BOOST_AUTO_TEST_CASE(test_bf2_poly_faest_em_192f) {
+FAEST_FIELD_TEST_CASE("fields/test_bf2_poly_faest_em_192f", "fields") {
   namespace tv = field_tvs::FAEST_EM_192F;
 
   const auto& params = *faest_get_paramset(FAEST_EM_192F);
@@ -819,12 +819,12 @@ BOOST_AUTO_TEST_CASE(test_bf2_poly_faest_em_192f) {
   auto res = decltype(tv::res){0};
   bf2_poly_mul(res.data(), tv::lhs.data(), params.w_grind, params.M_TREE,
                params.lambda - params.w_grind + 1);
-  BOOST_TEST(res == tv::res);
+  CHECK(res == tv::res);
 
   check_tree_reduction(tv::unreduced, tv::reduced, params.TREE_MODULI[0], tv::deg);
 }
 
-BOOST_AUTO_TEST_CASE(test_bf2_poly_faest_em_192s) {
+FAEST_FIELD_TEST_CASE("fields/test_bf2_poly_faest_em_192s", "fields") {
   namespace tv = field_tvs::FAEST_EM_192S;
 
   const auto& params = *faest_get_paramset(FAEST_EM_192S);
@@ -832,12 +832,12 @@ BOOST_AUTO_TEST_CASE(test_bf2_poly_faest_em_192s) {
   auto res = decltype(tv::res){0};
   bf2_poly_mul(res.data(), tv::lhs.data(), params.w_grind, params.M_TREE,
                params.lambda - params.w_grind + 1);
-  BOOST_TEST(res == tv::res);
+  CHECK(res == tv::res);
 
   check_tree_reduction(tv::unreduced, tv::reduced, params.TREE_MODULI[0], tv::deg);
 }
 
-BOOST_AUTO_TEST_CASE(test_bf2_poly_faest_em_256f) {
+FAEST_FIELD_TEST_CASE("fields/test_bf2_poly_faest_em_256f", "fields") {
   namespace tv = field_tvs::FAEST_EM_256F;
 
   const auto& params = *faest_get_paramset(FAEST_EM_256F);
@@ -845,12 +845,12 @@ BOOST_AUTO_TEST_CASE(test_bf2_poly_faest_em_256f) {
   auto res = decltype(tv::res){0};
   bf2_poly_mul(res.data(), tv::lhs.data(), params.w_grind, params.M_TREE,
                params.lambda - params.w_grind + 1);
-  BOOST_TEST(res == tv::res);
+  CHECK(res == tv::res);
 
   check_tree_reduction(tv::unreduced, tv::reduced, params.TREE_MODULI[0], tv::deg);
 }
 
-BOOST_AUTO_TEST_CASE(test_bf2_poly_faest_em_256s) {
+FAEST_FIELD_TEST_CASE("fields/test_bf2_poly_faest_em_256s", "fields") {
   namespace tv = field_tvs::FAEST_EM_256S;
 
   const auto& params = *faest_get_paramset(FAEST_EM_256S);
@@ -858,11 +858,11 @@ BOOST_AUTO_TEST_CASE(test_bf2_poly_faest_em_256s) {
   auto res = decltype(tv::res){0};
   bf2_poly_mul(res.data(), tv::lhs.data(), params.w_grind, params.M_TREE,
                params.lambda - params.w_grind + 1);
-  BOOST_TEST(res == tv::res);
+  CHECK(res == tv::res);
 
   check_tree_reduction(tv::unreduced, tv::reduced, params.TREE_MODULI[0], tv::deg);
 }
 
-BOOST_AUTO_TEST_SUITE_END()
+} // namespace fields
 
 FAEST_FIELD_TEST_END

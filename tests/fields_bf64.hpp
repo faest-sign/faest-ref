@@ -8,7 +8,8 @@
 #include "../fields_bf64.h"
 #include "../randomness.h"
 
-#include <boost/format.hpp>
+#include <iomanip>
+#include <sstream>
 #include <array>
 
 #if defined(HAVE_NTL)
@@ -113,7 +114,9 @@ namespace {
   };
 
   static inline std::ostream& operator<<(std::ostream& stream, bf64 v) {
-    stream << boost::format("%08x") % v.as_internal();
+    std::ostringstream formatted;
+    formatted << std::hex << std::setfill('0') << std::setw(8) << v.as_internal();
+    stream << formatted.str();
     return stream;
   }
 } // namespace

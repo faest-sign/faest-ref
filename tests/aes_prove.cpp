@@ -13,8 +13,9 @@
 #include "instances.hpp"
 #include "randomness.h"
 
-#include <boost/test/unit_test.hpp>
-#include <boost/test/data/test_case.hpp>
+#include "catch2_helpers.hpp"
+#include <catch2/generators/catch_generators.hpp>
+#include <catch2/generators/catch_generators_range.hpp>
 #include <cmath>
 #include <array>
 #include <vector>
@@ -160,10 +161,12 @@ static bf256_t* column_to_row_major_and_shrink_V_256(uint8_t** v, unsigned int e
   return new_v;
 }
 
-BOOST_AUTO_TEST_SUITE(test_aes_prove)
+namespace test_aes_prove {
 
-BOOST_DATA_TEST_CASE(aes_prove_verify, all_parameters, param_id) {
-  BOOST_TEST_CONTEXT("Parameter set: " << faest_get_param_name(param_id)) {
+TEST_CASE("test_aes_prove/aes_prove_verify_256", "[test_aes_prove]") {
+  const auto param_id = GENERATE(Catch::Generators::from_range(all_parameters));
+  {
+    INFO("Parameter set: " << faest_get_param_name(param_id));
     const faest_paramset_t* params   = faest_get_paramset(param_id);
     const bool is_em                 = faest_is_em(params);
     const unsigned int lambda        = params->faest_param.lambda;
@@ -276,7 +279,7 @@ BOOST_DATA_TEST_CASE(aes_prove_verify, all_parameters, param_id) {
 
     bf256_t test_v0 = bf256_add(q_star_0, bf256_mul(bf_delta, bf_u_star_0));
 
-    BOOST_TEST(memcmp(&test_v0, &bf_v_star_0, lambdaBytes) == 0);
+    CHECK(memcmp(&test_v0, &bf_v_star_0, lambdaBytes) == 0);
 
     printf("testing aes_prove\n");
 
@@ -294,7 +297,7 @@ BOOST_DATA_TEST_CASE(aes_prove_verify, all_parameters, param_id) {
     }
     printf("\n");
 
-    BOOST_TEST(memcmp(recomputed_a0_tilde, a0_tilde.data(), lambdaBytes) == 0);
+    CHECK(memcmp(recomputed_a0_tilde, a0_tilde.data(), lambdaBytes) == 0);
     free(recomputed_a0_tilde);
     free(w);
     free(bf_u_bits);
@@ -303,8 +306,10 @@ BOOST_DATA_TEST_CASE(aes_prove_verify, all_parameters, param_id) {
   }
 }
 
-BOOST_DATA_TEST_CASE(aes_prove_verify, all_parameters, param_id) {
-  BOOST_TEST_CONTEXT("Parameter set: " << faest_get_param_name(param_id)) {
+TEST_CASE("test_aes_prove/aes_prove_verify_192", "[test_aes_prove]") {
+  const auto param_id = GENERATE(Catch::Generators::from_range(all_parameters));
+  {
+    INFO("Parameter set: " << faest_get_param_name(param_id));
     const faest_paramset_t* params   = faest_get_paramset(param_id);
     const bool is_em                 = faest_is_em(params);
     const unsigned int lambda        = params->faest_param.lambda;
@@ -417,7 +422,7 @@ BOOST_DATA_TEST_CASE(aes_prove_verify, all_parameters, param_id) {
 
     bf192_t test_v0 = bf192_add(q_star_0, bf192_mul(bf_delta, bf_u_star_0));
 
-    BOOST_TEST(memcmp(&test_v0, &bf_v_star_0, lambdaBytes) == 0);
+    CHECK(memcmp(&test_v0, &bf_v_star_0, lambdaBytes) == 0);
 
     printf("testing aes_prove\n");
 
@@ -435,7 +440,7 @@ BOOST_DATA_TEST_CASE(aes_prove_verify, all_parameters, param_id) {
     }
     printf("\n");
 
-    BOOST_TEST(memcmp(recomputed_a0_tilde, a0_tilde.data(), lambdaBytes) == 0);
+    CHECK(memcmp(recomputed_a0_tilde, a0_tilde.data(), lambdaBytes) == 0);
     free(recomputed_a0_tilde);
     free(w);
     free(bf_u_bits);
@@ -444,8 +449,10 @@ BOOST_DATA_TEST_CASE(aes_prove_verify, all_parameters, param_id) {
   }
 }
 
-BOOST_DATA_TEST_CASE(aes_prove_verify, all_parameters, param_id) {
-  BOOST_TEST_CONTEXT("Parameter set: " << faest_get_param_name(param_id)) {
+TEST_CASE("test_aes_prove/aes_prove_verify_128", "[test_aes_prove]") {
+  const auto param_id = GENERATE(Catch::Generators::from_range(all_parameters));
+  {
+    INFO("Parameter set: " << faest_get_param_name(param_id));
     const faest_paramset_t* params   = faest_get_paramset(param_id);
     const bool is_em                 = faest_is_em(params);
     const unsigned int lambda        = params->faest_param.lambda;
@@ -619,7 +626,7 @@ BOOST_DATA_TEST_CASE(aes_prove_verify, all_parameters, param_id) {
     // printf("q_star_0 + delta * u_star_0\n");
     //  print_array<uint8_t>((uint8_t*) &test_v0, lambdaBytes);
 
-    BOOST_TEST(memcmp(&test_v0, &bf_v_star_0, lambdaBytes) == 0);
+    CHECK(memcmp(&test_v0, &bf_v_star_0, lambdaBytes) == 0);
 
     printf("testing aes_prove\n");
 
@@ -637,7 +644,7 @@ BOOST_DATA_TEST_CASE(aes_prove_verify, all_parameters, param_id) {
     }
     printf("\n");
 
-    BOOST_TEST(memcmp(recomputed_a0_tilde, a0_tilde.data(), lambdaBytes) == 0);
+    CHECK(memcmp(recomputed_a0_tilde, a0_tilde.data(), lambdaBytes) == 0);
     free(recomputed_a0_tilde);
     free(w);
     free(bf_u_bits);
@@ -646,4 +653,4 @@ BOOST_DATA_TEST_CASE(aes_prove_verify, all_parameters, param_id) {
   }
 }
 
-BOOST_AUTO_TEST_SUITE_END()
+} // namespace test_aes_prove

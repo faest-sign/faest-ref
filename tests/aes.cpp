@@ -11,7 +11,7 @@
 
 #include "../aes.h"
 
-#include <boost/test/unit_test.hpp>
+#include "catch2_helpers.hpp"
 #include <array>
 #include <cstring>
 #include <vector>
@@ -25,9 +25,9 @@ namespace {
   typedef std::array<uint8_t, 32> block256_t;
 } // namespace
 
-BOOST_AUTO_TEST_SUITE(aes)
+namespace aes {
 
-BOOST_AUTO_TEST_CASE(test_aes128) {
+TEST_CASE("aes/test_aes128", "[aes]") {
   constexpr uint8_t key_128[16] = {
       0x00, 0x01, 0x02, 0x03, 0x04, 0x05, 0x06, 0x07,
       0x08, 0x09, 0x0a, 0x0b, 0x0c, 0x0d, 0x0e, 0x0f,
@@ -47,10 +47,10 @@ BOOST_AUTO_TEST_CASE(test_aes128) {
   block_t output_128;
   aes128_encrypt_block(&ctx, plaintext_128, output_128.data());
 
-  BOOST_TEST(output_128 == expected_128);
+  CHECK(output_128 == expected_128);
 }
 
-BOOST_AUTO_TEST_CASE(test_aes192) {
+TEST_CASE("aes/test_aes192", "[aes]") {
   constexpr uint8_t key_192[24] = {
       0x00, 0x01, 0x02, 0x03, 0x04, 0x05, 0x06, 0x07, 0x08, 0x09, 0x0a, 0x0b,
       0x0c, 0x0d, 0x0e, 0x0f, 0x10, 0x11, 0x12, 0x13, 0x14, 0x15, 0x16, 0x17,
@@ -70,10 +70,10 @@ BOOST_AUTO_TEST_CASE(test_aes192) {
   block_t output_192;
   aes192_encrypt_block(&ctx, plaintext_192, output_192.data());
 
-  BOOST_TEST(output_192 == expected_192);
+  CHECK(output_192 == expected_192);
 }
 
-BOOST_AUTO_TEST_CASE(test_aes256) {
+TEST_CASE("aes/test_aes256", "[aes]") {
   constexpr uint8_t key_256[32] = {
       0x00, 0x01, 0x02, 0x03, 0x04, 0x05, 0x06, 0x07, 0x08, 0x09, 0x0a,
       0x0b, 0x0c, 0x0d, 0x0e, 0x0f, 0x10, 0x11, 0x12, 0x13, 0x14, 0x15,
@@ -94,10 +94,10 @@ BOOST_AUTO_TEST_CASE(test_aes256) {
   block_t output_256;
   aes256_encrypt_block(&ctx, plaintext_256, output_256.data());
 
-  BOOST_TEST(output_256 == expected_256);
+  CHECK(output_256 == expected_256);
 }
 
-BOOST_AUTO_TEST_CASE(test_rijndael192) {
+TEST_CASE("aes/test_rijndael192", "[aes]") {
   constexpr block192_t key_192       = {0x80, 0x00};
   constexpr block192_t expected_192  = {0x56, 0x4d, 0x36, 0xfd, 0xeb, 0x8b, 0xf7, 0xe2,
                                         0x75, 0xf0, 0x10, 0xb2, 0xf5, 0xee, 0x69, 0xcf,
@@ -110,10 +110,10 @@ BOOST_AUTO_TEST_CASE(test_rijndael192) {
   block192_t output_192;
   rijndael192_encrypt_block(&ctx, plaintext_192.data(), output_192.data());
 
-  BOOST_TEST(output_192 == expected_192);
+  CHECK(output_192 == expected_192);
 }
 
-BOOST_AUTO_TEST_CASE(test_rijndael256) {
+TEST_CASE("aes/test_rijndael256", "[aes]") {
   constexpr block256_t key_256      = {0x80, 0x00};
   constexpr block256_t expected_256 = {
       0xE6, 0x2A, 0xBC, 0xE0, 0x69, 0x83, 0x7B, 0x65, 0x30, 0x9B, 0xE4,
@@ -128,10 +128,10 @@ BOOST_AUTO_TEST_CASE(test_rijndael256) {
   block256_t output_256;
   rijndael256_encrypt_block(&ctx, plaintext_256.data(), output_256.data());
 
-  BOOST_TEST(output_256 == expected_256);
+  CHECK(output_256 == expected_256);
 }
 
-BOOST_AUTO_TEST_CASE(test_extend_witness_new_aes128) {
+TEST_CASE("aes/test_extend_witness_new_aes128", "[aes]") {
   namespace tv = faest_tvs::faest_128s;
   auto params  = faest_get_paramset(FAEST_128S);
 
@@ -142,10 +142,10 @@ BOOST_AUTO_TEST_CASE(test_extend_witness_new_aes128) {
                        params);
 
   std::vector<uint8_t> expected_witness{tv::witness.begin(), tv::witness.end()};
-  BOOST_TEST(expected_witness == witness);
+  CHECK(expected_witness == witness);
 }
 
-BOOST_AUTO_TEST_CASE(test_extend_witness_new_aes192) {
+TEST_CASE("aes/test_extend_witness_new_aes192", "[aes]") {
   namespace tv = faest_tvs::faest_192s;
   auto params  = faest_get_paramset(FAEST_192S);
 
@@ -156,10 +156,10 @@ BOOST_AUTO_TEST_CASE(test_extend_witness_new_aes192) {
                        params);
 
   std::vector<uint8_t> expected_witness{tv::witness.begin(), tv::witness.end()};
-  BOOST_TEST(expected_witness == witness);
+  CHECK(expected_witness == witness);
 }
 
-BOOST_AUTO_TEST_CASE(test_extend_witness_new_aes256) {
+TEST_CASE("aes/test_extend_witness_new_aes256", "[aes]") {
   namespace tv = faest_tvs::faest_256s;
   auto params  = faest_get_paramset(FAEST_256S);
 
@@ -170,10 +170,10 @@ BOOST_AUTO_TEST_CASE(test_extend_witness_new_aes256) {
                        params);
 
   std::vector<uint8_t> expected_witness{tv::witness.begin(), tv::witness.end()};
-  BOOST_TEST(expected_witness == witness);
+  CHECK(expected_witness == witness);
 }
 
-BOOST_AUTO_TEST_CASE(test_extend_witness_new_em128) {
+TEST_CASE("aes/test_extend_witness_new_em128", "[aes]") {
   namespace tv = faest_tvs::faest_em_128s;
   auto params  = faest_get_paramset(FAEST_EM_128S);
 
@@ -184,10 +184,10 @@ BOOST_AUTO_TEST_CASE(test_extend_witness_new_em128) {
                        params);
 
   std::vector<uint8_t> expected_witness{tv::witness.begin(), tv::witness.end()};
-  BOOST_TEST(expected_witness == witness);
+  CHECK(expected_witness == witness);
 }
 
-BOOST_AUTO_TEST_CASE(test_extend_witness_new_em192) {
+TEST_CASE("aes/test_extend_witness_new_em192", "[aes]") {
   namespace tv = faest_tvs::faest_em_192s;
   auto params  = faest_get_paramset(FAEST_EM_192S);
 
@@ -198,10 +198,10 @@ BOOST_AUTO_TEST_CASE(test_extend_witness_new_em192) {
                        params);
 
   std::vector<uint8_t> expected_witness{tv::witness.begin(), tv::witness.end()};
-  BOOST_TEST(expected_witness == witness);
+  CHECK(expected_witness == witness);
 }
 
-BOOST_AUTO_TEST_CASE(test_extend_witness_new_em256) {
+TEST_CASE("aes/test_extend_witness_new_em256", "[aes]") {
   namespace tv = faest_tvs::faest_em_256s;
   auto params  = faest_get_paramset(FAEST_EM_256S);
 
@@ -212,7 +212,7 @@ BOOST_AUTO_TEST_CASE(test_extend_witness_new_em256) {
                        params);
 
   std::vector<uint8_t> expected_witness{tv::witness.begin(), tv::witness.end()};
-  BOOST_TEST(expected_witness == witness);
+  CHECK(expected_witness == witness);
 }
 
-BOOST_AUTO_TEST_SUITE_END()
+} // namespace aes

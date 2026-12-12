@@ -6,7 +6,7 @@
 #define TESTS_UTILS_HPP
 
 #include <array>
-#include <boost/io/ios_state.hpp>
+#include <sstream>
 #include <cstdint>
 #include <iomanip>
 #include <iostream>
@@ -14,13 +14,14 @@
 
 template <class T>
 void print_array(const T* data, size_t len) {
-  boost::io::ios_flags_saver ifs{std::cout};
-  std::cout << "{";
+  std::ostringstream formatted;
+  formatted << "{";
   for (size_t s = 0; s != len; ++s) {
-    std::cout << "0x" << std::setw(sizeof(T) * 2) << std::setfill('0') << std::hex
+    formatted << "0x" << std::setw(sizeof(T) * 2) << std::setfill('0') << std::hex
               << static_cast<unsigned int>(data[s]) << ", ";
   }
-  std::cout << "};\n";
+  formatted << "};\n";
+  std::cout << formatted.str();
 }
 
 template <class T>
@@ -35,13 +36,14 @@ void print_array(const std::array<T, S>& data) {
 
 template <class T>
 void print_named_array(const char* name, const char* type_name, const T* data, size_t len) {
-  boost::io::ios_flags_saver ifs{std::cout};
-  std::cout << "constexpr std::array<" << type_name << ", " << len << "> " << name << "{";
+  std::ostringstream formatted;
+  formatted << "constexpr std::array<" << type_name << ", " << len << "> " << name << "{";
   for (size_t s = 0; s != len; ++s) {
-    std::cout << "0x" << std::setw(sizeof(T) * 2) << std::setfill('0') << std::hex
+    formatted << "0x" << std::setw(sizeof(T) * 2) << std::setfill('0') << std::hex
               << static_cast<unsigned int>(data[s]) << ", ";
   }
-  std::cout << "};\n";
+  formatted << "};\n";
+  std::cout << formatted.str();
 }
 
 template <class T>

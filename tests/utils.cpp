@@ -8,37 +8,41 @@
 
 #include "utils.h"
 
-#include <boost/test/unit_test.hpp>
-#include <boost/test/data/test_case.hpp>
+#include "catch2_helpers.hpp"
+#include <catch2/generators/catch_generators.hpp>
+#include <catch2/generators/catch_generators_range.hpp>
 
 #include <array>
 #include <vector>
 
-BOOST_AUTO_TEST_SUITE(utils)
+namespace utils {
 
 namespace {
   void test_aligned_alloc(size_t alignment) {
     void* ptr      = faest_aligned_alloc(alignment, 3 * alignment);
     uintptr_t iptr = reinterpret_cast<uintptr_t>(ptr);
-    BOOST_TEST((iptr & (alignment - 1)) == 0);
+    CHECK((iptr & (alignment - 1)) == 0);
     faest_aligned_free(ptr);
   }
 
   constexpr size_t alignments[3] = {16, 32, 64};
 } // namespace
 
-BOOST_DATA_TEST_CASE(faest_aligned_alloc, alignments, alignment) {
-  BOOST_TEST_CONTEXT("alignment: " << alignment) {
+TEST_CASE("utils/faest_aligned_alloc", "[utils]") {
+  const auto alignment = GENERATE(Catch::Generators::from_range(alignments));
+  {
+    INFO("alignment: " << alignment);
     test_aligned_alloc(alignment);
   }
 }
 
-BOOST_AUTO_TEST_CASE(test_transpose_matrix) {
+TEST_CASE("utils/test_transpose_matrix", "[utils]") {
   constexpr unsigned int shapes[][2] = {{7, 13}, {64, 64}, {128, 128}, {256, 256}, {461, 459}};
   for (const auto& shape : shapes) {
     const unsigned int rows    = shape[0];
     const unsigned int columns = shape[1];
-    BOOST_TEST_CONTEXT("Shape: " << rows << "x" << columns) {
+    {
+    INFO("Shape: " << rows << "x" << columns);
       const size_t input_stride  = (columns + 7) / 8 + 3;
       const size_t output_stride = (rows + 7) / 8 + 5;
       std::vector<uint8_t> input(rows * input_stride + 2);
@@ -59,10 +63,10 @@ BOOST_AUTO_TEST_CASE(test_transpose_matrix) {
 
       transpose_matrix(&src, &dst, rows, columns);
 
-      BOOST_TEST(output == expected);
-      BOOST_TEST(input == original_input);
+      CHECK(output == expected);
+      CHECK(input == original_input);
     }
   }
 }
 
-BOOST_AUTO_TEST_SUITE_END()
+} // namespace utils

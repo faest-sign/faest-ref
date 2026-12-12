@@ -18,7 +18,7 @@ jobs:
     - name: Install Linux dependencies
       run: |
         sudo apt-get -q update
-        sudo apt-get -q -y install --no-install-recommends meson ninja-build pkg-config libntl-dev libboost-test-dev libssl-dev
+        sudo apt-get -q -y install --no-install-recommends meson ninja-build pkg-config libntl-dev catch2 libssl-dev
     - name: Build and test
       run: |
         mkdir build
@@ -36,7 +36,7 @@ jobs:
     - name: Install Linux dependencies
       run: |
         sudo apt-get -q update
-        sudo apt-get -q -y install --no-install-recommends meson ninja-build pkg-config libntl-dev libboost-test-dev libssl-dev
+        sudo apt-get -q -y install --no-install-recommends meson ninja-build pkg-config libntl-dev catch2 libssl-dev
     - name: Build and test
       run: |
         mkdir build
@@ -56,7 +56,7 @@ jobs:
       run: |
         sudo dpkg --add-architecture i386
         sudo apt-get -q update
-        sudo apt-get -q -y install --no-install-recommends meson ninja-build pkg-config libboost-test-dev:i386 libssl-dev:i386 gcc-i686-linux-gnu g++-i686-linux-gnu
+        sudo apt-get -q -y install --no-install-recommends meson ninja-build pkg-config catch2:i386 libssl-dev:i386 gcc-i686-linux-gnu g++-i686-linux-gnu
     - name: Build and test
       run: |
         mkdir build
@@ -89,7 +89,7 @@ jobs:
     - name: Install Linux dependencies
       run: |
         sudo apt-get -q update
-        sudo apt-get -q -y install --no-install-recommends ${{ matrix.cfg.compiler }} meson ninja-build pkg-config libntl-dev libboost-test-dev libssl-dev
+        sudo apt-get -q -y install --no-install-recommends ${{ matrix.cfg.compiler }} meson ninja-build pkg-config libntl-dev catch2 libssl-dev
         if [[ ! "${{matrix.cfg.cxxcompiler}}" =~ clang ]]; then sudo apt-get -q -y --no-install-recommends install ${{ matrix.cfg.cxxcompiler }}; fi
         if [[ "${{matrix.cfg.ld}}" != "bfd" ]]; then sudo apt-get -q -y --no-install-recommends install ${{ matrix.cfg.ld }}; fi
     - name: Build and test
@@ -128,7 +128,7 @@ jobs:
     - name: Install dependencies
       run: |
         brew upgrade python@3 || true
-        brew install ninja meson openssl@4 boost ntl
+        brew install ninja meson openssl@4 catch2 ntl
     - name: Build and test
       run: |
         mkdir build
@@ -154,35 +154,30 @@ jobs:
     - name: Install meson and ninja
       run:
         pip install meson ninja
-    - name: Install Boost test dependencies with vcpkg
+    - name: Install test dependencies with vcpkg
       run: |
-        & "$env:VCPKG_INSTALLATION_ROOT/vcpkg.exe" install boost-test:x64-windows boost-format:x64-windows
+        & "$env:VCPKG_INSTALLATION_ROOT/vcpkg.exe" install catch2:x64-windows
         if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-        $boostRoot = "$env:VCPKG_INSTALLATION_ROOT/installed/x64-windows"
-        "BOOST_ROOT=$boostRoot" >> $env:GITHUB_ENV
-        "BOOST_INCLUDEDIR=$boostRoot/include" >> $env:GITHUB_ENV
-        Write-Host "Boost include directory: $boostRoot/include"
-        Get-ChildItem "$boostRoot/lib", "$boostRoot/debug/lib" -Filter "*unit_test_framework*.lib" | Select-Object -ExpandProperty FullName
+        $depsRoot = "$env:VCPKG_INSTALLATION_ROOT/installed/x64-windows"
+        "DEPS_ROOT=$depsRoot" >> $env:GITHUB_ENV
+        "CMAKE_PREFIX_PATH=$depsRoot" >> $env:GITHUB_ENV
     - name: Build and test (debug)
       run: |
-        $env:BOOST_LIBRARYDIR = "$env:BOOST_ROOT/debug/lib"
-        $env:PATH = "$env:BOOST_ROOT/debug/bin;$env:PATH"
+        $env:PATH = "$env:DEPS_ROOT/debug/bin;$env:PATH"
         mkdir build-debug
         meson setup build-debug --vsenv -Dbenchmarks=disabled --buildtype=debug
         meson compile -C build-debug
         meson test -C build-debug --verbose
     - name: Build and test
       run: |
-        $env:BOOST_LIBRARYDIR = "$env:BOOST_ROOT/lib"
-        $env:PATH = "$env:BOOST_ROOT/bin;$env:PATH"
+        $env:PATH = "$env:DEPS_ROOT/bin;$env:PATH"
         mkdir build-release
         meson setup build-release --vsenv -Dbenchmarks=disabled --buildtype=release
         meson compile -C build-release
         meson test -C build-release --verbose
     - name: Build and test (no openssl, no AES-NI)
       run: |
-        $env:BOOST_LIBRARYDIR = "$env:BOOST_ROOT/lib"
-        $env:PATH = "$env:BOOST_ROOT/bin;$env:PATH"
+        $env:PATH = "$env:DEPS_ROOT/bin;$env:PATH"
         mkdir build-release-no-openssl-aesni
         meson setup build-release-no-openssl-aesni --vsenv -Dbenchmarks=disabled --buildtype=release -Dopenssl=disabled -Daesni=disabled
         meson compile -C build-release-no-openssl-aesni
@@ -199,7 +194,7 @@ jobs:
     - name: Install Linux dependencies
       run: |
         sudo apt-get -q update
-        sudo apt-get -q -y --no-install-recommends install meson ninja-build pkg-config libntl-dev libboost-test-dev libssl-dev clang-tools
+        sudo apt-get -q -y --no-install-recommends install meson ninja-build pkg-config libntl-dev catch2 libssl-dev clang-tools
     - name: Configure, build and test
       run: |
         mkdir -p build
@@ -232,7 +227,7 @@ jobs:
           githubToken: ${{ github.token }}
           install: |
             apt-get -q update
-            apt-get -q -y --no-install-recommends install ${{ matrix.cfg.compiler }} meson ninja-build pkg-config libntl-dev libboost-test-dev libssl-dev
+            apt-get -q -y --no-install-recommends install ${{ matrix.cfg.compiler }} meson ninja-build pkg-config libntl-dev catch2 libssl-dev
             apt-get -q -y --no-install-recommends install ${{ matrix.cfg.cxxcompiler }}
           run: |
             mkdir build
@@ -261,7 +256,7 @@ jobs:
     - name: Install Linux dependencies
       run: |
         sudo apt-get -q update
-        sudo apt-get -q -y --no-install-recommends install meson ninja-build pkg-config libntl-dev libboost-test-dev libssl-dev
+        sudo apt-get -q -y --no-install-recommends install meson ninja-build pkg-config libntl-dev catch2 libssl-dev
     - name: Build and test
       run: |
         mkdir build
@@ -291,7 +286,7 @@ jobs:
     - name: Install Linux dependencies
       run: |
         sudo apt-get -q update
-        sudo apt-get -q -y --no-install-recommends install meson ninja-build pkg-config libntl-dev libboost-test-dev libssl-dev
+        sudo apt-get -q -y --no-install-recommends install meson ninja-build pkg-config libntl-dev catch2 libssl-dev
     - name: Build and test
       run: |
         mkdir build

@@ -708,23 +708,46 @@ if host_machine.system() == 'windows'
   build_dependencies += cc.find_library('bcrypt')
 endif
 
-# catch2 for benchmarks
-if get_option('benchmarks').enabled() and get_option('catch2').enabled()
-  libcatch2 = static_library(
-    'catch2',
-    files(
-      join_paths(
-        meson.project_source_root(),
-        'catch2',
-        'extras',
-        'catch_amalgamated.cpp',
+# check if Catch2 is available
+system_catch2 = dependency('catch2', version: '>=3.3', required: false)
+if not system_catch2.found()
+  system_catch2 = dependency(
+    'Catch2',
+    version: '>=3.3',
+    modules: ['Catch2::Catch2'],
+    required: false,
+  )
+endif
+
+# use bundlded Catch2 as a fallback for benchmarks
+if get_option('benchmarks').enabled()
+  catch2 = dependency('catch2-with-main', version: '>=3', required: false)
+  if not catch2.found()
+    catch2 = dependency(
+      'Catch2',
+      version: '>=3',
+      modules: ['Catch2::Catch2WithMain'],
+      required: false,
+    )
+  endif
+  if not catch2.found()
+    libcatch2 = static_library(
+      'catch2',
+      files(
+        join_paths(
+          meson.project_source_root(),
+          'catch2',
+          'extras',
+          'catch_amalgamated.cpp',
+        ),
       ),
-    ),
-  )
-  catch2 = declare_dependency(
-    link_with: libcatch2,
-    include_directories: include_directories(join_paths('catch2', 'extras')),
-  )
+    )
+    catch2 = declare_dependency(
+      link_with: libcatch2,
+      include_directories: include_directories(join_paths('catch2', 'extras')),
+      compile_args: ['-DFAEST_BUNDLED_CATCH2'],
+    )
+  endif
 endif
 
 have_stdatomic = false

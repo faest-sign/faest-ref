@@ -14,7 +14,7 @@
 #include "randomness.h"
 #include "vole_hash_tvs.hpp"
 
-#include <boost/test/unit_test.hpp>
+#include "catch2_helpers.hpp"
 #include <array>
 #include <vector>
 
@@ -45,16 +45,16 @@ namespace {
     std::array<uint8_t, N> result{};
     vole_hash_verifier(result.data(), sd.data(), x.data(), delta.data(), u_tilde.data(), ell,
                        8 * lambda_bytes);
-    BOOST_TEST(result == expected);
+    CHECK(result == expected);
   }
 
   constexpr unsigned int ell  = 32;
   constexpr unsigned int d_zk = D_ZK;
 } // namespace
 
-BOOST_AUTO_TEST_SUITE(vole_hashing)
+namespace vole_hashing {
 
-BOOST_AUTO_TEST_CASE(test_vole_hash_128) {
+FAEST_FIELD_TEST_CASE("vole_hashing/test_vole_hash_128", "vole_hashing") {
   constexpr unsigned int lambda       = 128;
   constexpr unsigned int lambda_bytes = lambda / 8;
   std::array<uint8_t, (8 * lambda + 64) / 8> sd{};
@@ -66,19 +66,19 @@ BOOST_AUTO_TEST_CASE(test_vole_hash_128) {
 
   std::array<uint8_t, 4 * lambda_bytes> digest{};
   vole_hash(digest.data(), sd.data(), x.data(), ell, lambda);
-  BOOST_TEST(digest != decltype(digest){});
+  CHECK(digest != decltype(digest){});
 }
 
-BOOST_AUTO_TEST_CASE(test_vole_hash_128_7_tv) {
+FAEST_FIELD_TEST_CASE("vole_hashing/test_vole_hash_128_7_tv", "vole_hashing") {
   namespace tv = vole_hash_tvs::vole_hash_128_7_tv;
 
   std::array<uint8_t, 4 * BF128_NUM_BYTES> digest;
   vole_hash(digest.data(), tv::sd.data(), tv::x.data(), tv::ell, 128);
-  BOOST_TEST(digest == tv::digest);
+  CHECK(digest == tv::digest);
   check_vole_hash_verifier(tv::sd, tv::x, tv::ell, tv::digest, BF128_MODULUS);
 }
 
-BOOST_AUTO_TEST_CASE(test_vole_hash_192) {
+FAEST_FIELD_TEST_CASE("vole_hashing/test_vole_hash_192", "vole_hashing") {
   constexpr unsigned int lambda       = 192;
   constexpr unsigned int lambda_bytes = lambda / 8;
   std::array<uint8_t, (8 * lambda + 64) / 8> sd{};
@@ -90,19 +90,19 @@ BOOST_AUTO_TEST_CASE(test_vole_hash_192) {
 
   std::array<uint8_t, 4 * lambda_bytes> digest{};
   vole_hash(digest.data(), sd.data(), x.data(), ell, lambda);
-  BOOST_TEST(digest != decltype(digest){});
+  CHECK(digest != decltype(digest){});
 }
 
-BOOST_AUTO_TEST_CASE(test_vole_hash_192_7_tv) {
+FAEST_FIELD_TEST_CASE("vole_hashing/test_vole_hash_192_7_tv", "vole_hashing") {
   namespace tv = vole_hash_tvs::vole_hash_192_7_tv;
 
   std::array<uint8_t, 4 * BF192_NUM_BYTES> digest;
   vole_hash(digest.data(), tv::sd.data(), tv::x.data(), tv::ell, 192);
-  BOOST_TEST(digest == tv::digest);
+  CHECK(digest == tv::digest);
   check_vole_hash_verifier(tv::sd, tv::x, tv::ell, tv::digest, BF192_MODULUS);
 }
 
-BOOST_AUTO_TEST_CASE(test_vole_hash_256) {
+FAEST_FIELD_TEST_CASE("vole_hashing/test_vole_hash_256", "vole_hashing") {
   constexpr unsigned int lambda       = 256;
   constexpr unsigned int lambda_bytes = lambda / 8;
   std::array<uint8_t, (8 * lambda + 64) / 8> sd{};
@@ -114,18 +114,18 @@ BOOST_AUTO_TEST_CASE(test_vole_hash_256) {
 
   std::array<uint8_t, 4 * lambda_bytes> digest{};
   vole_hash(digest.data(), sd.data(), x.data(), ell, lambda);
-  BOOST_TEST(digest != decltype(digest){});
+  CHECK(digest != decltype(digest){});
 }
 
-BOOST_AUTO_TEST_CASE(test_vole_hash_256_7_tv) {
+FAEST_FIELD_TEST_CASE("vole_hashing/test_vole_hash_256_7_tv", "vole_hashing") {
   namespace tv = vole_hash_tvs::vole_hash_256_7_tv;
 
   std::array<uint8_t, 4 * BF256_NUM_BYTES> digest;
   vole_hash(digest.data(), tv::sd.data(), tv::x.data(), tv::ell, 256);
-  BOOST_TEST(digest == tv::digest);
+  CHECK(digest == tv::digest);
   check_vole_hash_verifier(tv::sd, tv::x, tv::ell, tv::digest, BF256_MODULUS);
 }
 
-BOOST_AUTO_TEST_SUITE_END()
+} // namespace vole_hashing
 
 FAEST_FIELD_TEST_END

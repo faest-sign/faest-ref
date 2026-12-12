@@ -5,7 +5,7 @@
 #ifndef FAEST_TESTS_FIELDS_TEST_HELPERS_HPP
 #define FAEST_TESTS_FIELDS_TEST_HELPERS_HPP
 
-#include <boost/test/unit_test.hpp>
+#include "catch2_helpers.hpp"
 
 #if defined(HAVE_NTL)
 #include <NTL/GF2X.h>
@@ -23,13 +23,13 @@ namespace {
   template <class B>
   void check_add(B lhs, B rhs, B expected) {
     const auto result = lhs + rhs;
-    BOOST_TEST(result == expected);
+    CHECK(result == expected);
 #if defined(HAVE_NTL)
     const auto ntl_result = lhs.as_ntl() + rhs.as_ntl();
-    BOOST_TEST(ntl_result == result.as_ntl());
+    CHECK(ntl_result == result.as_ntl());
 #endif
     lhs += rhs;
-    BOOST_TEST(lhs == expected);
+    CHECK(lhs == expected);
   }
 
 #if defined(HAVE_NTL)
@@ -37,23 +37,23 @@ namespace {
   void check_add(B lhs, B rhs) {
     const auto result     = lhs + rhs;
     const auto ntl_result = lhs.as_ntl() + rhs.as_ntl();
-    BOOST_TEST(ntl_result == result.as_ntl());
+    CHECK(ntl_result == result.as_ntl());
   }
 #endif
 
   template <class B>
   void check_mul(B lhs, B rhs, B expected) {
     const auto result = lhs * rhs;
-    BOOST_TEST(result == expected);
+    CHECK(result == expected);
 #if defined(HAVE_NTL)
     const auto ntl_result = MulMod(lhs.as_ntl(), rhs.as_ntl(), B::ntl_residue());
-    BOOST_TEST(ntl_result == result.as_ntl());
+    CHECK(ntl_result == result.as_ntl());
 #endif
     lhs *= rhs;
-    BOOST_TEST(lhs == expected);
+    CHECK(lhs == expected);
 
-    BOOST_TEST(lhs * uint8_t{1} == lhs);
-    BOOST_TEST(lhs * uint8_t{0} == B::zero());
+    CHECK(lhs * uint8_t{1} == lhs);
+    CHECK(lhs * uint8_t{0} == B::zero());
   }
 
 #if defined(HAVE_NTL)
@@ -61,17 +61,17 @@ namespace {
   void check_mul(B lhs, B rhs) {
     const auto result     = lhs * rhs;
     const auto ntl_result = MulMod(lhs.as_ntl(), rhs.as_ntl(), B::ntl_residue());
-    BOOST_TEST(ntl_result == result.as_ntl());
+    CHECK(ntl_result == result.as_ntl());
   }
 #endif
 
   template <class B>
   void check_div(B lhs, B rhs, B expected) {
     const auto result = lhs / rhs;
-    BOOST_TEST(result == expected);
+    CHECK(result == expected);
 #if defined(HAVE_NTL)
     const auto ntl_result = DivMod(lhs.as_ntl(), rhs.as_ntl(), B::ntl_residue());
-    BOOST_TEST(ntl_result == result.as_ntl());
+    CHECK(ntl_result == result.as_ntl());
 #endif
   }
 
@@ -80,7 +80,7 @@ namespace {
   void check_div(B lhs, B rhs) {
     const auto result     = lhs / rhs;
     const auto ntl_result = DivMod(lhs.as_ntl(), rhs.as_ntl(), B::ntl_residue());
-    BOOST_TEST(ntl_result == result.as_ntl());
+    CHECK(ntl_result == result.as_ntl());
   }
 #endif
 
@@ -128,7 +128,7 @@ namespace {
   void square_invariants() {
     for (unsigned int i = 50; i; --i) {
       auto rand = B::random();
-      BOOST_TEST(rand.square() == rand * rand);
+      CHECK(rand.square() == rand * rand);
     }
   }
 

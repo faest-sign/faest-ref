@@ -10,7 +10,8 @@
 #include "fields_bf64.hpp"
 #include "../randomness.h"
 
-#include <boost/format.hpp>
+#include <iomanip>
+#include <sstream>
 #include <array>
 #include <cstddef>
 #include <cstdint>
@@ -187,9 +188,12 @@ namespace {
 
   TARGET static inline std::ostream& operator<<(std::ostream& stream, bf128 v) {
     const auto data = v.as_uint8();
+    std::ostringstream formatted;
+    formatted << std::hex << std::setfill('0');
     for (auto byte = data.rbegin(); byte != data.rend(); ++byte) {
-      stream << boost::format("%02x") % static_cast<unsigned int>(*byte);
+      formatted << std::setw(2) << static_cast<unsigned int>(*byte);
     }
+    stream << formatted.str();
     return stream;
   }
 
@@ -340,9 +344,12 @@ namespace {
 
   TARGET static inline std::ostream& operator<<(std::ostream& stream, bf192 v) {
     const auto data = v.as_uint8();
+    std::ostringstream formatted;
+    formatted << std::hex << std::setfill('0');
     for (auto byte = data.rbegin(); byte != data.rend(); ++byte) {
-      stream << boost::format("%02x") % static_cast<unsigned int>(*byte);
+      formatted << std::setw(2) << static_cast<unsigned int>(*byte);
     }
+    stream << formatted.str();
     return stream;
   }
 
@@ -493,9 +500,12 @@ namespace {
 
   TARGET static inline std::ostream& operator<<(std::ostream& stream, bf256 v) {
     const auto data = v.as_uint8();
+    std::ostringstream formatted;
+    formatted << std::hex << std::setfill('0');
     for (auto byte = data.rbegin(); byte != data.rend(); ++byte) {
-      stream << boost::format("%02x") % static_cast<unsigned int>(*byte);
+      formatted << std::setw(2) << static_cast<unsigned int>(*byte);
     }
+    stream << formatted.str();
     return stream;
   }
 } // namespace

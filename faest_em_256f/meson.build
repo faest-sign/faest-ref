@@ -81,7 +81,7 @@ if valgrind_exec.found()
     build_by_default: false,
   )
 endif
-if get_option('catch2').enabled() and get_option('benchmarks').enabled()
+if get_option('benchmarks').enabled()
   bench_sources = files(
     join_paths(meson.project_source_root(), 'tools', 'bench_c2.cpp'),
   )

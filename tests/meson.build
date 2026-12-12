@@ -1,7 +1,6 @@
-boost_test = dependency('boost', required: false, modules: ['unit_test_framework'], static: false)
 ntl = cc.find_library('ntl', required: false, has_headers: ['NTL/version.h'])
 
-if boost_test.found()
+if system_catch2.found()
   test_sources = files(
     'aes.cpp',
     # 'aes_prove.cpp',
@@ -23,7 +22,7 @@ if boost_test.found()
     test_sources += files('fields.cpp', 'universal_hashing.cpp')
   endif
   test_deps = []
-  test_defines = ['-DBOOST_TEST_DYN_LINK', '-DFAEST_TESTS']
+  test_defines = ['-DFAEST_TESTS']
   if ntl.found()
     test_deps += ntl
     test_defines += ['-DHAVE_NTL']
@@ -57,7 +56,7 @@ if boost_test.found()
           'universal_hashing.cpp',
           'vole_hash.cpp',
         ),
-        dependencies: [boost_test] + test_deps,
+        dependencies: [system_catch2] + test_deps,
         include_directories: include_directories,
         cpp_args: backend_test_defines + cpp_flags,
         override_options: ['b_lto=false'],
@@ -70,7 +69,7 @@ if boost_test.found()
     'test_extended_tests',
     test_sources,
     objects: field_test_objects,
-    dependencies: [libfaest_static_dependency, boost_test] + test_deps,
+    dependencies: [libfaest_static_dependency, system_catch2] + test_deps,
     include_directories: include_directories,
     cpp_args: defines + cpp_flags + test_defines,
     link_args: linker_flags,
@@ -79,99 +78,121 @@ if boost_test.found()
   test(
     'AES',
     extended_tests,
-    args: ['-t', 'aes'],
+    protocol: 'tap',
+    args: ['--reporter', 'TAP', '[aes]'],
     timeout: 6000,
   )
   # only useful for debugging
   # test(
   #   'AES prove',
   #   extended_tests,
-  #   args: ['-t', 'test_aes_prove'],
+  #   protocol: 'tap',
+  #   args: ['--reporter', 'TAP', '[test_aes_prove]'],
   #   timeout: 6000,
   # )
   test(
     'SHAKE',
     extended_tests,
-    args: ['-t', 'hash_shake'],
+    protocol: 'tap',
+    args: ['--reporter', 'TAP', '[hash_shake]'],
     timeout: 6000,
   )
   test(
     'Instances',
     extended_tests,
-    args: ['-t', 'instances'],
+    protocol: 'tap',
+    args: ['--reporter', 'TAP', '[instances]'],
     timeout: 6000,
   )
   test(
     'OWF',
     extended_tests,
-    args: ['-t', 'owf'],
+    protocol: 'tap',
+    args: ['--reporter', 'TAP', '[owf]'],
     timeout: 6000,
   )
   test(
     'PRG',
     extended_tests,
-    args: ['-t', 'prgs'],
+    protocol: 'tap',
+    args: ['--reporter', 'TAP', '[prgs]'],
     timeout: 6000,
   )
   test(
     'VOLE hashing',
     extended_tests,
-    args: ['-t', 'vole_hashing'],
+    protocol: 'tap',
+    args: ['--reporter', 'TAP', '[vole_hashing]'],
     timeout: 6000,
   )
   test(
     'Leaf hashing',
     extended_tests,
-    args: ['-t', 'leaf_hashing'],
+    protocol: 'tap',
+    args: ['--reporter', 'TAP', '[leaf_hashing]'],
     timeout: 6000,
   )
   if fields_impl != 'auto'
     test(
       'Universal hashing',
       extended_tests,
-      args: ['-t', 'universal_hashing'],
+      protocol: 'tap',
+      args: ['--reporter', 'TAP', '[universal_hashing]'],
       timeout: 6000,
     )
   endif
   test(
     'Utils',
     extended_tests,
-    args: ['-t', 'utils'],
+    protocol: 'tap',
+    args: ['--reporter', 'TAP', '[utils]'],
     timeout: 6000,
   )
   test(
     'BAVC',
     extended_tests,
-    args: ['-t', 'bavc'],
+    protocol: 'tap',
+    args: ['--reporter', 'TAP', '[bavc]'],
     timeout: 6000,
   )
   test(
     'VOLE',
     extended_tests,
-    args: ['-t', 'vole'],
+    protocol: 'tap',
+    args: ['--reporter', 'TAP', '[vole]'],
     timeout: 6000,
   )
   test(
     'Field GF(2^8)',
     extended_tests,
-    args: ['-t', 'fields_bf8'],
+    protocol: 'tap',
+    args: ['--reporter', 'TAP', '[fields_bf8]'],
     timeout: 6000,
   )
   test(
     'Field GF(2^64)',
     extended_tests,
-    args: ['-t', 'fields_bf64'],
+    protocol: 'tap',
+    args: ['--reporter', 'TAP', '[fields_bf64]'],
     timeout: 6000,
   )
   if fields_impl != 'auto'
     test(
       'Fields GF(2^128), GF(2^192), GF(2^256)',
       extended_tests,
-      args: ['-t', 'fields'],
+      protocol: 'tap',
+      args: ['--reporter', 'TAP', '[fields]'],
       timeout: 6000,
     )
   endif
   if fields_impl == 'auto'
+    test(
+      'AES constraints (backends)',
+      extended_tests,
+      protocol: 'tap',
+      args: ['--reporter', 'TAP', '[aes_backends]'],
+      timeout: 6000,
+    )
     foreach backend : field_backends
       foreach suite : [
         ['Fields', 'fields'],
@@ -182,7 +203,8 @@ if boost_test.found()
         test(
           suite[0] + ' (' + backend[0] + ')',
           extended_tests,
-          args: ['-t', backend[0] + '/' + suite[1]],
+          protocol: 'tap',
+          args: ['--reporter', 'TAP', '[' + backend[0] + '/' + suite[1] + ']'],
           timeout: 6000,
         )
       endforeach
@@ -193,7 +215,8 @@ if boost_test.found()
     test(
       'FAEST_@0@'.format(parameter_set.get('PARAM')),
       extended_tests,
-      args: ['-t', 'faest_@0@'.format(parameter_set.get('PARAM_L'))],
+      protocol: 'tap',
+      args: ['--reporter', 'TAP', '[faest_@0@]'.format(parameter_set.get('PARAM_L'))],
       timeout: 6000,
     )
   endforeach

@@ -8,7 +8,15 @@ extern "C" {
 #include "api.h"
 }
 
+#if defined(FAEST_BUNDLED_CATCH2)
 #include <catch_amalgamated.hpp>
+#else
+#include <catch2/benchmark/catch_benchmark.hpp>
+#include <catch2/catch_test_macros.hpp>
+#endif
+
+#include <string>
+#include <vector>
 
 TEST_CASE("bench keygen", "[.][bench]") {
   std::array<unsigned char, CRYPTO_SECRETKEYBYTES> sk;

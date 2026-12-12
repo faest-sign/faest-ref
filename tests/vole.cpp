@@ -13,9 +13,11 @@
 #include "utils.hpp"
 #include "vole_tvs.hpp"
 
-#include <boost/test/unit_test.hpp>
-#include <boost/test/data/test_case.hpp>
+#include "catch2_helpers.hpp"
+#include <catch2/generators/catch_generators.hpp>
+#include <catch2/generators/catch_generators_range.hpp>
 #include <cmath>
+#include <random>
 #include <array>
 #include <vector>
 
@@ -33,10 +35,12 @@ namespace {
   constexpr unsigned int max_tries = 1000;
 } // namespace
 
-BOOST_AUTO_TEST_SUITE(vole)
+namespace vole {
 
-BOOST_DATA_TEST_CASE(vole_commit_verify, all_parameters, param_id) {
-  BOOST_TEST_CONTEXT("Parameter set: " << faest_get_param_name(param_id)) {
+TEST_CASE("vole/vole_commit_verify", "[vole]") {
+  const auto param_id = GENERATE(Catch::Generators::from_range(all_parameters));
+  {
+    INFO("Parameter set: " << faest_get_param_name(param_id));
     const auto params                = faest_get_paramset(param_id);
     const unsigned int lambda        = params->lambda;
     const unsigned int lambda_bytes  = lambda / 8;
@@ -90,7 +94,7 @@ BOOST_DATA_TEST_CASE(vole_commit_verify, all_parameters, param_id) {
       std::vector<uint8_t> decom_i;
       decom_i.resize(com_size * params->tau + params->T_open * lambda_bytes);
 
-      BOOST_TEST(decode_all_chall_3(i_delta.data(), chal.data(), params));
+      CHECK(decode_all_chall_3(i_delta.data(), chal.data(), params));
       if (!bavc_open(decom_i.data(), &bavc_com, i_delta.data(), params)) {
         continue;
       }
@@ -98,19 +102,21 @@ BOOST_DATA_TEST_CASE(vole_commit_verify, all_parameters, param_id) {
 
       std::vector<uint8_t> hcom_rec;
       hcom_rec.resize(lambda_bytes * 2);
-      BOOST_TEST(vole_reconstruct(hcom_rec.data(), &q, iv.data(), chal.data(), decom_i.data(),
+      CHECK(vole_reconstruct(hcom_rec.data(), &q, iv.data(), chal.data(), decom_i.data(),
                                   c.data(), c_mult_packed.data(), q_bar.data(), delta_prime.data(),
                                   ell_hat, params));
-      BOOST_TEST(hcom == hcom_rec);
+      CHECK(hcom == hcom_rec);
     }
-    BOOST_TEST(tested);
+    CHECK(tested);
     bavc_clear(&bavc_com, params);
   }
 }
 
-BOOST_DATA_TEST_CASE(test_convert_to_vole, all_parameters, param_id) {
+TEST_CASE("vole/test_convert_to_vole", "[vole]") {
+  const auto param_id = GENERATE(Catch::Generators::from_range(all_parameters));
   std::mt19937_64 rd;
-  BOOST_TEST_CONTEXT("Parameter set: " << faest_get_param_name(param_id)) {
+  {
+    INFO("Parameter set: " << faest_get_param_name(param_id));
     const faest_paramset_t params    = *faest_get_paramset(param_id);
     const unsigned int lambda        = params.lambda;
     const unsigned int lambda_bytes  = lambda / 8;
@@ -159,7 +165,7 @@ BOOST_DATA_TEST_CASE(test_convert_to_vole, all_parameters, param_id) {
           }
         }
       }
-      BOOST_TEST(q == v);
+      CHECK(q == v);
     }
   }
 }
@@ -218,13 +224,13 @@ namespace {
 
     std::vector<uint8_t> hcom{bavc_com.h, bavc_com.h + lambda_bytes * 2},
         expected_h_vec{expected_h.begin(), expected_h.end()};
-    BOOST_TEST(hcom == expected_h_vec);
+    CHECK(hcom == expected_h_vec);
 
-    BOOST_TEST(expected_hashed_c == hash_array(c));
-    BOOST_TEST(expected_hashed_u == hash_array(u));
-    BOOST_TEST(expected_hashed_barU == hash_array(u_bar));
-    BOOST_TEST(expected_hashed_barV == hash_array(v_bar));
-    BOOST_TEST(expected_hashed_c_mult == hash_array(c_mult_packed));
+    CHECK(expected_hashed_c == hash_array(c));
+    CHECK(expected_hashed_u == hash_array(u));
+    CHECK(expected_hashed_barU == hash_array(u_bar));
+    CHECK(expected_hashed_barV == hash_array(v_bar));
+    CHECK(expected_hashed_c_mult == hash_array(c_mult_packed));
 
     size_t ncols = ell;
     std::vector<uint8_t> mV_bytes(ncols * lambda_bytes, 0);
@@ -237,19 +243,19 @@ namespace {
       }
     }
 
-    BOOST_TEST(expected_hashed_v == hash_array(mV_bytes));
+    CHECK(expected_hashed_v == hash_array(mV_bytes));
 
     std::vector<uint16_t> i_delta;
     i_delta.resize(params->tau);
-    BOOST_TEST(decode_all_chall_3(i_delta.data(), challenge.data(), params));
-    BOOST_TEST(bavc_open(decom_i.data(), &bavc_com, i_delta.data(), params));
+    CHECK(decode_all_chall_3(i_delta.data(), challenge.data(), params));
+    CHECK(bavc_open(decom_i.data(), &bavc_com, i_delta.data(), params));
 
     std::vector<uint8_t> hcom_rec;
     hcom_rec.resize(lambda_bytes * 2);
-    BOOST_TEST(vole_reconstruct(hcom_rec.data(), &q, iv.data(), challenge.data(), decom_i.data(),
+    CHECK(vole_reconstruct(hcom_rec.data(), &q, iv.data(), challenge.data(), decom_i.data(),
                                 c.data(), c_mult_packed.data(), q_bar.data(), delta_prime.data(),
                                 ell_hat, params));
-    BOOST_TEST(hcom_rec == expected_h_vec);
+    CHECK(hcom_rec == expected_h_vec);
 
     ncols = ell;
     std::vector<uint8_t> mQ_bytes(ncols * lambda_bytes, 0);
@@ -261,8 +267,8 @@ namespace {
         ptr_set_bit(mQ_bytes, pos, bit);
       }
     }
-    BOOST_TEST(expected_hashed_q == hash_array(mQ_bytes));
-    BOOST_TEST(expected_hashed_barQ == hash_array(q_bar));
+    CHECK(expected_hashed_q == hash_array(mQ_bytes));
+    CHECK(expected_hashed_barQ == hash_array(q_bar));
 
     bavc_clear(&bavc_com, params);
 
@@ -277,7 +283,7 @@ namespace {
       }
       off += deg;
     }
-    BOOST_TEST(off == lambda_minus_w_grind);
+    CHECK(off == lambda_minus_w_grind);
 
     std::vector<uint8_t> Delta(lambda_bytes, 0);
     for (unsigned int col = 0; col < lambda; ++col) { // Delta has lambda output bits
@@ -296,13 +302,13 @@ namespace {
         if ((ptr_get_bit(u.data(), row))) {
           rhs_b ^= Delta[b];
         }
-        BOOST_TEST(mQ_bytes[row * lambda_bytes + b] == rhs_b);
+        CHECK(mQ_bytes[row * lambda_bytes + b] == rhs_b);
       }
     }
   }
 } // namespace
 
-BOOST_AUTO_TEST_CASE(vole_tv_128f) {
+TEST_CASE("vole/vole_tv_128f", "[vole]") {
   vole::test_tv(faest_get_paramset(FAEST_128F), vole_tvs::FAEST_128F::chall,
                 vole_tvs::FAEST_128F::h, vole_tvs::FAEST_128F::hashed_c,
                 vole_tvs::FAEST_128F::hashed_u, vole_tvs::FAEST_128F::hashed_c_mult,
@@ -311,7 +317,7 @@ BOOST_AUTO_TEST_CASE(vole_tv_128f) {
                 vole_tvs::FAEST_128F::hashed_barQ);
 }
 
-BOOST_AUTO_TEST_CASE(vole_tv_128s) {
+TEST_CASE("vole/vole_tv_128s", "[vole]") {
   vole::test_tv(faest_get_paramset(FAEST_128S), vole_tvs::FAEST_128S::chall,
                 vole_tvs::FAEST_128S::h, vole_tvs::FAEST_128S::hashed_c,
                 vole_tvs::FAEST_128S::hashed_u, vole_tvs::FAEST_128S::hashed_c_mult,
@@ -320,7 +326,7 @@ BOOST_AUTO_TEST_CASE(vole_tv_128s) {
                 vole_tvs::FAEST_128S::hashed_barQ);
 }
 
-BOOST_AUTO_TEST_CASE(vole_tv_em_128f) {
+TEST_CASE("vole/vole_tv_em_128f", "[vole]") {
   vole::test_tv(faest_get_paramset(FAEST_EM_128F), vole_tvs::FAEST_EM_128F::chall,
                 vole_tvs::FAEST_EM_128F::h, vole_tvs::FAEST_EM_128F::hashed_c,
                 vole_tvs::FAEST_EM_128F::hashed_u, vole_tvs::FAEST_EM_128F::hashed_c_mult,
@@ -329,7 +335,7 @@ BOOST_AUTO_TEST_CASE(vole_tv_em_128f) {
                 vole_tvs::FAEST_EM_128F::hashed_barQ);
 }
 
-BOOST_AUTO_TEST_CASE(vole_tv_em_128s) {
+TEST_CASE("vole/vole_tv_em_128s", "[vole]") {
   vole::test_tv(faest_get_paramset(FAEST_EM_128S), vole_tvs::FAEST_EM_128S::chall,
                 vole_tvs::FAEST_EM_128S::h, vole_tvs::FAEST_EM_128S::hashed_c,
                 vole_tvs::FAEST_EM_128S::hashed_u, vole_tvs::FAEST_EM_128S::hashed_c_mult,
@@ -338,7 +344,7 @@ BOOST_AUTO_TEST_CASE(vole_tv_em_128s) {
                 vole_tvs::FAEST_EM_128S::hashed_barQ);
 }
 
-BOOST_AUTO_TEST_CASE(vole_tv_192f) {
+TEST_CASE("vole/vole_tv_192f", "[vole]") {
   vole::test_tv(faest_get_paramset(FAEST_192F), vole_tvs::FAEST_192F::chall,
                 vole_tvs::FAEST_192F::h, vole_tvs::FAEST_192F::hashed_c,
                 vole_tvs::FAEST_192F::hashed_u, vole_tvs::FAEST_192F::hashed_c_mult,
@@ -347,7 +353,7 @@ BOOST_AUTO_TEST_CASE(vole_tv_192f) {
                 vole_tvs::FAEST_192F::hashed_barQ);
 }
 
-BOOST_AUTO_TEST_CASE(vole_tv_192s) {
+TEST_CASE("vole/vole_tv_192s", "[vole]") {
   vole::test_tv(faest_get_paramset(FAEST_192S), vole_tvs::FAEST_192S::chall,
                 vole_tvs::FAEST_192S::h, vole_tvs::FAEST_192S::hashed_c,
                 vole_tvs::FAEST_192S::hashed_u, vole_tvs::FAEST_192S::hashed_c_mult,
@@ -356,7 +362,7 @@ BOOST_AUTO_TEST_CASE(vole_tv_192s) {
                 vole_tvs::FAEST_192S::hashed_barQ);
 }
 
-BOOST_AUTO_TEST_CASE(vole_tv_em_192f) {
+TEST_CASE("vole/vole_tv_em_192f", "[vole]") {
   vole::test_tv(faest_get_paramset(FAEST_EM_192F), vole_tvs::FAEST_EM_192F::chall,
                 vole_tvs::FAEST_EM_192F::h, vole_tvs::FAEST_EM_192F::hashed_c,
                 vole_tvs::FAEST_EM_192F::hashed_u, vole_tvs::FAEST_EM_192F::hashed_c_mult,
@@ -365,7 +371,7 @@ BOOST_AUTO_TEST_CASE(vole_tv_em_192f) {
                 vole_tvs::FAEST_EM_192F::hashed_barQ);
 }
 
-BOOST_AUTO_TEST_CASE(vole_tv_em_192s) {
+TEST_CASE("vole/vole_tv_em_192s", "[vole]") {
   vole::test_tv(faest_get_paramset(FAEST_EM_192S), vole_tvs::FAEST_EM_192S::chall,
                 vole_tvs::FAEST_EM_192S::h, vole_tvs::FAEST_EM_192S::hashed_c,
                 vole_tvs::FAEST_EM_192S::hashed_u, vole_tvs::FAEST_EM_192S::hashed_c_mult,
@@ -374,7 +380,7 @@ BOOST_AUTO_TEST_CASE(vole_tv_em_192s) {
                 vole_tvs::FAEST_EM_192S::hashed_barQ);
 }
 
-BOOST_AUTO_TEST_CASE(vole_tv_256f) {
+TEST_CASE("vole/vole_tv_256f", "[vole]") {
   vole::test_tv(faest_get_paramset(FAEST_256F), vole_tvs::FAEST_256F::chall,
                 vole_tvs::FAEST_256F::h, vole_tvs::FAEST_256F::hashed_c,
                 vole_tvs::FAEST_256F::hashed_u, vole_tvs::FAEST_256F::hashed_c_mult,
@@ -383,7 +389,7 @@ BOOST_AUTO_TEST_CASE(vole_tv_256f) {
                 vole_tvs::FAEST_256F::hashed_barQ);
 }
 
-BOOST_AUTO_TEST_CASE(vole_tv_256s) {
+TEST_CASE("vole/vole_tv_256s", "[vole]") {
   vole::test_tv(faest_get_paramset(FAEST_256S), vole_tvs::FAEST_256S::chall,
                 vole_tvs::FAEST_256S::h, vole_tvs::FAEST_256S::hashed_c,
                 vole_tvs::FAEST_256S::hashed_u, vole_tvs::FAEST_256S::hashed_c_mult,
@@ -392,7 +398,7 @@ BOOST_AUTO_TEST_CASE(vole_tv_256s) {
                 vole_tvs::FAEST_256S::hashed_barQ);
 }
 
-BOOST_AUTO_TEST_CASE(vole_tv_em_256f) {
+TEST_CASE("vole/vole_tv_em_256f", "[vole]") {
   vole::test_tv(faest_get_paramset(FAEST_EM_256F), vole_tvs::FAEST_EM_256F::chall,
                 vole_tvs::FAEST_EM_256F::h, vole_tvs::FAEST_EM_256F::hashed_c,
                 vole_tvs::FAEST_EM_256F::hashed_u, vole_tvs::FAEST_EM_256F::hashed_c_mult,
@@ -401,7 +407,7 @@ BOOST_AUTO_TEST_CASE(vole_tv_em_256f) {
                 vole_tvs::FAEST_EM_256F::hashed_barQ);
 }
 
-BOOST_AUTO_TEST_CASE(vole_tv_em_256s) {
+TEST_CASE("vole/vole_tv_em_256s", "[vole]") {
   vole::test_tv(faest_get_paramset(FAEST_EM_256S), vole_tvs::FAEST_EM_256S::chall,
                 vole_tvs::FAEST_EM_256S::h, vole_tvs::FAEST_EM_256S::hashed_c,
                 vole_tvs::FAEST_EM_256S::hashed_u, vole_tvs::FAEST_EM_256S::hashed_c_mult,
@@ -410,4 +416,4 @@ BOOST_AUTO_TEST_CASE(vole_tv_em_256s) {
                 vole_tvs::FAEST_EM_256S::hashed_barQ);
 }
 
-BOOST_AUTO_TEST_SUITE_END()
+} // namespace vole

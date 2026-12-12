@@ -14,7 +14,7 @@
 #include <array>
 #include <vector>
 #include <random>
-#include <boost/test/unit_test.hpp>
+#include "catch2_helpers.hpp"
 
 namespace {
   // clang-format off
@@ -35,152 +35,152 @@ using faest_tvs::message;
 using faest_tvs::random_seed;
 
 // clang-format off
-BOOST_AUTO_TEST_SUITE(faest_@PARAM_L@)
+namespace faest_@PARAM_L@ {
 // clang-format on
 
-BOOST_AUTO_TEST_CASE(test_keygen) {
+TEST_CASE("faest_@PARAM_L@/test_keygen", "[faest_@PARAM_L@]") {
   pk_t pk;
   sk_t sk;
   // clang-format off
-  BOOST_TEST(faest_@PARAM_L@_keygen(pk.data(), sk.data()) == 0);
-  BOOST_TEST(faest_@PARAM_L@_validate_keypair(pk.data(), sk.data()) == 0);
+  CHECK(faest_@PARAM_L@_keygen(pk.data(), sk.data()) == 0);
+  CHECK(faest_@PARAM_L@_validate_keypair(pk.data(), sk.data()) == 0);
   // clang-format on
 }
 
-BOOST_AUTO_TEST_CASE(test_keygen_invalid_parameters) {
+TEST_CASE("faest_@PARAM_L@/test_keygen_invalid_parameters", "[faest_@PARAM_L@]") {
   pk_t pk;
   sk_t sk;
   // clang-format off
-  BOOST_TEST(faest_@PARAM_L@_keygen(nullptr, sk.data()) == -1);
-  BOOST_TEST(faest_@PARAM_L@_keygen(pk.data(), nullptr) == -1);
+  CHECK(faest_@PARAM_L@_keygen(nullptr, sk.data()) == -1);
+  CHECK(faest_@PARAM_L@_keygen(pk.data(), nullptr) == -1);
   // clang-format on
 }
 
-BOOST_AUTO_TEST_CASE(test_unpack_private_key_invalid_parameters) {
+TEST_CASE("faest_@PARAM_L@/test_unpack_private_key_invalid_parameters", "[faest_@PARAM_L@]") {
   unpacked_sk_t unpacked_sk;
   // clang-format off
-  BOOST_TEST(faest_@PARAM_L@_unpack_private_key(nullptr, tv::sk.data()) == -1);
-  BOOST_TEST(faest_@PARAM_L@_unpack_private_key(&unpacked_sk, nullptr) == -1);
+  CHECK(faest_@PARAM_L@_unpack_private_key(nullptr, tv::sk.data()) == -1);
+  CHECK(faest_@PARAM_L@_unpack_private_key(&unpacked_sk, nullptr) == -1);
   // clang-format on
 }
 
-BOOST_AUTO_TEST_CASE(test_validate_keypair_invalid_parameters) {
+TEST_CASE("faest_@PARAM_L@/test_validate_keypair_invalid_parameters", "[faest_@PARAM_L@]") {
   auto sk = tv::sk;
   auto pk = tv::pk;
   // clang-format off
-  BOOST_TEST(faest_@PARAM_L@_validate_keypair(nullptr, sk.data()) == -1);
-  BOOST_TEST(faest_@PARAM_L@_validate_keypair(pk.data(), nullptr) == -1);
+  CHECK(faest_@PARAM_L@_validate_keypair(nullptr, sk.data()) == -1);
+  CHECK(faest_@PARAM_L@_validate_keypair(pk.data(), nullptr) == -1);
 
   // The two low bits of the OWF key must not both be set.
   sk[@OWF_INPUT_SIZE@] |= 3;
-  BOOST_TEST(faest_@PARAM_L@_validate_keypair(pk.data(), sk.data()) == 1);
+  CHECK(faest_@PARAM_L@_validate_keypair(pk.data(), sk.data()) == 1);
 
   // A valid secret key paired with a different public key has a distinct error code.
   pk[0] ^= 1;
-  BOOST_TEST(faest_@PARAM_L@_validate_keypair(pk.data(), tv::sk.data()) == 2);
+  CHECK(faest_@PARAM_L@_validate_keypair(pk.data(), tv::sk.data()) == 2);
   // clang-format on
 }
 
-BOOST_AUTO_TEST_CASE(test_sign_invalid_parameters) {
+TEST_CASE("faest_@PARAM_L@/test_sign_invalid_parameters", "[faest_@PARAM_L@]") {
   std::vector<uint8_t> sig(signature_size);
   size_t sig_size = signature_size;
   // clang-format off
-  BOOST_TEST(faest_@PARAM_L@_sign(nullptr, message.data(), message.size(), sig.data(), &sig_size) == -1);
-  BOOST_TEST(faest_@PARAM_L@_sign(tv::sk.data(), nullptr, message.size(), sig.data(), &sig_size) == -1);
-  BOOST_TEST(faest_@PARAM_L@_sign(tv::sk.data(), message.data(), message.size(), nullptr, &sig_size) == -1);
-  BOOST_TEST(faest_@PARAM_L@_sign(tv::sk.data(), message.data(), message.size(), sig.data(), nullptr) == -1);
+  CHECK(faest_@PARAM_L@_sign(nullptr, message.data(), message.size(), sig.data(), &sig_size) == -1);
+  CHECK(faest_@PARAM_L@_sign(tv::sk.data(), nullptr, message.size(), sig.data(), &sig_size) == -1);
+  CHECK(faest_@PARAM_L@_sign(tv::sk.data(), message.data(), message.size(), nullptr, &sig_size) == -1);
+  CHECK(faest_@PARAM_L@_sign(tv::sk.data(), message.data(), message.size(), sig.data(), nullptr) == -1);
   sig_size = 0;
-  BOOST_TEST(faest_@PARAM_L@_sign(tv::sk.data(), message.data(), message.size(), sig.data(), &sig_size) == -1);
+  CHECK(faest_@PARAM_L@_sign(tv::sk.data(), message.data(), message.size(), sig.data(), &sig_size) == -1);
   sig_size = signature_size - 1;
-  BOOST_TEST(faest_@PARAM_L@_sign(tv::sk.data(), message.data(), message.size(), sig.data(), &sig_size) == -1);
+  CHECK(faest_@PARAM_L@_sign(tv::sk.data(), message.data(), message.size(), sig.data(), &sig_size) == -1);
   // clang-format on
 }
 
-BOOST_AUTO_TEST_CASE(test_sign_with_randomness_invalid_parameters) {
+TEST_CASE("faest_@PARAM_L@/test_sign_with_randomness_invalid_parameters", "[faest_@PARAM_L@]") {
   std::vector<uint8_t> sig(signature_size);
   size_t sig_size = signature_size;
   // clang-format off
-  BOOST_TEST(faest_@PARAM_L@_sign_with_randomness(nullptr, message.data(), message.size(), random_seed.data(), random_seed.size(), sig.data(), &sig_size) == -1);
-  BOOST_TEST(faest_@PARAM_L@_sign_with_randomness(tv::sk.data(), nullptr, message.size(), random_seed.data(), random_seed.size(), sig.data(), &sig_size) == -1);
-  BOOST_TEST(faest_@PARAM_L@_sign_with_randomness(tv::sk.data(), message.data(), message.size(), random_seed.data(), random_seed.size(), nullptr, &sig_size) == -1);
-  BOOST_TEST(faest_@PARAM_L@_sign_with_randomness(tv::sk.data(), message.data(), message.size(), random_seed.data(), random_seed.size(), sig.data(), nullptr) == -1);
-  BOOST_TEST(faest_@PARAM_L@_sign_with_randomness(tv::sk.data(), message.data(), message.size(), nullptr, random_seed.size(), sig.data(), &sig_size) == -1);
+  CHECK(faest_@PARAM_L@_sign_with_randomness(nullptr, message.data(), message.size(), random_seed.data(), random_seed.size(), sig.data(), &sig_size) == -1);
+  CHECK(faest_@PARAM_L@_sign_with_randomness(tv::sk.data(), nullptr, message.size(), random_seed.data(), random_seed.size(), sig.data(), &sig_size) == -1);
+  CHECK(faest_@PARAM_L@_sign_with_randomness(tv::sk.data(), message.data(), message.size(), random_seed.data(), random_seed.size(), nullptr, &sig_size) == -1);
+  CHECK(faest_@PARAM_L@_sign_with_randomness(tv::sk.data(), message.data(), message.size(), random_seed.data(), random_seed.size(), sig.data(), nullptr) == -1);
+  CHECK(faest_@PARAM_L@_sign_with_randomness(tv::sk.data(), message.data(), message.size(), nullptr, random_seed.size(), sig.data(), &sig_size) == -1);
   sig_size = 0;
-  BOOST_TEST(faest_@PARAM_L@_sign_with_randomness(tv::sk.data(), message.data(), message.size(), random_seed.data(), random_seed.size(), sig.data(), &sig_size) == -1);
+  CHECK(faest_@PARAM_L@_sign_with_randomness(tv::sk.data(), message.data(), message.size(), random_seed.data(), random_seed.size(), sig.data(), &sig_size) == -1);
   sig_size = signature_size - 1;
-  BOOST_TEST(faest_@PARAM_L@_sign_with_randomness(tv::sk.data(), message.data(), message.size(), random_seed.data(), random_seed.size(), sig.data(), &sig_size) == -1);
+  CHECK(faest_@PARAM_L@_sign_with_randomness(tv::sk.data(), message.data(), message.size(), random_seed.data(), random_seed.size(), sig.data(), &sig_size) == -1);
   // clang-format on
 }
 
-BOOST_AUTO_TEST_CASE(test_unpacked_sign_invalid_parameters) {
+TEST_CASE("faest_@PARAM_L@/test_unpacked_sign_invalid_parameters", "[faest_@PARAM_L@]") {
   unpacked_sk_t unpacked_sk;
   // clang-format off
-  BOOST_REQUIRE(faest_@PARAM_L@_unpack_private_key(&unpacked_sk, tv::sk.data()) == 0);
+  REQUIRE(faest_@PARAM_L@_unpack_private_key(&unpacked_sk, tv::sk.data()) == 0);
   // clang-format on
   std::vector<uint8_t> sig(signature_size);
   size_t sig_size = signature_size;
   // clang-format off
-  BOOST_TEST(faest_@PARAM_L@_unpacked_sign(nullptr, message.data(), message.size(), sig.data(), &sig_size) == -1);
-  BOOST_TEST(faest_@PARAM_L@_unpacked_sign(&unpacked_sk, nullptr, message.size(), sig.data(), &sig_size) == -1);
-  BOOST_TEST(faest_@PARAM_L@_unpacked_sign(&unpacked_sk, message.data(), message.size(), nullptr, &sig_size) == -1);
-  BOOST_TEST(faest_@PARAM_L@_unpacked_sign(&unpacked_sk, message.data(), message.size(), sig.data(), nullptr) == -1);
+  CHECK(faest_@PARAM_L@_unpacked_sign(nullptr, message.data(), message.size(), sig.data(), &sig_size) == -1);
+  CHECK(faest_@PARAM_L@_unpacked_sign(&unpacked_sk, nullptr, message.size(), sig.data(), &sig_size) == -1);
+  CHECK(faest_@PARAM_L@_unpacked_sign(&unpacked_sk, message.data(), message.size(), nullptr, &sig_size) == -1);
+  CHECK(faest_@PARAM_L@_unpacked_sign(&unpacked_sk, message.data(), message.size(), sig.data(), nullptr) == -1);
   sig_size = 0;
-  BOOST_TEST(faest_@PARAM_L@_unpacked_sign(&unpacked_sk, message.data(), message.size(), sig.data(), &sig_size) == -1);
+  CHECK(faest_@PARAM_L@_unpacked_sign(&unpacked_sk, message.data(), message.size(), sig.data(), &sig_size) == -1);
   sig_size = signature_size - 1;
-  BOOST_TEST(faest_@PARAM_L@_unpacked_sign(&unpacked_sk, message.data(), message.size(), sig.data(), &sig_size) == -1);
+  CHECK(faest_@PARAM_L@_unpacked_sign(&unpacked_sk, message.data(), message.size(), sig.data(), &sig_size) == -1);
   // clang-format on
 }
 
-BOOST_AUTO_TEST_CASE(test_unpacked_sign_with_randomness_invalid_parameters) {
+TEST_CASE("faest_@PARAM_L@/test_unpacked_sign_with_randomness_invalid_parameters", "[faest_@PARAM_L@]") {
   unpacked_sk_t unpacked_sk;
   // clang-format off
-  BOOST_REQUIRE(faest_@PARAM_L@_unpack_private_key(&unpacked_sk, tv::sk.data()) == 0);
+  REQUIRE(faest_@PARAM_L@_unpack_private_key(&unpacked_sk, tv::sk.data()) == 0);
   // clang-format on
   std::vector<uint8_t> sig(signature_size);
   size_t sig_size = signature_size;
   // clang-format off
-  BOOST_TEST(faest_@PARAM_L@_unpacked_sign_with_randomness(nullptr, message.data(), message.size(), random_seed.data(), random_seed.size(), sig.data(), &sig_size) == -1);
-  BOOST_TEST(faest_@PARAM_L@_unpacked_sign_with_randomness(&unpacked_sk, nullptr, message.size(), random_seed.data(), random_seed.size(), sig.data(), &sig_size) == -1);
-  BOOST_TEST(faest_@PARAM_L@_unpacked_sign_with_randomness(&unpacked_sk, message.data(), message.size(), random_seed.data(), random_seed.size(), nullptr, &sig_size) == -1);
-  BOOST_TEST(faest_@PARAM_L@_unpacked_sign_with_randomness(&unpacked_sk, message.data(), message.size(), random_seed.data(), random_seed.size(), sig.data(), nullptr) == -1);
-  BOOST_TEST(faest_@PARAM_L@_unpacked_sign_with_randomness(&unpacked_sk, message.data(), message.size(), nullptr, random_seed.size(), sig.data(), &sig_size) == -1);
+  CHECK(faest_@PARAM_L@_unpacked_sign_with_randomness(nullptr, message.data(), message.size(), random_seed.data(), random_seed.size(), sig.data(), &sig_size) == -1);
+  CHECK(faest_@PARAM_L@_unpacked_sign_with_randomness(&unpacked_sk, nullptr, message.size(), random_seed.data(), random_seed.size(), sig.data(), &sig_size) == -1);
+  CHECK(faest_@PARAM_L@_unpacked_sign_with_randomness(&unpacked_sk, message.data(), message.size(), random_seed.data(), random_seed.size(), nullptr, &sig_size) == -1);
+  CHECK(faest_@PARAM_L@_unpacked_sign_with_randomness(&unpacked_sk, message.data(), message.size(), random_seed.data(), random_seed.size(), sig.data(), nullptr) == -1);
+  CHECK(faest_@PARAM_L@_unpacked_sign_with_randomness(&unpacked_sk, message.data(), message.size(), nullptr, random_seed.size(), sig.data(), &sig_size) == -1);
   sig_size = 0;
-  BOOST_TEST(faest_@PARAM_L@_unpacked_sign_with_randomness(&unpacked_sk, message.data(), message.size(), random_seed.data(), random_seed.size(), sig.data(), &sig_size) == -1);
+  CHECK(faest_@PARAM_L@_unpacked_sign_with_randomness(&unpacked_sk, message.data(), message.size(), random_seed.data(), random_seed.size(), sig.data(), &sig_size) == -1);
   sig_size = signature_size - 1;
-  BOOST_TEST(faest_@PARAM_L@_unpacked_sign_with_randomness(&unpacked_sk, message.data(), message.size(), random_seed.data(), random_seed.size(), sig.data(), &sig_size) == -1);
+  CHECK(faest_@PARAM_L@_unpacked_sign_with_randomness(&unpacked_sk, message.data(), message.size(), random_seed.data(), random_seed.size(), sig.data(), &sig_size) == -1);
   // clang-format on
 }
 
-BOOST_AUTO_TEST_CASE(test_sign_empty_message_without_randomness) {
+TEST_CASE("faest_@PARAM_L@/test_sign_empty_message_without_randomness", "[faest_@PARAM_L@]") {
   unpacked_sk_t unpacked_sk;
   std::vector<uint8_t> sig(signature_size);
   size_t sig_size = signature_size;
   // clang-format off
-  BOOST_REQUIRE(faest_@PARAM_L@_sign_with_randomness(tv::sk.data(), nullptr, 0, nullptr, 0, sig.data(), &sig_size) == 0);
-  BOOST_TEST(faest_@PARAM_L@_verify(tv::pk.data(), nullptr, 0, sig.data(), sig_size) == 0);
+  REQUIRE(faest_@PARAM_L@_sign_with_randomness(tv::sk.data(), nullptr, 0, nullptr, 0, sig.data(), &sig_size) == 0);
+  CHECK(faest_@PARAM_L@_verify(tv::pk.data(), nullptr, 0, sig.data(), sig_size) == 0);
 
-  BOOST_REQUIRE(faest_@PARAM_L@_unpack_private_key(&unpacked_sk, tv::sk.data()) == 0);
-  BOOST_REQUIRE(faest_@PARAM_L@_unpacked_sign_with_randomness(&unpacked_sk, nullptr, 0, nullptr, 0, sig.data(), &sig_size) == 0);
-  BOOST_TEST(faest_@PARAM_L@_verify(tv::pk.data(), nullptr, 0, sig.data(), sig_size) == 0);
+  REQUIRE(faest_@PARAM_L@_unpack_private_key(&unpacked_sk, tv::sk.data()) == 0);
+  REQUIRE(faest_@PARAM_L@_unpacked_sign_with_randomness(&unpacked_sk, nullptr, 0, nullptr, 0, sig.data(), &sig_size) == 0);
+  CHECK(faest_@PARAM_L@_verify(tv::pk.data(), nullptr, 0, sig.data(), sig_size) == 0);
   // clang-format on
 }
 
-BOOST_AUTO_TEST_CASE(test_verify_invalid_parameters) {
+TEST_CASE("faest_@PARAM_L@/test_verify_invalid_parameters", "[faest_@PARAM_L@]") {
   // clang-format off
-  BOOST_TEST(faest_@PARAM_L@_verify(nullptr, message.data(), message.size(), tv::signature.data(), signature_size) == -1);
-  BOOST_TEST(faest_@PARAM_L@_verify(tv::pk.data(), nullptr, message.size(), tv::signature.data(), signature_size) == -1);
-  BOOST_TEST(faest_@PARAM_L@_verify(tv::pk.data(), message.data(), message.size(), nullptr, signature_size) == -1);
-  BOOST_TEST(faest_@PARAM_L@_verify(tv::pk.data(), message.data(), message.size(), tv::signature.data(), 0) == -1);
-  BOOST_TEST(faest_@PARAM_L@_verify(tv::pk.data(), message.data(), message.size(), tv::signature.data(), signature_size - 1) == -1);
-  BOOST_TEST(faest_@PARAM_L@_verify(tv::pk.data(), message.data(), message.size(), tv::signature.data(), signature_size + 1) == -1);
+  CHECK(faest_@PARAM_L@_verify(nullptr, message.data(), message.size(), tv::signature.data(), signature_size) == -1);
+  CHECK(faest_@PARAM_L@_verify(tv::pk.data(), nullptr, message.size(), tv::signature.data(), signature_size) == -1);
+  CHECK(faest_@PARAM_L@_verify(tv::pk.data(), message.data(), message.size(), nullptr, signature_size) == -1);
+  CHECK(faest_@PARAM_L@_verify(tv::pk.data(), message.data(), message.size(), tv::signature.data(), 0) == -1);
+  CHECK(faest_@PARAM_L@_verify(tv::pk.data(), message.data(), message.size(), tv::signature.data(), signature_size - 1) == -1);
+  CHECK(faest_@PARAM_L@_verify(tv::pk.data(), message.data(), message.size(), tv::signature.data(), signature_size + 1) == -1);
   // clang-format on
 }
 
-BOOST_AUTO_TEST_CASE(test_sign) {
+TEST_CASE("faest_@PARAM_L@/test_sign", "[faest_@PARAM_L@]") {
   pk_t pk;
   sk_t sk;
   // clang-format off
-  BOOST_TEST(faest_@PARAM_L@_keygen(pk.data(), sk.data()) == 0);
+  CHECK(faest_@PARAM_L@_keygen(pk.data(), sk.data()) == 0);
   // clang-format on
 
   std::vector<uint8_t> sig;
@@ -192,20 +192,20 @@ BOOST_AUTO_TEST_CASE(test_sign) {
   rand_bytes(msg);
 
   // clang-format off
-  BOOST_TEST(faest_@PARAM_L@_sign(sk.data(), msg.data(), msg.size(), sig.data(), &sig_size) == 0);
-  BOOST_TEST(sig_size == signature_size);
-  BOOST_TEST(faest_@PARAM_L@_verify(pk.data(), msg.data(), msg.size(), sig.data(), sig.size()) == 0);
+  CHECK(faest_@PARAM_L@_sign(sk.data(), msg.data(), msg.size(), sig.data(), &sig_size) == 0);
+  CHECK(sig_size == signature_size);
+  CHECK(faest_@PARAM_L@_verify(pk.data(), msg.data(), msg.size(), sig.data(), sig.size()) == 0);
   // clang-format on
 }
 
-BOOST_AUTO_TEST_CASE(test_unpacked_sign) {
+TEST_CASE("faest_@PARAM_L@/test_unpacked_sign", "[faest_@PARAM_L@]") {
   pk_t pk;
   sk_t sk;
   // clang-format off
-  BOOST_TEST(faest_@PARAM_L@_keygen(pk.data(), sk.data()) == 0);
+  CHECK(faest_@PARAM_L@_keygen(pk.data(), sk.data()) == 0);
 
   faest_@PARAM_L@_unpacked_private_key_t unpacked_sk;
-  BOOST_TEST(faest_@PARAM_L@_unpack_private_key(&unpacked_sk, sk.data()) == 0);
+  CHECK(faest_@PARAM_L@_unpack_private_key(&unpacked_sk, sk.data()) == 0);
   // clang-format on
 
   std::vector<uint8_t> sig;
@@ -217,17 +217,17 @@ BOOST_AUTO_TEST_CASE(test_unpacked_sign) {
   rand_bytes(msg);
 
   // clang-format off
-  BOOST_TEST(faest_@PARAM_L@_unpacked_sign(&unpacked_sk, msg.data(), msg.size(), sig.data(), &sig_size) == 0);
-  BOOST_TEST(sig_size == signature_size);
-  BOOST_TEST(faest_@PARAM_L@_verify(pk.data(), msg.data(), msg.size(), sig.data(), sig.size()) == 0);
+  CHECK(faest_@PARAM_L@_unpacked_sign(&unpacked_sk, msg.data(), msg.size(), sig.data(), &sig_size) == 0);
+  CHECK(sig_size == signature_size);
+  CHECK(faest_@PARAM_L@_verify(pk.data(), msg.data(), msg.size(), sig.data(), sig.size()) == 0);
   // clang-format on
 }
 
-BOOST_AUTO_TEST_CASE(test_rand_verify_fails) {
+TEST_CASE("faest_@PARAM_L@/test_rand_verify_fails", "[faest_@PARAM_L@]") {
   pk_t pk;
   sk_t sk;
   // clang-format off
-  BOOST_TEST(faest_@PARAM_L@_keygen(pk.data(), sk.data()) == 0);
+  CHECK(faest_@PARAM_L@_keygen(pk.data(), sk.data()) == 0);
   // clang-format on
 
   std::vector<uint8_t> sig;
@@ -239,11 +239,11 @@ BOOST_AUTO_TEST_CASE(test_rand_verify_fails) {
   rand_bytes(msg);
 
   // clang-format off
-  BOOST_TEST(faest_@PARAM_L@_verify(pk.data(), msg.data(), msg.size(), sig.data(), sig.size()) != 0);
+  CHECK(faest_@PARAM_L@_verify(pk.data(), msg.data(), msg.size(), sig.data(), sig.size()) != 0);
   // clang-format on
 }
 
-BOOST_AUTO_TEST_CASE(test_invalid_sig_verify_fails) {
+TEST_CASE("faest_@PARAM_L@/test_invalid_sig_verify_fails", "[faest_@PARAM_L@]") {
   std::random_device r;
   std::default_random_engine rand_engine(r());
   std::uniform_int_distribution<size_t> dist_idx(0, signature_size - 1);
@@ -260,7 +260,7 @@ BOOST_AUTO_TEST_CASE(test_invalid_sig_verify_fails) {
     sig[signature_size - idx - 1] = static_cast<uint8_t>(dist_byte(r));
 
     // clang-format off
-    BOOST_TEST(faest_@PARAM_L@_verify(tv::pk.data(), message.data(), message.size(), sig.data(), sig.size()) != 0);
+    CHECK(faest_@PARAM_L@_verify(tv::pk.data(), message.data(), message.size(), sig.data(), sig.size()) != 0);
     // clang-format on
     ++checked;
   }
@@ -271,44 +271,44 @@ BOOST_AUTO_TEST_CASE(test_invalid_sig_verify_fails) {
     sig[dist_idx(rand_engine)] ^= static_cast<uint8_t>(dist_byte(rand_engine));
 
     // clang-format off
-    BOOST_TEST(faest_@PARAM_L@_verify(tv::pk.data(), message.data(), message.size(), sig.data(), sig.size()) != 0);
+    CHECK(faest_@PARAM_L@_verify(tv::pk.data(), message.data(), message.size(), sig.data(), sig.size()) != 0);
     // clang-format on
   }
 }
 
-BOOST_AUTO_TEST_CASE(test_sign_tv) {
-  BOOST_TEST(tv::sk.size() == private_key_size);
-  BOOST_TEST(tv::pk.size() == public_key_size);
-  BOOST_TEST(tv::signature.size() == signature_size);
+TEST_CASE("faest_@PARAM_L@/test_sign_tv", "[faest_@PARAM_L@]") {
+  CHECK(tv::sk.size() == private_key_size);
+  CHECK(tv::pk.size() == public_key_size);
+  CHECK(tv::signature.size() == signature_size);
 
   std::vector<uint8_t> sig, tv_sig{tv::signature.begin(), tv::signature.end()};
   sig.resize(signature_size, 0xff);
 
   size_t sig_size = signature_size;
   // clang-format off
-  BOOST_TEST(faest_@PARAM_L@_validate_keypair(tv::pk.data(), tv::sk.data()) == 0);
-  BOOST_TEST(faest_@PARAM_L@_sign_with_randomness(tv::sk.data(),
+  CHECK(faest_@PARAM_L@_validate_keypair(tv::pk.data(), tv::sk.data()) == 0);
+  CHECK(faest_@PARAM_L@_sign_with_randomness(tv::sk.data(),
              message.data(), message.size(),
              random_seed.data(), random_seed.size(), sig.data(), &sig_size) == 0);
-  BOOST_TEST(faest_@PARAM_L@_verify(tv::pk.data(),
+  CHECK(faest_@PARAM_L@_verify(tv::pk.data(),
              message.data(), message.size(), sig.data(), sig.size()) == 0);
-  BOOST_TEST(sig == tv_sig);
-  BOOST_TEST(faest_@PARAM_L@_verify(tv::pk.data(),
+  CHECK(sig == tv_sig);
+  CHECK(faest_@PARAM_L@_verify(tv::pk.data(),
              message.data(), message.size(), tv::signature.data(), tv::signature.size()) == 0);
   // clang-format on
 }
 
-BOOST_AUTO_TEST_CASE(test_witness_tv) {
+TEST_CASE("faest_@PARAM_L@/test_witness_tv", "[faest_@PARAM_L@]") {
   // clang-format off
-  BOOST_TEST(tv::witness.size() == @ELL@ / 8);
+  CHECK(tv::witness.size() == @ELL@ / 8);
 
   unpacked_sk_t unpacked_sk;
-  BOOST_TEST(faest_@PARAM_L@_unpack_private_key(&unpacked_sk, tv::sk.data()) == 0);
+  CHECK(faest_@PARAM_L@_unpack_private_key(&unpacked_sk, tv::sk.data()) == 0);
   // clang-format on
 
   auto witness = decltype(tv::witness){0};
   std::copy(unpacked_sk.witness, unpacked_sk.witness + witness.size(), witness.begin());
-  BOOST_TEST(tv::witness == witness);
+  CHECK(tv::witness == witness);
 }
 
-BOOST_AUTO_TEST_SUITE_END()
+} // namespace faest_@PARAM_L@

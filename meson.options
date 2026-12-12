@@ -36,12 +36,6 @@ option(
   description: 'Build benchmark executables',
 )
 option(
-  'catch2',
-  type: 'feature',
-  value: 'auto',
-  description: 'Use catch2 for benchmarks',
-)
-option(
   'march-native',
   type: 'feature',
   value: 'disabled',

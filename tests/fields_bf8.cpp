@@ -9,33 +9,33 @@
 #include "fields_bf8.hpp"
 #include "fields_test_helpers.hpp"
 
-#include <boost/test/unit_test.hpp>
+#include "catch2_helpers.hpp"
 
-BOOST_AUTO_TEST_SUITE(fields_bf8)
+namespace fields_bf8 {
 
-BOOST_AUTO_TEST_CASE(test_bf8_add_invariants) {
+TEST_CASE("fields_bf8/test_bf8_add_invariants", "[fields_bf8]") {
   add_invariants<bf8>();
 }
 
 #if defined(HAVE_NTL)
-BOOST_AUTO_TEST_CASE(test_bf8_add_random) {
+TEST_CASE("fields_bf8/test_bf8_add_random", "[fields_bf8]") {
   add_random<bf8>();
 }
 #endif
 
-BOOST_AUTO_TEST_CASE(test_bf8_mul_invariants) {
+TEST_CASE("fields_bf8/test_bf8_mul_invariants", "[fields_bf8]") {
   mul_invariants<bf8>();
   div_invariants<bf8>();
 }
 
 #if defined(HAVE_NTL)
-BOOST_AUTO_TEST_CASE(test_bf8_mul_random) {
+TEST_CASE("fields_bf8/test_bf8_mul_random", "[fields_bf8]") {
   mul_random<bf8>();
 }
 
-BOOST_AUTO_TEST_CASE(test_bf8_div_random) {
+TEST_CASE("fields_bf8/test_bf8_div_random", "[fields_bf8]") {
   div_random<bf8>();
 }
 #endif
 
-BOOST_AUTO_TEST_SUITE_END()
+} // namespace fields_bf8

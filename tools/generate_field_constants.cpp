@@ -9,7 +9,8 @@
 #include "fields.h"
 
 #include <array>
-#include <boost/format.hpp>
+#include <iomanip>
+#include <sstream>
 #include <iostream>
 
 namespace {
@@ -17,14 +18,16 @@ namespace {
   void print_field(const Field& value, void (*store)(uint8_t*, const Field*)) {
     std::array<uint8_t, Bytes> bytes;
     store(bytes.data(), &value);
-    std::cout << "{";
+    std::ostringstream formatted;
+    formatted << std::hex << std::setfill('0') << "{";
     for (size_t i = 0; i != bytes.size(); ++i) {
       if (i) {
-        std::cout << ", ";
+        formatted << ", ";
       }
-      std::cout << boost::format("0x%02x") % static_cast<unsigned int>(bytes[i]);
+      formatted << "0x" << std::setw(2) << static_cast<unsigned int>(bytes[i]);
     }
-    std::cout << "}";
+    formatted << "}";
+    std::cout << formatted.str();
   }
 
   constexpr uint8_t sbox_x[9] = {0x05, 0x09, 0xf9, 0x25, 0xf4, 0x01, 0xb5, 0x8f, 0x63};

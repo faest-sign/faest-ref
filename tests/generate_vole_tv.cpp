@@ -15,7 +15,6 @@
 #include <array>
 #include <random>
 #include <vector>
-#include <boost/lexical_cast.hpp>
 
 namespace {
   constexpr std::array<uint8_t, 16> iv{};

@@ -9,7 +9,7 @@
 #include "fields_bf64.hpp"
 #include "fields_test_helpers.hpp"
 
-#include <boost/test/unit_test.hpp>
+#include "catch2_helpers.hpp"
 
 #include <algorithm>
 
@@ -52,29 +52,29 @@ namespace {
 
 } // namespace
 
-BOOST_AUTO_TEST_SUITE(fields_bf64)
+namespace fields_bf64 {
 
-BOOST_AUTO_TEST_CASE(test_bf64_add_invariants) {
+TEST_CASE("fields_bf64/test_bf64_add_invariants", "[fields_bf64]") {
   add_invariants<bf64>();
 }
 
 #if defined(HAVE_NTL)
-BOOST_AUTO_TEST_CASE(test_bf64_add_random) {
+TEST_CASE("fields_bf64/test_bf64_add_random", "[fields_bf64]") {
   add_random<bf64>();
 }
 #endif
 
-BOOST_AUTO_TEST_CASE(test_bf64_mul_invariants) {
+TEST_CASE("fields_bf64/test_bf64_mul_invariants", "[fields_bf64]") {
   mul_invariants<bf64>();
 }
 
 #if defined(HAVE_NTL)
-BOOST_AUTO_TEST_CASE(test_bf64_mul_random) {
+TEST_CASE("fields_bf64/test_bf64_mul_random", "[fields_bf64]") {
   mul_random<bf64>();
 }
 #endif
 
-BOOST_AUTO_TEST_CASE(test_bf64_test_vectors) {
+TEST_CASE("fields_bf64/test_bf64_test_vectors", "[fields_bf64]") {
   constexpr bf64::bytes lhs{0x01, 0x23, 0x45, 0x67, 0x89, 0xab, 0xcd, 0xef};
   constexpr bf64::bytes rhs{0xef, 0xcd, 0xab, 0x89, 0x67, 0x45, 0x23, 0x01};
   constexpr bf64::bytes expected{0x96, 0xd6, 0xc9, 0x8c, 0x53, 0x13, 0x0c, 0x49};
@@ -83,10 +83,10 @@ BOOST_AUTO_TEST_CASE(test_bf64_test_vectors) {
   bf64 r{rhs};
 
   const auto o = (l * r).as_uint8();
-  BOOST_TEST(o == expected);
+  CHECK(o == expected);
 }
 
-BOOST_AUTO_TEST_CASE(test_bf64_tv) {
+TEST_CASE("fields_bf64/test_bf64_tv", "[fields_bf64]") {
   for (size_t offset = 0; offset < enc_poly64_vec_xs.size(); offset += sizeof(bf64::bytes)) {
     bf64::bytes tmp;
     std::copy(enc_poly64_vec_xs.begin() + offset, enc_poly64_vec_xs.begin() + offset + tmp.size(),
@@ -99,8 +99,8 @@ BOOST_AUTO_TEST_CASE(test_bf64_tv) {
               enc_poly64_vec_products.begin() + offset + tmp.size(), tmp.begin());
     bf64 prod{tmp};
 
-    BOOST_TEST(lhs * rhs == prod);
+    CHECK(lhs * rhs == prod);
   }
 }
 
-BOOST_AUTO_TEST_SUITE_END()
+} // namespace fields_bf64

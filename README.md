@@ -10,13 +10,13 @@ For building:
 * `ninja` (depending on the build system generator selected via `meson`)
 
 For tests (all optional):
-* `boost` (unit test framework) for additional tests
+* `Catch2` version 3.3. or newer for additional tests
 * `NTL` for additional tests
 
 On Debian-based Linux distributions:
 ```sh
 apt install meson ninja-build # for build dependencies
-apt install pkgconf libboost-test-dev libntl-dev # for test dependencies
+apt install pkgconf catch2 libntl-dev # for test dependencies
 ```
 
 Both `meson` and `ninja` are also available via PyPI:

@@ -13,9 +13,10 @@
 #include "fields.hpp"
 #include "randomness.h"
 
-#include <boost/test/unit_test.hpp>
+#include "catch2_helpers.hpp"
 #include <algorithm>
-#include <boost/test/data/test_case.hpp>
+#include <catch2/generators/catch_generators.hpp>
+#include <catch2/generators/catch_generators_range.hpp>
 #include <array>
 #include <iterator>
 
@@ -51,11 +52,11 @@ namespace {
 
 } // namespace
 
-BOOST_AUTO_TEST_SUITE(universal_hashing)
+namespace universal_hashing {
 
 namespace tv = universal_hashing_tvs;
 
-BOOST_AUTO_TEST_CASE(test_zk_hash_128_7) {
+FAEST_FIELD_TEST_CASE("universal_hashing/test_zk_hash_128_7", "universal_hashing") {
   std::array<uint8_t, 3 * BF128_NUM_BYTES + 8> seed;
   rand_bytes(seed.data(), seed.size());
 
@@ -97,17 +98,19 @@ BOOST_AUTO_TEST_CASE(test_zk_hash_128_7) {
     std::array<uint8_t, BF128_NUM_BYTES> expected{};
     zk_hash_128_finalize(expected.data(), &single[stream], &masks[stream]);
     const uint8_t* actual = stream == 0 ? a0.data() : a1.data() + (stream - 1) * BF128_NUM_BYTES;
-    BOOST_TEST_CONTEXT("stream " << stream) {
+    {
+    INFO("stream " << stream);
       for (size_t byte = 0; byte != expected.size(); ++byte) {
-        BOOST_TEST_CONTEXT("byte " << byte) {
-          BOOST_TEST(actual[byte] == expected[byte]);
+        {
+    INFO("byte " << byte);
+          CHECK(actual[byte] == expected[byte]);
         }
       }
     }
   }
 }
 
-BOOST_AUTO_TEST_CASE(test_zk_hash_192_7) {
+FAEST_FIELD_TEST_CASE("universal_hashing/test_zk_hash_192_7", "universal_hashing") {
   std::array<uint8_t, 3 * BF192_NUM_BYTES + 8> seed;
   rand_bytes(seed.data(), seed.size());
 
@@ -149,17 +152,19 @@ BOOST_AUTO_TEST_CASE(test_zk_hash_192_7) {
     std::array<uint8_t, BF192_NUM_BYTES> expected{};
     zk_hash_192_finalize(expected.data(), &single[stream], &masks[stream]);
     const uint8_t* actual = stream == 0 ? a0.data() : a1.data() + (stream - 1) * BF192_NUM_BYTES;
-    BOOST_TEST_CONTEXT("stream " << stream) {
+    {
+    INFO("stream " << stream);
       for (size_t byte = 0; byte != expected.size(); ++byte) {
-        BOOST_TEST_CONTEXT("byte " << byte) {
-          BOOST_TEST(actual[byte] == expected[byte]);
+        {
+    INFO("byte " << byte);
+          CHECK(actual[byte] == expected[byte]);
         }
       }
     }
   }
 }
 
-BOOST_AUTO_TEST_CASE(test_zk_hash_256_7) {
+FAEST_FIELD_TEST_CASE("universal_hashing/test_zk_hash_256_7", "universal_hashing") {
   std::array<uint8_t, 3 * BF256_NUM_BYTES + 8> seed;
   rand_bytes(seed.data(), seed.size());
 
@@ -201,17 +206,19 @@ BOOST_AUTO_TEST_CASE(test_zk_hash_256_7) {
     std::array<uint8_t, BF256_NUM_BYTES> expected{};
     zk_hash_256_finalize(expected.data(), &single[stream], &masks[stream]);
     const uint8_t* actual = stream == 0 ? a0.data() : a1.data() + (stream - 1) * BF256_NUM_BYTES;
-    BOOST_TEST_CONTEXT("stream " << stream) {
+    {
+    INFO("stream " << stream);
       for (size_t byte = 0; byte != expected.size(); ++byte) {
-        BOOST_TEST_CONTEXT("byte " << byte) {
-          BOOST_TEST(actual[byte] == expected[byte]);
+        {
+    INFO("byte " << byte);
+          CHECK(actual[byte] == expected[byte]);
         }
       }
     }
   }
 }
 
-BOOST_AUTO_TEST_CASE(test_zk_hash_128) {
+FAEST_FIELD_TEST_CASE("universal_hashing/test_zk_hash_128", "universal_hashing") {
   std::array<uint8_t, (3 * 128 + 64) / 8> sd{};
   rand_bytes(sd.data(), sd.size());
 
@@ -222,10 +229,10 @@ BOOST_AUTO_TEST_CASE(test_zk_hash_128) {
 
   std::array<uint8_t, 128 / 8> digest{};
   zk_hash_128(digest.data(), sd.data(), x, tv::xs);
-  BOOST_TEST(digest != decltype(digest){});
+  CHECK(digest != decltype(digest){});
 }
 
-BOOST_AUTO_TEST_CASE(test_zk_hash_192) {
+FAEST_FIELD_TEST_CASE("universal_hashing/test_zk_hash_192", "universal_hashing") {
   std::array<uint8_t, (3 * 192 + 64) / 8> sd{};
   rand_bytes(sd.data(), sd.size());
 
@@ -236,10 +243,10 @@ BOOST_AUTO_TEST_CASE(test_zk_hash_192) {
 
   std::array<uint8_t, 192 / 8> digest{};
   zk_hash_192(digest.data(), sd.data(), x, tv::xs);
-  BOOST_TEST(digest != decltype(digest){});
+  CHECK(digest != decltype(digest){});
 }
 
-BOOST_AUTO_TEST_CASE(test_zk_hash_256) {
+FAEST_FIELD_TEST_CASE("universal_hashing/test_zk_hash_256", "universal_hashing") {
   std::array<uint8_t, (3 * 256 + 64) / 8> sd{};
   rand_bytes(sd.data(), sd.size());
 
@@ -250,12 +257,12 @@ BOOST_AUTO_TEST_CASE(test_zk_hash_256) {
 
   std::array<uint8_t, 256 / 8> digest{};
   zk_hash_256(digest.data(), sd.data(), x, tv::xs);
-  BOOST_TEST(digest != decltype(digest){});
+  CHECK(digest != decltype(digest){});
 }
 
-using boost::unit_test::data::xrange;
 
-BOOST_DATA_TEST_CASE(test_zk_hash_128_tv, xrange(tv::TEST_VECTORS), i) {
+FAEST_FIELD_TEST_CASE("universal_hashing/test_zk_hash_128_tv", "universal_hashing") {
+  const auto i = GENERATE(Catch::Generators::range(size_t{0}, tv::TEST_VECTORS));
   bf128_t x[tv::xs + 1];
   for (unsigned int j = 0; j != tv::xs + 1; ++j) {
     bf128::bytes tmp;
@@ -274,10 +281,11 @@ BOOST_DATA_TEST_CASE(test_zk_hash_128_tv, xrange(tv::TEST_VECTORS), i) {
   zk_hash_128(digest.data(),
               tv::zk_hash_128_sd.data() + i * (3 * sizeof(bf128::bytes) + sizeof(bf64::bytes)), x,
               tv::xs);
-  BOOST_TEST(digest == expected_digest);
+  CHECK(digest == expected_digest);
 }
 
-BOOST_DATA_TEST_CASE(test_zk_hash_192_tv, xrange(tv::TEST_VECTORS), i) {
+FAEST_FIELD_TEST_CASE("universal_hashing/test_zk_hash_192_tv", "universal_hashing") {
+  const auto i = GENERATE(Catch::Generators::range(size_t{0}, tv::TEST_VECTORS));
   bf192_t x[tv::xs + 1];
   for (unsigned int j = 0; j != tv::xs + 1; ++j) {
     bf192::bytes tmp;
@@ -296,10 +304,11 @@ BOOST_DATA_TEST_CASE(test_zk_hash_192_tv, xrange(tv::TEST_VECTORS), i) {
   zk_hash_192(digest.data(),
               tv::zk_hash_192_sd.data() + i * (3 * sizeof(bf192::bytes) + sizeof(bf64::bytes)), x,
               tv::xs);
-  BOOST_TEST(digest == expected_digest);
+  CHECK(digest == expected_digest);
 }
 
-BOOST_DATA_TEST_CASE(test_zk_hash_256_tv, xrange(tv::TEST_VECTORS), i) {
+FAEST_FIELD_TEST_CASE("universal_hashing/test_zk_hash_256_tv", "universal_hashing") {
+  const auto i = GENERATE(Catch::Generators::range(size_t{0}, tv::TEST_VECTORS));
   bf256_t x[tv::xs + 1];
   for (unsigned int j = 0; j != tv::xs + 1; ++j) {
     bf256::bytes tmp;
@@ -318,9 +327,9 @@ BOOST_DATA_TEST_CASE(test_zk_hash_256_tv, xrange(tv::TEST_VECTORS), i) {
   zk_hash_256(digest.data(),
               tv::zk_hash_256_sd.data() + i * (3 * sizeof(bf256::bytes) + sizeof(bf64::bytes)), x,
               tv::xs);
-  BOOST_TEST(digest == expected_digest);
+  CHECK(digest == expected_digest);
 }
 
-BOOST_AUTO_TEST_SUITE_END()
+} // namespace universal_hashing
 
 FAEST_FIELD_TEST_END

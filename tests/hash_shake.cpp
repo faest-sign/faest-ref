@@ -9,11 +9,11 @@
 #include "hash_shake.h"
 
 #include <array>
-#include <boost/test/unit_test.hpp>
+#include "catch2_helpers.hpp"
 
-BOOST_AUTO_TEST_SUITE(hash_shake)
+namespace hash_shake {
 
-BOOST_AUTO_TEST_CASE(shake_256) {
+TEST_CASE("hash_shake/shake_256", "[hash_shake]") {
   constexpr std::array<uint8_t, 2> data1{0xab, 0xcd};
   constexpr uint32_t data2{0x1234};
 
@@ -34,8 +34,8 @@ BOOST_AUTO_TEST_CASE(shake_256) {
   hash_squeeze(&ctx, output2.data(), output2.size());
   hash_clear(&ctx);
 
-  BOOST_TEST(output1 == expected_output);
-  BOOST_TEST(output2 != expected_output);
+  CHECK(output1 == expected_output);
+  CHECK(output2 != expected_output);
 }
 
-BOOST_AUTO_TEST_SUITE_END()
+} // namespace hash_shake
