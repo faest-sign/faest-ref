@@ -23,6 +23,20 @@
 #define leaf_hash_192 FAEST_BACKEND_SYMBOL(leaf_hash_192)
 #define leaf_hash_256 FAEST_BACKEND_SYMBOL(leaf_hash_256)
 
+// Field representations and contexts must remain distinct across backends.
+#define bf128_t FAEST_BACKEND_SYMBOL(bf128_t)
+#define bf192_t FAEST_BACKEND_SYMBOL(bf192_t)
+#define bf256_t FAEST_BACKEND_SYMBOL(bf256_t)
+#define bf384_t FAEST_BACKEND_SYMBOL(bf384_t)
+#define bf576_t FAEST_BACKEND_SYMBOL(bf576_t)
+#define bf768_t FAEST_BACKEND_SYMBOL(bf768_t)
+#define zk_hash_128_ctx FAEST_BACKEND_SYMBOL(zk_hash_128_ctx)
+#define zk_hash_128_7_ctx FAEST_BACKEND_SYMBOL(zk_hash_128_7_ctx)
+#define zk_hash_192_ctx FAEST_BACKEND_SYMBOL(zk_hash_192_ctx)
+#define zk_hash_192_7_ctx FAEST_BACKEND_SYMBOL(zk_hash_192_7_ctx)
+#define zk_hash_256_ctx FAEST_BACKEND_SYMBOL(zk_hash_256_ctx)
+#define zk_hash_256_7_ctx FAEST_BACKEND_SYMBOL(zk_hash_256_7_ctx)
+
 // Set when building the u64 backend for tests.
 #if !defined(FAEST_FIELD_BACKEND_RAW)
 #define bf128_add FAEST_BACKEND_SYMBOL(bf128_add)
