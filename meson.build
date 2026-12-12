@@ -229,7 +229,7 @@ conf_data.set(
 )
 
 # check if compiler supports PCLMUL
-pclmul_flag = cc.get_supported_arguments('-mpclmul')
+pclmul_flag = cc.get_supported_arguments('-mpclmul') + sse2_flag
 supports_pclmul = cc.links(
   '''
 #include <wmmintrin.h>
@@ -245,7 +245,7 @@ int main() {
 conf_data.set('HAVE_PCLMUL', supports_pclmul)
 
 # check if compiler supports VPCLMULQDQ
-vpclmulqdq_flag = cc.get_supported_arguments('-mvpclmulqdq') + pclmul_flag
+vpclmulqdq_flag = cc.get_supported_arguments('-mvpclmulqdq') + pclmul_flag + avx2_flag
 supports_vpclmulqdq = cc.links(
   '''
 #include <immintrin.h>
@@ -257,7 +257,7 @@ int main() {
 }
 ''',
   name: 'compiler supports VPCLMULQDQ',
-  args: [vpclmulqdq_flag, cc.get_supported_arguments('-mavx')],
+  args: vpclmulqdq_flag,
 )
 conf_data.set('HAVE_VPCLMULQDQ', supports_vpclmulqdq)
 
