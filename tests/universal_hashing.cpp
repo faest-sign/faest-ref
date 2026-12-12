@@ -16,6 +16,7 @@
 #include <algorithm>
 #include <boost/test/data/test_case.hpp>
 #include <array>
+#include <iterator>
 
 FAEST_FIELD_TEST_BEGIN
 
@@ -56,13 +57,13 @@ BOOST_AUTO_TEST_CASE(test_zk_hash_128) {
   std::array<uint8_t, (3 * 128 + 64) / 8> sd{};
   rand_bytes(sd.data(), sd.size());
 
-  std::array<bf128_t, xs + 1> x;
-  for (unsigned int i = 0; i != x.size(); ++i) {
+  bf128_t x[xs + 1];
+  for (unsigned int i = 0; i != std::size(x); ++i) {
     x[i] = bf128::random().as_internal();
   }
 
   std::array<uint8_t, 128 / 8> digest{};
-  zk_hash_128(digest.data(), sd.data(), x.data(), xs);
+  zk_hash_128(digest.data(), sd.data(), x, xs);
   BOOST_TEST(digest != decltype(digest){});
 }
 
@@ -70,13 +71,13 @@ BOOST_AUTO_TEST_CASE(test_zk_hash_192) {
   std::array<uint8_t, (3 * 192 + 64) / 8> sd{};
   rand_bytes(sd.data(), sd.size());
 
-  std::array<bf192_t, xs + 1> x;
-  for (unsigned int i = 0; i != x.size(); ++i) {
+  bf192_t x[xs + 1];
+  for (unsigned int i = 0; i != std::size(x); ++i) {
     x[i] = bf192::random().as_internal();
   }
 
   std::array<uint8_t, 192 / 8> digest{};
-  zk_hash_192(digest.data(), sd.data(), x.data(), xs);
+  zk_hash_192(digest.data(), sd.data(), x, xs);
   BOOST_TEST(digest != decltype(digest){});
 }
 
@@ -84,13 +85,13 @@ BOOST_AUTO_TEST_CASE(test_zk_hash_256) {
   std::array<uint8_t, (3 * 256 + 64) / 8> sd{};
   rand_bytes(sd.data(), sd.size());
 
-  std::array<bf256_t, xs + 1> x;
-  for (unsigned int i = 0; i != x.size(); ++i) {
+  bf256_t x[xs + 1];
+  for (unsigned int i = 0; i != std::size(x); ++i) {
     x[i] = bf256::random().as_internal();
   }
 
   std::array<uint8_t, 256 / 8> digest{};
-  zk_hash_256(digest.data(), sd.data(), x.data(), xs);
+  zk_hash_256(digest.data(), sd.data(), x, xs);
   BOOST_TEST(digest != decltype(digest){});
 }
 
@@ -386,7 +387,7 @@ namespace {
 using boost::unit_test::data::xrange;
 
 BOOST_DATA_TEST_CASE(test_zk_hash_128_tv, xrange(TEST_VECTORS), i) {
-  std::array<bf128_t, xs + 1> x;
+  bf128_t x[xs + 1];
   for (unsigned int j = 0; j != xs + 1; ++j) {
     bf128::bytes tmp;
     std::copy(zk_hash_128_xs.data() + i * (xs * sizeof(bf128::bytes)) + j * sizeof(bf128::bytes),
@@ -401,12 +402,12 @@ BOOST_DATA_TEST_CASE(test_zk_hash_128_tv, xrange(TEST_VECTORS), i) {
             zk_hash_128_digest.data() + (i + 1) * sizeof(bf128::bytes), expected_digest.begin());
   zk_hash_128(digest.data(),
               zk_hash_128_sd.data() + i * (3 * sizeof(bf128::bytes) + sizeof(bf64::bytes)),
-              x.data(), xs);
+              x, xs);
   BOOST_TEST(digest == expected_digest);
 }
 
 BOOST_DATA_TEST_CASE(test_zk_hash_192_tv, xrange(TEST_VECTORS), i) {
-  std::array<bf192_t, xs + 1> x;
+  bf192_t x[xs + 1];
   for (unsigned int j = 0; j != xs + 1; ++j) {
     bf192::bytes tmp;
     std::copy(zk_hash_192_xs.data() + i * (xs * sizeof(bf192::bytes)) + j * sizeof(bf192::bytes),
@@ -421,12 +422,12 @@ BOOST_DATA_TEST_CASE(test_zk_hash_192_tv, xrange(TEST_VECTORS), i) {
             zk_hash_192_digest.data() + (i + 1) * sizeof(bf192::bytes), expected_digest.begin());
   zk_hash_192(digest.data(),
               zk_hash_192_sd.data() + i * (3 * sizeof(bf192::bytes) + sizeof(bf64::bytes)),
-              x.data(), xs);
+              x, xs);
   BOOST_TEST(digest == expected_digest);
 }
 
 BOOST_DATA_TEST_CASE(test_zk_hash_256_tv, xrange(TEST_VECTORS), i) {
-  std::array<bf256_t, xs + 1> x;
+  bf256_t x[xs + 1];
   for (unsigned int j = 0; j != xs + 1; ++j) {
     bf256::bytes tmp;
     std::copy(zk_hash_256_xs.data() + i * (xs * sizeof(bf256::bytes)) + j * sizeof(bf256::bytes),
@@ -441,7 +442,7 @@ BOOST_DATA_TEST_CASE(test_zk_hash_256_tv, xrange(TEST_VECTORS), i) {
             zk_hash_256_digest.data() + (i + 1) * sizeof(bf256::bytes), expected_digest.begin());
   zk_hash_256(digest.data(),
               zk_hash_256_sd.data() + i * (3 * sizeof(bf256::bytes) + sizeof(bf64::bytes)),
-              x.data(), xs);
+              x, xs);
   BOOST_TEST(digest == expected_digest);
 }
 

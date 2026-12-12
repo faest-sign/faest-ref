@@ -1420,11 +1420,11 @@ BOOST_AUTO_TEST_CASE(test_bf128_byte_combine_invariants) {
   BOOST_TEST(bf128::byte_combine_bits(0) == bf128::zero());
   BOOST_TEST(bf128::byte_combine_bits(1) == bf128::one());
 
-  std::array<bf128_t, 8> all_zeroes;
+  bf128_t all_zeroes[8];
   for (auto& x : all_zeroes) {
     x = bf128::zero().as_internal();
   }
-  BOOST_TEST(bf128::byte_combine(all_zeroes.data()) == bf128::zero());
+  BOOST_TEST(bf128::byte_combine(all_zeroes) == bf128::zero());
 }
 
 BOOST_AUTO_TEST_CASE(test_bf128_byte_combine_bits) {
@@ -1444,11 +1444,11 @@ BOOST_AUTO_TEST_CASE(test_bf192_byte_combine_invariants) {
   BOOST_TEST(bf192::byte_combine_bits(0) == bf192::zero());
   BOOST_TEST(bf192::byte_combine_bits(1) == bf192::one());
 
-  std::array<bf192_t, 8> all_zeroes;
+  bf192_t all_zeroes[8];
   for (auto& x : all_zeroes) {
     x = bf192::zero().as_internal();
   }
-  BOOST_TEST(bf192::byte_combine(all_zeroes.data()) == bf192::zero());
+  BOOST_TEST(bf192::byte_combine(all_zeroes) == bf192::zero());
 }
 
 BOOST_AUTO_TEST_CASE(test_bf192_byte_combine_bits) {
@@ -1468,11 +1468,11 @@ BOOST_AUTO_TEST_CASE(test_bf256_byte_combine_invariants) {
   BOOST_TEST(bf256::byte_combine_bits(0) == bf256::zero());
   BOOST_TEST(bf256::byte_combine_bits(1) == bf256::one());
 
-  std::array<bf256_t, 8> all_zeroes;
+  bf256_t all_zeroes[8];
   for (auto& x : all_zeroes) {
     x = bf256::zero().as_internal();
   }
-  BOOST_TEST(bf256::byte_combine(all_zeroes.data()) == bf256::zero());
+  BOOST_TEST(bf256::byte_combine(all_zeroes) == bf256::zero());
 }
 
 BOOST_AUTO_TEST_CASE(test_bf256_byte_combine_bits) {
@@ -1630,13 +1630,13 @@ BOOST_AUTO_TEST_CASE(test_bf128_sum_poly_bits) {
   std::array<uint8_t, sizeof(bf128::bytes)> bits;
   rand_bytes(bits.data(), bits.size());
 
-  std::array<bf128_t, sizeof(bf128::bytes) * 8> bf_bits;
+  bf128_t bf_bits[sizeof(bf128::bytes) * 8];
   for (unsigned int i = 0; i != sizeof(bf128::bytes) * 8; ++i) {
     bf_bits[i] = bf128::from_bit(ptr_get_bit(bits.data(), i)).as_internal();
   }
 
   bf128 sum   = bf128::sum_poly_bits(bits.data());
-  bf128 check = bf128::sum_poly(bf_bits.data());
+  bf128 check = bf128::sum_poly(bf_bits);
   BOOST_TEST(sum == check);
 }
 
@@ -1662,13 +1662,13 @@ BOOST_AUTO_TEST_CASE(test_bf192_sum_poly_bits) {
   std::array<uint8_t, sizeof(bf192::bytes)> bits;
   rand_bytes(bits.data(), bits.size());
 
-  std::array<bf192_t, sizeof(bf192::bytes) * 8> bf_bits;
+  bf192_t bf_bits[sizeof(bf192::bytes) * 8];
   for (unsigned int i = 0; i != sizeof(bf192::bytes) * 8; ++i) {
     bf_bits[i] = bf192::from_bit(ptr_get_bit(bits.data(), i)).as_internal();
   }
 
   bf192 sum   = bf192::sum_poly_bits(bits.data());
-  bf192 check = bf192::sum_poly(bf_bits.data());
+  bf192 check = bf192::sum_poly(bf_bits);
   BOOST_TEST(sum == check);
 }
 
@@ -1694,24 +1694,24 @@ BOOST_AUTO_TEST_CASE(test_bf256_sum_poly_bits) {
   std::array<uint8_t, sizeof(bf256::bytes)> bits;
   rand_bytes(bits.data(), bits.size());
 
-  std::array<bf256_t, sizeof(bf256::bytes) * 8> bf_bits;
+  bf256_t bf_bits[sizeof(bf256::bytes) * 8];
   for (unsigned int i = 0; i != sizeof(bf256::bytes) * 8; ++i) {
     bf_bits[i] = bf256::from_bit(ptr_get_bit(bits.data(), i)).as_internal();
   }
 
   bf256 sum   = bf256::sum_poly_bits(bits.data());
-  bf256 check = bf256::sum_poly(bf_bits.data());
+  bf256 check = bf256::sum_poly(bf_bits);
   BOOST_TEST(sum == check);
 }
 
 BOOST_AUTO_TEST_CASE(test_bf128_sq_bit) {
-  std::array<bf128_t, 8> in, out;
+  bf128_t in[8], out[8];
   for (auto& v : in) {
     v = bf128::random().as_internal();
   }
 
-  bf128_sq_bit(out.data(), in.data());
-  bf128_sq_bit_inplace(in.data());
+  bf128_sq_bit(out, in);
+  bf128_sq_bit_inplace(in);
   BOOST_TEST(bf128{in[0]} == bf128{out[0]});
   BOOST_TEST(bf128{in[1]} == bf128{out[1]});
   BOOST_TEST(bf128{in[2]} == bf128{out[2]});
@@ -1723,13 +1723,13 @@ BOOST_AUTO_TEST_CASE(test_bf128_sq_bit) {
 }
 
 BOOST_AUTO_TEST_CASE(test_bf192_sq_bit) {
-  std::array<bf192_t, 8> in, out;
+  bf192_t in[8], out[8];
   for (auto& v : in) {
     v = bf192::random().as_internal();
   }
 
-  bf192_sq_bit(out.data(), in.data());
-  bf192_sq_bit_inplace(in.data());
+  bf192_sq_bit(out, in);
+  bf192_sq_bit_inplace(in);
   BOOST_TEST(bf192{in[0]} == bf192{out[0]});
   BOOST_TEST(bf192{in[1]} == bf192{out[1]});
   BOOST_TEST(bf192{in[2]} == bf192{out[2]});
@@ -1741,13 +1741,13 @@ BOOST_AUTO_TEST_CASE(test_bf192_sq_bit) {
 }
 
 BOOST_AUTO_TEST_CASE(test_bf256_sq_bit) {
-  std::array<bf256_t, 8> in, out;
+  bf256_t in[8], out[8];
   for (auto& v : in) {
     v = bf256::random().as_internal();
   }
 
-  bf256_sq_bit(out.data(), in.data());
-  bf256_sq_bit_inplace(in.data());
+  bf256_sq_bit(out, in);
+  bf256_sq_bit_inplace(in);
   BOOST_TEST(bf256{in[0]} == bf256{out[0]});
   BOOST_TEST(bf256{in[1]} == bf256{out[1]});
   BOOST_TEST(bf256{in[2]} == bf256{out[2]});
