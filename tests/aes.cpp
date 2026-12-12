@@ -10,10 +10,14 @@
 #endif
 
 #include "../aes.h"
+#include "field_dispatch.h"
+#include "parameters.h"
 
 #include "catch2_helpers.hpp"
+#include <algorithm>
 #include <array>
 #include <cstring>
+#include <random>
 #include <vector>
 
 #include "faest_tvs.hpp"
@@ -214,5 +218,118 @@ namespace aes {
     std::vector<uint8_t> expected_witness{tv::witness.begin(), tv::witness.end()};
     CHECK(expected_witness == witness);
   }
+
+#if defined(FAEST_RUNTIME_FIELDS)
+  namespace {
+    void check_constraints_match_u64(const faest_field_backend_t* backend) {
+      std::mt19937_64 rd{0x5eed};
+      std::uniform_int_distribution<unsigned int> distrib(0, 255);
+
+      const struct {
+        faest_paramid_t id;
+        const uint8_t* pk;
+        const uint8_t* witness;
+      } test_cases[] = {
+          {FAEST_128S, faest_tvs::faest_128s::pk.data(), faest_tvs::faest_128s::witness.data()},
+          {FAEST_192S, faest_tvs::faest_192s::pk.data(), faest_tvs::faest_192s::witness.data()},
+          {FAEST_256S, faest_tvs::faest_256s::pk.data(), faest_tvs::faest_256s::witness.data()},
+          {FAEST_EM_128S, faest_tvs::faest_em_128s::pk.data(),
+           faest_tvs::faest_em_128s::witness.data()},
+          {FAEST_EM_192S, faest_tvs::faest_em_192s::pk.data(),
+           faest_tvs::faest_em_192s::witness.data()},
+          {FAEST_EM_256S, faest_tvs::faest_em_256s::pk.data(),
+           faest_tvs::faest_em_256s::witness.data()},
+      };
+
+      for (const auto& tv : test_cases) {
+        const auto id      = tv.id;
+        const auto* params = faest_get_paramset(id);
+        const size_t bytes = params->lambda / 8;
+
+        std::vector<uint8_t> matrix_data(params->ell * bytes);
+        const byte_matrix_t matrix{matrix_data.data(), bytes};
+        std::vector<uint8_t> witness((params->ell + 7) / 8);
+        std::vector<uint8_t> in(params->owf_input_size);
+        std::vector<uint8_t> out(params->owf_output_size);
+        std::vector<uint8_t> u((D_ZK - 1) * bytes);
+        std::vector<uint8_t> v(D_ZK * bytes), challenge(3 * bytes + 8);
+        std::vector<uint8_t> delta(bytes), a0(bytes), a1((D_ZK - 1) * bytes);
+        std::vector<uint8_t> expected_a0(bytes), expected_a1((D_ZK - 1) * bytes);
+        std::vector<uint8_t> actual(bytes);
+        std::vector<uint8_t> expected(bytes);
+        for (auto* buffer : {&matrix_data, &challenge, &delta}) {
+          std::generate(buffer->begin(), buffer->end(),
+                        [&rd, &distrib] { return static_cast<uint8_t>(distrib(rd)); });
+        }
+        std::copy_n(tv.witness, witness.size(), witness.begin());
+        std::copy_n(tv.pk, in.size(), in.begin());
+        std::copy_n(tv.pk + in.size(), out.size(), out.begin());
+
+        const auto prover = [params](const faest_field_backend_t* candidate) {
+          return params->lambda == 128   ? candidate->aes_128_prover
+                 : params->lambda == 192 ? candidate->aes_192_prover
+                                         : candidate->aes_256_prover;
+        };
+        const auto verifier = [params](const faest_field_backend_t* candidate) {
+          return params->lambda == 128   ? candidate->aes_128_verifier
+                 : params->lambda == 192 ? candidate->aes_192_verifier
+                                         : candidate->aes_256_verifier;
+        };
+
+        const auto u64_prover   = prover(&faest_backend_u64);
+        const auto u64_verifier = verifier(&faest_backend_u64);
+        u64_prover(expected_a0.data(), expected_a1.data(), witness.data(), &matrix, u.data(),
+                   v.data(), in.data(), out.data(), challenge.data(), params);
+        u64_verifier(expected.data(), witness.data(), &matrix, v.data(), in.data(), out.data(),
+                     challenge.data(), delta.data(), expected_a1.data(), params);
+        {
+          INFO("reference u64, parameter set " << faest_get_param_name(id));
+          CHECK(expected == expected_a0);
+        }
+
+        {
+          INFO("backend " << backend->name << ", parameter set " << faest_get_param_name(id));
+          prover(backend)(a0.data(), a1.data(), witness.data(), &matrix, u.data(), v.data(),
+                          in.data(), out.data(), challenge.data(), params);
+          CHECK(a0 == expected_a0);
+          CHECK(a1 == expected_a1);
+          // Use the reference proof coefficients to check the verifier independently.
+          verifier(backend)(actual.data(), witness.data(), &matrix, v.data(), in.data(), out.data(),
+                            challenge.data(), delta.data(), expected_a1.data(), params);
+          CHECK(actual == expected);
+        }
+      }
+    }
+
+  } // namespace
+
+#define FAEST_AES_BACKEND_TEST(name)                                                               \
+  TEST_CASE("aes/constraints_match_u64/" #name, "[aes]") {                                         \
+    if (!faest_is_field_backend_supported(#name)) {                                                \
+      SKIP("unsupported field backend: " << #name);                                                \
+    }                                                                                              \
+    check_constraints_match_u64(&faest_backend_##name);                                            \
+  }
+
+  FAEST_AES_BACKEND_TEST(u64)
+#if defined(FAEST_HAVE_BACKEND_VECTOR)
+  FAEST_AES_BACKEND_TEST(vector)
+#endif
+#if defined(FAEST_HAVE_BACKEND_SSE2)
+  FAEST_AES_BACKEND_TEST(sse2)
+#endif
+#if defined(FAEST_HAVE_BACKEND_AVX2)
+  FAEST_AES_BACKEND_TEST(avx2)
+#endif
+#if defined(FAEST_HAVE_BACKEND_AVX512)
+  FAEST_AES_BACKEND_TEST(avx512)
+#endif
+#if defined(FAEST_HAVE_BACKEND_NEON)
+  FAEST_AES_BACKEND_TEST(neon)
+#endif
+
+#undef FAEST_AES_BACKEND_TEST
+
+#endif
 
 } // namespace aes
