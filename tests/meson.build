@@ -7,7 +7,6 @@ if boost_test.found()
     # 'aes_prove.cpp',
     'bavc.cpp',
     'extended_tests.cpp',
-    'field_backend_support.cpp',
     'fields_bf64.cpp',
     'fields_bf8.cpp',
     'hash_shake.cpp',
@@ -52,10 +51,14 @@ if boost_test.found()
       endif
       backend_tests = static_library(
         'field_tests_' + backend[0],
-        files('fields.cpp', 'vole_hash.cpp', 'leaf_hash.cpp', 'universal_hashing.cpp'),
+        files(
+          'fields.cpp',
+          'leaf_hash.cpp',
+          'universal_hashing.cpp',
+          'vole_hash.cpp',
+        ),
         dependencies: [boost_test] + test_deps,
         include_directories: include_directories,
-        # Field wrappers carry target attributes; registration uses the baseline ISA.
         cpp_args: backend_test_defines + cpp_flags,
         override_options: ['b_lto=false'],
       )
@@ -169,7 +172,11 @@ if boost_test.found()
     )
   endif
   if fields_impl == 'auto'
-    test('Field backend support', extended_tests, args: ['-t', 'field_backend_support'])
+    test(
+      'Field backend support',
+      extended_tests,
+      args: ['-t', 'field_backend_support'],
+    )
     foreach backend : field_backends
       foreach suite : [
         ['Fields', 'fields'],
