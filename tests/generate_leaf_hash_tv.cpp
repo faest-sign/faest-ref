@@ -16,7 +16,7 @@
 
 int main() {
   std::mt19937_64 rd{0x5eed};
-  std::uniform_int_distribution<uint8_t> distrib(0, 255);
+  std::uniform_int_distribution<unsigned int> distrib(0, 255);
 
   std::cout << "#ifndef TESTS_LEAF_HASH_TVS_HPP\n";
   std::cout << "#define TESTS_LEAF_HASH_TVS_HPP\n\n";
@@ -29,8 +29,10 @@ int main() {
     x.resize(lambda / 8 * 4);
     output.resize(lambda / 8 * 3, 0);
 
-    std::generate(uhash.begin(), uhash.end(), [&rd, &distrib] { return distrib(rd); });
-    std::generate(x.begin(), x.end(), [&rd, &distrib] { return distrib(rd); });
+    std::generate(uhash.begin(), uhash.end(),
+                  [&rd, &distrib] { return static_cast<uint8_t>(distrib(rd)); });
+    std::generate(x.begin(), x.end(),
+                  [&rd, &distrib] { return static_cast<uint8_t>(distrib(rd)); });
 
     if (lambda == 256) {
       leaf_hash_256(output.data(), uhash.data(), x.data());

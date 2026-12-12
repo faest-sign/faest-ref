@@ -15,9 +15,11 @@
 void rand_bytes(std::vector<uint8_t>& v) {
   std::random_device r;
   std::default_random_engine rand_engine(r());
-  std::uniform_int_distribution<uint8_t> dist_byte(0, 0xff);
+  std::uniform_int_distribution<unsigned int> dist_byte(0, 0xff);
 
-  std::generate(v.begin(), v.end(), [&rand_engine, &dist_byte] { return dist_byte(rand_engine); });
+  std::generate(v.begin(), v.end(), [&rand_engine, &dist_byte] {
+    return static_cast<uint8_t>(dist_byte(rand_engine));
+  });
 }
 
 std::array<uint8_t, 64> hash_array(const uint8_t* data, size_t len) {

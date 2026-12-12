@@ -20,7 +20,7 @@
 
 int main() {
   std::mt19937_64 rd{0x5eed};
-  std::uniform_int_distribution<uint8_t> dist(0, 0xff);
+  std::uniform_int_distribution<unsigned int> dist(0, 0xff);
 
   std::cout << "#ifndef TESTS_FIELD_TVS_HPP\n";
   std::cout << "#define TESTS_FIELD_TVS_HPP\n\n";
@@ -40,7 +40,7 @@ int main() {
     std::vector<uint8_t> lhs(w_grind_bytes, 0);
     std::vector<uint8_t> res(lambda_bytes, 0);
 
-    std::generate(lhs.begin(), lhs.end(), [&rd, &dist] { return dist(rd); });
+    std::generate(lhs.begin(), lhs.end(), [&rd, &dist] { return static_cast<uint8_t>(dist(rd)); });
     for (size_t i = w_grind; i < w_grind_bytes * 8; ++i) {
       ptr_set_bit(lhs.data(), i, 0);
     }
@@ -50,7 +50,8 @@ int main() {
     print_named_array("res", "uint8_t", res);
 
     std::vector<uint8_t> unreduced((deg * 2 + 7) / 8, 0);
-    std::generate(unreduced.begin(), unreduced.end(), [&rd, &dist] { return dist(rd); });
+    std::generate(unreduced.begin(), unreduced.end(),
+                  [&rd, &dist] { return static_cast<uint8_t>(dist(rd)); });
     for (size_t i = deg * 2; i < unreduced.size() * 8; ++i) {
       ptr_set_bit(unreduced.data(), i, 0);
     }

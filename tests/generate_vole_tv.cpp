@@ -28,7 +28,7 @@ namespace {
 
 int main() {
   std::mt19937_64 mt{0x5eed};
-  std::uniform_int_distribution<uint8_t> dist(0, 0xff);
+  std::uniform_int_distribution<unsigned int> dist(0, 0xff);
 
   std::cout << "#ifndef TEST_VOLE_TVS_HPP\n";
   std::cout << "#define TEST_VOLE_TVS_HPP\n\n";
@@ -98,7 +98,8 @@ int main() {
     print_named_array("hashed_barV", "uint8_t", hash_array(v_bar));
 
     while (true) {
-      std::generate(chal.begin(), chal.end(), [&mt, &dist] { return dist(mt); });
+      std::generate(chal.begin(), chal.end(),
+                    [&mt, &dist] { return static_cast<uint8_t>(dist(mt)); });
 
       uint16_t i_delta[MAX_TAU];
       decode_all_chall_3(i_delta, chal.data(), &params);

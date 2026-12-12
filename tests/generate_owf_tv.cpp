@@ -18,7 +18,7 @@
 
 int main() {
   std::mt19937_64 rd{0x5eed};
-  std::uniform_int_distribution<uint8_t> distrib(0, 255);
+  std::uniform_int_distribution<unsigned int> distrib(0, 255);
 
   std::cout << "#ifndef TESTS_OWF_TVS_HPP\n";
   std::cout << "#define TESTS_OWF_TVS_HPP\n\n";
@@ -46,9 +46,11 @@ int main() {
 
     // sample keys as in keygen: bit 0 and bit 1 of the key must not both be set
     do {
-      std::generate(owf_key.begin(), owf_key.end(), [&rd, &distrib] { return distrib(rd); });
+      std::generate(owf_key.begin(), owf_key.end(),
+                    [&rd, &distrib] { return static_cast<uint8_t>(distrib(rd)); });
     } while ((owf_key[0] & 0x3) == 0x3);
-    std::generate(owf_input.begin(), owf_input.end(), [&rd, &distrib] { return distrib(rd); });
+    std::generate(owf_input.begin(), owf_input.end(),
+                  [&rd, &distrib] { return static_cast<uint8_t>(distrib(rd)); });
 
     switch (param_id) {
     case FAEST_128F:

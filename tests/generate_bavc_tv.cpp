@@ -28,7 +28,7 @@ namespace {
 
 int main() {
   std::mt19937_64 rd{0x5eed};
-  std::uniform_int_distribution<uint8_t> dist(0, 0xff);
+  std::uniform_int_distribution<unsigned int> dist(0, 0xff);
   std::uniform_int_distribution<uint32_t> dist_u32(0, std::numeric_limits<uint32_t>::max());
 
   std::cout << "#ifndef TESTS_BAVC_TVS_HPP\n";
@@ -100,9 +100,10 @@ int main() {
       uhash.resize(3 * lambda_bytes);
     }
 
-    std::generate(key.begin(), key.end(), [&rd, &dist] { return dist(rd); });
-    std::generate(iv.begin(), iv.end(), [&rd, &dist] { return dist(rd); });
-    std::generate(uhash.begin(), uhash.end(), [&rd, &dist] { return dist(rd); });
+    std::generate(key.begin(), key.end(), [&rd, &dist] { return static_cast<uint8_t>(dist(rd)); });
+    std::generate(iv.begin(), iv.end(), [&rd, &dist] { return static_cast<uint8_t>(dist(rd)); });
+    std::generate(uhash.begin(), uhash.end(),
+                  [&rd, &dist] { return static_cast<uint8_t>(dist(rd)); });
 
     const uint32_t tweak = dist_u32(rd);
     leaf_commit(sd.data(), com.data(), key.data(), iv.data(), tweak, uhash.data(), &params);
