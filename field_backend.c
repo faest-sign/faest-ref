@@ -13,12 +13,6 @@
 #include "vole_hash.h"
 #include "leaf_hash.h"
 
-#define FAEST_BACKEND_STRING_(name) #name
-#define FAEST_BACKEND_STRING(name) FAEST_BACKEND_STRING_(name)
-
-#define FAEST_BACKEND_TABLE_(name) faest_backend_##name
-#define FAEST_BACKEND_TABLE(name) FAEST_BACKEND_TABLE_(name)
-
 const faest_field_backend_t FAEST_BACKEND_TABLE(FAEST_FIELD_BACKEND) = {
 #if defined(FAEST_TESTS)
     FAEST_BACKEND_STRING(FAEST_FIELD_BACKEND),

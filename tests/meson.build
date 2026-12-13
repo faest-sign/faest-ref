@@ -15,16 +15,19 @@ if catch2_tests.found()
     'fields_bf8.cpp',
     'hash_shake.cpp',
     'instances.cpp',
-    'leaf_hash.cpp',
     'owf.cpp',
     'prg.cpp',
     'test_utils.cpp',
     'utils.cpp',
     'vole.cpp',
-    'vole_hash.cpp',
   )
   if fields_impl != 'auto'
-    test_sources += files('fields.cpp', 'universal_hashing.cpp')
+    test_sources += files(
+      'fields.cpp',
+      'leaf_hash.cpp',
+      'universal_hashing.cpp',
+      'vole_hash.cpp',
+    )
   endif
   test_deps = []
   test_defines = ['-DFAEST_TESTS']
@@ -49,12 +52,10 @@ if catch2_tests.found()
         '-DFAEST_FIELD_BACKEND=@0@'.format(backend),
         '-DFAEST_TEST_FIELD_BACKEND_@0@'.format(backend.to_upper()),
       ]
-      if backend == 'u64'
-        backend_test_defines += '-DFAEST_FIELD_BACKEND_RAW'
-      endif
       backend_tests = static_library(
         'field_tests_@0@'.format(backend),
         files(
+          'aes_prover_verifier.cpp',
           'fields.cpp',
           'leaf_hash.cpp',
           'universal_hashing.cpp',
@@ -123,29 +124,6 @@ if catch2_tests.found()
     timeout: 6000,
   )
   test(
-    'VOLE hashing',
-    extended_tests,
-    protocol: 'tap',
-    args: catch2_test_args + ['[vole_hashing]'],
-    timeout: 6000,
-  )
-  test(
-    'Leaf hashing',
-    extended_tests,
-    protocol: 'tap',
-    args: catch2_test_args + ['[leaf_hashing]'],
-    timeout: 6000,
-  )
-  if fields_impl != 'auto'
-    test(
-      'Universal hashing',
-      extended_tests,
-      protocol: 'tap',
-      args: catch2_test_args + ['[universal_hashing]'],
-      timeout: 6000,
-    )
-  endif
-  test(
     'Utils',
     extended_tests,
     protocol: 'tap',
@@ -188,15 +166,39 @@ if catch2_tests.found()
       args: catch2_test_args + ['[fields]'],
       timeout: 6000,
     )
-  endif
-  if fields_impl == 'auto'
+    test(
+      'VOLE hashing',
+      extended_tests,
+      protocol: 'tap',
+      args: catch2_test_args + ['[vole_hashing]'],
+      timeout: 6000,
+    )
+    test(
+      'Leaf hashing',
+      extended_tests,
+      protocol: 'tap',
+      args: catch2_test_args + ['[leaf_hashing]'],
+      timeout: 6000,
+    )
+    test(
+      'Universal hashing',
+      extended_tests,
+      protocol: 'tap',
+      args: catch2_test_args + ['[universal_hashing]'],
+      timeout: 6000,
+    )
+  else
     foreach backend : field_backends
-      foreach suite : [
+      suites = [
         ['Fields', 'fields'],
         ['VOLE hashing', 'vole_hashing'],
         ['Leaf hashing', 'leaf_hashing'],
         ['ZK hashing', 'universal_hashing'],
       ]
+      if backend != 'u64'
+        suites += [['AES prover/verifier', 'aes_prover_verifier']]
+      endif
+      foreach suite : suites
         test(
           '@0@ (@1@)'.format(suite[0], backend),
           extended_tests,

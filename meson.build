@@ -1060,9 +1060,6 @@ if fields_impl == 'auto'
       mode_defines = backend_defines
       if mode == 'test'
         mode_defines += '-DFAEST_TESTS'
-        if backend == 'u64'
-          mode_defines += '-DFAEST_FIELD_BACKEND_RAW'
-        endif
       endif
       backend_library = static_library(
         'faest_fields_@0@_@1@'.format(backend, mode),
@@ -1087,6 +1084,7 @@ if fields_impl == 'auto'
 else
   # if a specific implementation was selected, set the corresponding flags
   c_flags += field_backend_flags[fields_impl]
+  cpp_flags += field_backend_flags[fields_impl]
 endif
 
 # generate files for parameter sets

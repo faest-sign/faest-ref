@@ -1,6 +1,6 @@
 field_constant_defines = []
 if fields_impl == 'auto'
-  field_constant_defines = ['-DFAEST_FIELD_BACKEND=u64', '-DFAEST_FIELD_BACKEND_RAW']
+  field_constant_defines = ['-DFAEST_FIELD_BACKEND=u64']
 endif
 executable(
   'generate_field_constants',

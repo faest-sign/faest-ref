@@ -37,8 +37,6 @@
 #define zk_hash_256_ctx FAEST_BACKEND_SYMBOL(zk_hash_256_ctx)
 #define zk_hash_256_7_ctx FAEST_BACKEND_SYMBOL(zk_hash_256_7_ctx)
 
-// Set when building the u64 backend for tests.
-#if !defined(FAEST_FIELD_BACKEND_RAW)
 #define bf128_add FAEST_BACKEND_SYMBOL(bf128_add)
 #define bf128_add_inplace FAEST_BACKEND_SYMBOL(bf128_add_inplace)
 #define bf128_byte_combine FAEST_BACKEND_SYMBOL(bf128_byte_combine)
@@ -141,7 +139,6 @@
 #define zk_hash_256_finalize FAEST_BACKEND_SYMBOL(zk_hash_256_finalize)
 #define zk_hash_256_init FAEST_BACKEND_SYMBOL(zk_hash_256_init)
 #define zk_hash_256_update FAEST_BACKEND_SYMBOL(zk_hash_256_update)
-#endif
 #endif
 
 #endif

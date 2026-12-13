@@ -10,6 +10,12 @@
 
 FAEST_BEGIN_C_DECL
 
+#define FAEST_BACKEND_STRING_(name) #name
+#define FAEST_BACKEND_STRING(name) FAEST_BACKEND_STRING_(name)
+
+#define FAEST_BACKEND_TABLE_(name) faest_backend_##name
+#define FAEST_BACKEND_TABLE(name) FAEST_BACKEND_TABLE_(name)
+
 typedef void (*faest_aes_128_prover_fn)(uint8_t* a0_tilde, uint8_t* a1toi_tilde, const uint8_t* w,
                                         const byte_matrix_t* V, const uint8_t* u_bar,
                                         const uint8_t* v_bar, const uint8_t* owf_in,
