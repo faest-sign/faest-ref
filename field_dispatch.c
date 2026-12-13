@@ -63,6 +63,15 @@ const faest_field_backend_t* faest_select_field_backend(void) {
     return &faest_backend_avx2;
   }
 #endif
+#if defined(FAEST_HAVE_BACKEND_SSE2) &&                                                            \
+    (defined(__x86_64__) || (defined(_M_X64) && !defined(_M_ARM64) && !defined(_M_ARM64EC)))
+  // SSE2 is part of the x86-64 baseline
+  return &faest_backend_sse2;
+#elif defined(FAEST_HAVE_BACKEND_NEON) &&                                                          \
+    (defined(__aarch64__) || defined(_M_ARM64) || defined(_M_ARM64EC))
+  // NEON is part of the Aarch64 baseline
+  return &faest_backend_neon;
+#else
 #if defined(FAEST_HAVE_BACKEND_SSE2)
   if (CPU_SUPPORTS_SSE2) {
     return &faest_backend_sse2;
@@ -79,6 +88,7 @@ const faest_field_backend_t* faest_select_field_backend(void) {
   return &faest_backend_u64;
 #else
 #error "unsupported build configuration"
+#endif
 #endif
 }
 

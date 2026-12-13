@@ -1021,53 +1021,83 @@ endif
 # if automatic selection of the fields was requested, build supported backends
 field_backend_test_objects = []
 field_backend_objects = []
+field_backend_defines = []
+field_backend_test_defines = []
 if fields_impl == 'auto'
   defines += ['-DFAEST_RUNTIME_FIELDS']
   faest_sources += files('field_dispatch.c')
 
-  # build list of supported bakcends
-  field_backends = ['u64']
-  if supports_vector
-    field_backends += ['vector']
+  field_baseline = 'u64'
+  if host_machine.cpu_family() == 'x86_64' and supports_sse2
+    # SSE2 is part of the x86-64 baseline
+    field_baseline = 'sse2'
+  elif host_machine.cpu_family() == 'aarch64' and host_machine.endian() == 'little' and supports_neon
+    # NEON is part of the Aarch64 baseline
+    field_baseline = 'neon'
+  elif supports_vector
+    field_baseline = 'vector'
   endif
+
+  field_platform_backends = []
   if host_machine.cpu_family() in ['x86', 'x86_64']
     if supports_sse2
-      field_backends += ['sse2']
+      field_platform_backends += ['sse2']
     endif
     if supports_avx2 and supports_pclmul
-      field_backends += ['avx2']
+      field_platform_backends += ['avx2']
     endif
     if size_of_voidp >= 8 and supports_avx512f and supports_vpclmulqdq and cc.get_id() != 'msvc'
-      field_backends += ['avx512']
+      field_platform_backends += ['avx512']
     endif
   elif host_machine.cpu_family() in ['arm', 'aarch64'] and supports_neon
     if host_machine.endian() == 'little'
-      field_backends += ['neon']
+      field_platform_backends += ['neon']
     endif
   endif
 
-  summary({'Enabled backends': field_backends}, section: 'Field implementation')
-  # build all backends as static libraries
-  foreach backend : field_backends
-    defines += '-DFAEST_HAVE_BACKEND_@0@'.format(backend.to_upper())
+  field_backends = [field_baseline]
+  field_test_backends = ['u64']
+  if supports_vector
+    field_test_backends += ['vector']
+  endif
+  field_test_backends += field_platform_backends
+  foreach backend : field_platform_backends
+    if backend != field_baseline
+      field_backends += [backend]
+    endif
+  endforeach
 
-    backend_defines = defines + [
-      '-DFAEST_FIELDS=FAEST_FIELDS_USE_@0@'.format(backend.to_upper()),
-      '-DFAEST_FIELD_BACKEND=@0@'.format(backend),
-      '-DFAEST_EXPORT=',
-    ]
-    foreach mode : ['test', 'notest']
-      mode_defines = backend_defines
-      if mode == 'test'
-        mode_defines += '-DFAEST_TESTS'
-      endif
+  summary(
+    {
+      'Enabled backends': field_backends,
+      'Test backends': field_test_backends,
+    },
+    section: 'Field implementation',
+  )
+
+  foreach backend : field_backends
+    field_backend_defines += '-DFAEST_HAVE_BACKEND_@0@'.format(backend.to_upper())
+  endforeach
+  foreach backend : field_test_backends
+    field_backend_test_defines += '-DFAEST_HAVE_BACKEND_@0@'.format(backend.to_upper())
+  endforeach
+
+  foreach mode : ['test', 'notest']
+    mode_backends = mode == 'test' ? field_test_backends : field_backends
+    mode_defines = mode == 'test' ? field_backend_test_defines + ['-DFAEST_TESTS'] : field_backend_defines
+    foreach backend : mode_backends
+      backend_defines = defines + mode_defines + [
+        '-DFAEST_FIELDS=FAEST_FIELDS_USE_@0@'.format(backend.to_upper()),
+        '-DFAEST_FIELD_BACKEND=@0@'.format(backend),
+        '-DFAEST_EXPORT=',
+      ]
       backend_library = static_library(
         'faest_fields_@0@_@1@'.format(backend, mode),
         field_backend_sources
         + files('fields_@0@.c'.format(backend), 'field_backend.c'),
         dependencies: build_dependencies + [valgrind],
         include_directories: include_directories,
-        c_args: mode_defines
+        c_args: backend_defines
         + c_flags
         + field_backend_flags[backend]
         + valgrind_defines,
@@ -1109,6 +1139,7 @@ libfaest_no_random_static = static_library(
   dependencies: build_dependencies + [valgrind],
   include_directories: include_directories,
   c_args: defines
+  + field_backend_test_defines
   + c_flags
   + ['-DFAEST_STATIC', '-DFAEST_EXPORT=', '-DFAEST_TESTS']
   + valgrind_defines,
@@ -1117,7 +1148,7 @@ libfaest_no_random_static_dependency = declare_dependency(
   link_with: libfaest_no_random_static,
   dependencies: build_dependencies,
   include_directories: include_directories,
-  compile_args: ['-DFAEST_EXPORT='],
+  compile_args: ['-DFAEST_EXPORT='] + field_backend_test_defines,
 )
 
 libfaest_static = static_library(
@@ -1150,7 +1181,7 @@ libfaest = shared_library(
   objects: field_backend_objects,
   dependencies: build_dependencies,
   include_directories: include_directories,
-  c_args: defines + c_flags + visibility_define,
+  c_args: defines + field_backend_defines + c_flags + visibility_define,
   link_args: linker_flags,
   install: true,
   version: '2.0.0',

@@ -20,9 +20,6 @@
 #include "faest_tvs.hpp"
 #include "utils.hpp"
 
-#if !defined(FAEST_TEST_FIELD_BACKEND_U64) && defined(FAEST_HAVE_BACKEND_U64)
-#define backend FAEST_BACKEND_TABLE(FAEST_FIELD_BACKEND)
-
 FAEST_FIELD_TEST_BEGIN
 
 namespace aes_prover_verifier {
@@ -88,13 +85,14 @@ namespace aes_prover_verifier {
                                          : backend.aes_256_verifier;
         };
 
-        const auto u64_prover   = prover(faest_backend_u64);
-        const auto u64_verifier = verifier(faest_backend_u64);
-        u64_prover(expected_a0.data(), expected_coefficients.data(), witness.data(), &matrix,
-                   u.data(), v.data(), in.data(), out.data(), challenge.data(), params);
-        u64_verifier(expected.data(), witness.data(), &matrix, v.data(), in.data(), out.data(),
-                     challenge.data(), delta.data(), expected_coefficients.data(), params);
-        INFO("reference u64, parameter set " << faest_get_param_name(id));
+        const auto& reference = FAEST_BACKEND_TABLE(FAEST_TEST_REFERENCE_BACKEND);
+        const auto& backend   = FAEST_BACKEND_TABLE(FAEST_FIELD_BACKEND);
+        prover(reference)(expected_a0.data(), expected_coefficients.data(), witness.data(), &matrix,
+                          u.data(), v.data(), in.data(), out.data(), challenge.data(), params);
+        verifier(reference)(expected.data(), witness.data(), &matrix, v.data(), in.data(),
+                            out.data(), challenge.data(), delta.data(),
+                            expected_coefficients.data(), params);
+        INFO("reference " << reference.name << ", parameter set " << faest_get_param_name(id));
         CHECK(expected == expected_a0);
 
         INFO("backend " FAEST_FIELD_TEST_STRING(FAEST_FIELD_BACKEND) " parameter set "
@@ -124,4 +122,3 @@ namespace aes_prover_verifier {
 } // namespace aes_prover_verifier
 
 FAEST_FIELD_TEST_END
-#endif

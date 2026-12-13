@@ -46,21 +46,25 @@ if catch2_tests.found()
 
   field_test_objects = []
   if fields_impl == 'auto'
-    foreach backend : field_backends
-      backend_test_defines = defines + test_defines + [
+    foreach backend : field_test_backends
+      backend_test_defines = defines + test_defines + field_backend_test_defines + [
         '-DFAEST_FIELDS=FAEST_FIELDS_USE_@0@'.format(backend.to_upper()),
         '-DFAEST_FIELD_BACKEND=@0@'.format(backend),
         '-DFAEST_TEST_FIELD_BACKEND_@0@'.format(backend.to_upper()),
       ]
+      backend_test_sources = files(
+        'fields.cpp',
+        'leaf_hash.cpp',
+        'universal_hashing.cpp',
+        'vole_hash.cpp',
+      )
+      if backend != 'u64'
+        backend_test_sources += files('aes_prover_verifier.cpp')
+        backend_test_defines += '-DFAEST_TEST_REFERENCE_BACKEND=u64'
+      endif
       backend_tests = static_library(
         'field_tests_@0@'.format(backend),
-        files(
-          'aes_prover_verifier.cpp',
-          'fields.cpp',
-          'leaf_hash.cpp',
-          'universal_hashing.cpp',
-          'vole_hash.cpp',
-        ),
+        backend_test_sources,
         dependencies: [catch2_tests] + test_deps,
         include_directories: include_directories,
         cpp_args: backend_test_defines + cpp_flags,
@@ -188,7 +192,7 @@ if catch2_tests.found()
       timeout: 6000,
     )
   else
-    foreach backend : field_backends
+    foreach backend : field_test_backends
       suites = [
         ['Fields', 'fields'],
         ['VOLE hashing', 'vole_hashing'],
