@@ -82,6 +82,21 @@ def copy_to(
         makefile = s.read()
         d.write(makefile.format(CFLAGS=cflags, CPPFLAGS=cppflags))
 
+    # create README.md
+    with open(target / "README.md", "w") as d:
+        d.write(f"""# FAEST reference implementation for {param_name}
+
+This archive contains the package of the FAEST reference implementation with
+parameter set {param_name} for NIST's call for additional signature scheme. The
+included `Makefile` builds `libfaest.a` with flags optimizing for your system
+and `libfaest-runtime-dispatch.a` with runtime dispatch to most suitable
+backend.
+
+For more information, a `meson`-based build system, and a single implemenation
+including all parameter sets, check the
+[repository](https://github.com/faest-sign/faest-ref) on GitHub.
+""")
+
 
 def generate(
     project_root: Path, build_root: Path, target_root: Path, param_name: str
