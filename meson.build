@@ -1011,34 +1011,43 @@ endif
 # if automatic selection of the fields was requested, build supported backends
 field_backend_test_objects = []
 field_backend_objects = []
+field_backend_flags = {
+  'u64': [],
+  'vector': [],
+  'sse2': sse2_flag,
+  'avx2': avx2_flag + pclmul_flag,
+  'avx512': avx512f_flag + vpclmulqdq_flag,
+  'neon': neon_flag,
+}
 if fields_impl == 'auto'
   defines += ['-DFAEST_RUNTIME_FIELDS', '-DFAEST_FIELDS=FAEST_FIELDS_USE_U64']
   faest_sources += files('field_dispatch.c')
 
   # build list of supported bakcends
-  field_backends = [['u64', 'FAEST_FIELDS_USE_U64', []]]
+  field_backends = ['u64']
   if supports_vector
-    field_backends += [['vector', 'FAEST_FIELDS_USE_VECTOR', []]]
+    field_backends += ['vector']
   endif
   if host_machine.cpu_family() in ['x86', 'x86_64']
     if supports_sse2
-      field_backends += [['sse2', 'FAEST_FIELDS_USE_SSE2', sse2_flag]]
+      field_backends += ['sse2']
     endif
     if supports_avx2 and supports_pclmul
-      field_backends += [['avx2', 'FAEST_FIELDS_USE_AVX2', avx2_flag + pclmul_flag]]
+      field_backends += ['avx2']
     endif
     if size_of_voidp >= 8 and supports_avx512f and supports_vpclmulqdq and cc.get_id() != 'msvc'
-      field_backends += [['avx512', 'FAEST_FIELDS_USE_AVX512', avx512f_flag + vpclmulqdq_flag]]
+      field_backends += ['avx512']
     endif
   elif host_machine.cpu_family() in ['arm', 'aarch64'] and supports_neon
     if host_machine.endian() == 'little'
-      field_backends += [['neon', 'FAEST_FIELDS_USE_NEON', neon_flag]]
+      field_backends += ['neon']
     endif
   endif
 
+  summary({'Enabled backends': field_backends}, section: 'Field implementation')
   foreach backend : field_backends
-    if backend[0] != 'u64'
-      defines += '-DFAEST_HAVE_BACKEND_' + backend[0].to_upper()
+    if backend != 'u64'
+      defines += '-DFAEST_HAVE_BACKEND_@0@'.format(backend.to_upper())
     endif
   endforeach
 
@@ -1046,25 +1055,28 @@ if fields_impl == 'auto'
   foreach backend : field_backends
     backend_defines = defines + [
       '-UFAEST_FIELDS',
-      '-DFAEST_FIELDS=' + backend[1],
-      '-DFAEST_FIELD_BACKEND=' + backend[0],
+      '-DFAEST_FIELDS=FAEST_FIELDS_USE_@0@'.format(backend.to_upper()),
+      '-DFAEST_FIELD_BACKEND=@0@'.format(backend),
       '-DFAEST_EXPORT=',
     ]
     foreach mode : ['test', 'notest']
       mode_defines = backend_defines
       if mode == 'test'
         mode_defines += '-DFAEST_TESTS'
-        if backend[0] == 'u64'
+        if backend == 'u64'
           mode_defines += '-DFAEST_FIELD_BACKEND_RAW'
         endif
       endif
       backend_library = static_library(
-        'faest_fields_' + backend[0] + '_' + mode,
+        'faest_fields_@0@_@1@'.format(backend, mode),
         field_backend_sources
-        + files('fields_' + backend[0] + '.c', 'field_backend.c'),
+        + files('fields_@0@.c'.format(backend), 'field_backend.c'),
         dependencies: build_dependencies + [valgrind],
         include_directories: include_directories,
-        c_args: mode_defines + c_flags + backend[2] + valgrind_defines,
+        c_args: mode_defines
+        + c_flags
+        + field_backend_flags[backend]
+        + valgrind_defines,
         gnu_symbol_visibility: 'hidden',
         pic: true,
       )

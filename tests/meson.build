@@ -46,15 +46,15 @@ if catch2_tests.found()
     foreach backend : field_backends
       backend_test_defines = defines + test_defines + [
         '-UFAEST_FIELDS',
-        '-DFAEST_FIELDS=' + backend[1],
-        '-DFAEST_FIELD_BACKEND=' + backend[0],
-        '-DFAEST_TEST_FIELD_BACKEND_' + backend[0].to_upper(),
+        '-DFAEST_FIELDS=FAEST_FIELDS_USE_@0@'.format(backend.to_upper()),
+        '-DFAEST_FIELD_BACKEND=@0@'.format(backend),
+        '-DFAEST_TEST_FIELD_BACKEND_@0@'.format(backend.to_upper()),
       ]
-      if backend[0] == 'u64'
+      if backend == 'u64'
         backend_test_defines += '-DFAEST_FIELD_BACKEND_RAW'
       endif
       backend_tests = static_library(
-        'field_tests_' + backend[0],
+        'field_tests_@0@'.format(backend),
         files(
           'fields.cpp',
           'leaf_hash.cpp',
@@ -199,10 +199,10 @@ if catch2_tests.found()
         ['ZK hashing', 'universal_hashing'],
       ]
         test(
-          suite[0] + ' (' + backend[0] + ')',
+          '@0@ + (@1@)'.format(suite[0], backend),
           extended_tests,
           protocol: 'tap',
-          args: catch2_test_args + ['[' + backend[0] + '/' + suite[1] + ']'],
+          args: catch2_test_args + ['[@0@/@1@]'.format(backend, suite[1])],
           timeout: 6000,
         )
       endforeach
