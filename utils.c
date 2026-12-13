@@ -498,7 +498,7 @@ ATTR_TARGET_AVX2 static void transpose_256x256(const byte_matrix_t* v,
     __m256i block[32];
     for (unsigned int idx = 0; idx < 32; ++idx) {
       block[idx] =
-          _mm256_loadu_si256((const __m256i*)(matrix_row(v, row + row_offset + idx) + src_byte));
+          _mm256_loadu_si256((const __m256i_u*)(matrix_row(v, row + row_offset + idx) + src_byte));
     }
 
     TRANSPOSE_AVX2_32X32_STAGE(block, 16, 0x0000ffff);

@@ -45,12 +45,12 @@ typedef struct ATTR_ALIGNED(BF768_ALIGN) {
 
 ATTR_TARGET_SSE2 ATTR_ALWAYS_INLINE ATTR_ARTIFICIAL static inline void
 bf128_load(bf128_t* dst, const uint8_t* src) {
-  dst->values[0] = _mm_loadu_si128((const __m128i*)(src + 0));
+  dst->values[0] = _mm_loadu_si128((const __m128i_u*)(src + 0));
 }
 
 ATTR_TARGET_SSE2 ATTR_ALWAYS_INLINE ATTR_ARTIFICIAL static inline void
 bf128_store(uint8_t* dst, const bf128_t* src) {
-  _mm_storeu_si128((__m128i*)(dst + 0), src->values[0]);
+  _mm_storeu_si128((__m128i_u*)(dst + 0), src->values[0]);
 }
 
 ATTR_TARGET_SSE2 ATTR_CONST ATTR_ALWAYS_INLINE ATTR_ARTIFICIAL static inline bf128_t
@@ -101,14 +101,14 @@ void bf128_mul_64_inplace(bf128_t* lhs, bf64_t rhs);
 
 ATTR_TARGET_SSE2 ATTR_ALWAYS_INLINE ATTR_ARTIFICIAL static inline void
 bf192_load(bf192_t* dst, const uint8_t* src) {
-  dst->values[0] = _mm_loadu_si128((const __m128i*)(src + 0));
-  dst->values[1] = _mm_loadl_epi64((const __m128i*)(src + 16));
+  dst->values[0] = _mm_loadu_si128((const __m128i_u*)(src + 0));
+  dst->values[1] = _mm_loadl_epi64((const __m128i_u*)(src + 16));
 }
 
 ATTR_TARGET_SSE2 ATTR_ALWAYS_INLINE ATTR_ARTIFICIAL static inline void
 bf192_store(uint8_t* dst, const bf192_t* src) {
-  _mm_storeu_si128((__m128i*)(dst + 0), src->values[0]);
-  _mm_storel_epi64((__m128i*)(dst + 16), src->values[1]);
+  _mm_storeu_si128((__m128i_u*)(dst + 0), src->values[0]);
+  _mm_storel_epi64((__m128i_u*)(dst + 16), src->values[1]);
 }
 
 ATTR_TARGET_SSE2 ATTR_CONST ATTR_ALWAYS_INLINE ATTR_ARTIFICIAL static inline bf192_t
@@ -163,14 +163,14 @@ void bf192_mul_64_inplace(bf192_t* lhs, bf64_t rhs);
 
 ATTR_TARGET_SSE2 ATTR_ALWAYS_INLINE ATTR_ARTIFICIAL static inline void
 bf256_load(bf256_t* dst, const uint8_t* src) {
-  dst->values[0] = _mm_loadu_si128((const __m128i*)(src + 0));
-  dst->values[1] = _mm_loadu_si128((const __m128i*)(src + 16));
+  dst->values[0] = _mm_loadu_si128((const __m128i_u*)(src + 0));
+  dst->values[1] = _mm_loadu_si128((const __m128i_u*)(src + 16));
 }
 
 ATTR_TARGET_SSE2 ATTR_ALWAYS_INLINE ATTR_ARTIFICIAL static inline void
 bf256_store(uint8_t* dst, const bf256_t* src) {
-  _mm_storeu_si128((__m128i*)(dst + 0), src->values[0]);
-  _mm_storeu_si128((__m128i*)(dst + 16), src->values[1]);
+  _mm_storeu_si128((__m128i_u*)(dst + 0), src->values[0]);
+  _mm_storeu_si128((__m128i_u*)(dst + 16), src->values[1]);
 }
 
 ATTR_TARGET_SSE2 ATTR_CONST ATTR_ALWAYS_INLINE ATTR_ARTIFICIAL static inline bf256_t
@@ -226,16 +226,16 @@ void bf256_mul_64_inplace(bf256_t* lhs, bf64_t rhs);
 
 ATTR_TARGET_SSE2 ATTR_ALWAYS_INLINE ATTR_ARTIFICIAL static inline void
 bf384_load(bf384_t* dst, const uint8_t* src) {
-  dst->values[0] = _mm_loadu_si128((const __m128i*)(src + 0));
-  dst->values[1] = _mm_loadu_si128((const __m128i*)(src + 16));
-  dst->values[2] = _mm_loadu_si128((const __m128i*)(src + 32));
+  dst->values[0] = _mm_loadu_si128((const __m128i_u*)(src + 0));
+  dst->values[1] = _mm_loadu_si128((const __m128i_u*)(src + 16));
+  dst->values[2] = _mm_loadu_si128((const __m128i_u*)(src + 32));
 }
 
 ATTR_TARGET_SSE2 ATTR_ALWAYS_INLINE ATTR_ARTIFICIAL static inline void
 bf384_store(uint8_t* dst, const bf384_t* src) {
-  _mm_storeu_si128((__m128i*)(dst + 0), src->values[0]);
-  _mm_storeu_si128((__m128i*)(dst + 16), src->values[1]);
-  _mm_storeu_si128((__m128i*)(dst + 32), src->values[2]);
+  _mm_storeu_si128((__m128i_u*)(dst + 0), src->values[0]);
+  _mm_storeu_si128((__m128i_u*)(dst + 16), src->values[1]);
+  _mm_storeu_si128((__m128i_u*)(dst + 32), src->values[2]);
 }
 
 ATTR_TARGET_SSE2 ATTR_CONST ATTR_ALWAYS_INLINE ATTR_ARTIFICIAL static inline bf384_t
@@ -263,20 +263,20 @@ bf384_add_inplace(bf384_t* lhs, const bf384_t* rhs) {
 
 ATTR_TARGET_SSE2 ATTR_ALWAYS_INLINE ATTR_ARTIFICIAL static inline void
 bf576_load(bf576_t* dst, const uint8_t* src) {
-  dst->values[0] = _mm_loadu_si128((const __m128i*)(src + 0));
-  dst->values[1] = _mm_loadu_si128((const __m128i*)(src + 16));
-  dst->values[2] = _mm_loadu_si128((const __m128i*)(src + 32));
-  dst->values[3] = _mm_loadu_si128((const __m128i*)(src + 48));
-  dst->values[4] = _mm_loadl_epi64((const __m128i*)(src + 64));
+  dst->values[0] = _mm_loadu_si128((const __m128i_u*)(src + 0));
+  dst->values[1] = _mm_loadu_si128((const __m128i_u*)(src + 16));
+  dst->values[2] = _mm_loadu_si128((const __m128i_u*)(src + 32));
+  dst->values[3] = _mm_loadu_si128((const __m128i_u*)(src + 48));
+  dst->values[4] = _mm_loadl_epi64((const __m128i_u*)(src + 64));
 }
 
 ATTR_TARGET_SSE2 ATTR_ALWAYS_INLINE ATTR_ARTIFICIAL static inline void
 bf576_store(uint8_t* dst, const bf576_t* src) {
-  _mm_storeu_si128((__m128i*)(dst + 0), src->values[0]);
-  _mm_storeu_si128((__m128i*)(dst + 16), src->values[1]);
-  _mm_storeu_si128((__m128i*)(dst + 32), src->values[2]);
-  _mm_storeu_si128((__m128i*)(dst + 48), src->values[3]);
-  _mm_storel_epi64((__m128i*)(dst + 64), src->values[4]);
+  _mm_storeu_si128((__m128i_u*)(dst + 0), src->values[0]);
+  _mm_storeu_si128((__m128i_u*)(dst + 16), src->values[1]);
+  _mm_storeu_si128((__m128i_u*)(dst + 32), src->values[2]);
+  _mm_storeu_si128((__m128i_u*)(dst + 48), src->values[3]);
+  _mm_storel_epi64((__m128i_u*)(dst + 64), src->values[4]);
 }
 
 ATTR_TARGET_SSE2 ATTR_CONST ATTR_ALWAYS_INLINE ATTR_ARTIFICIAL static inline bf576_t
@@ -304,22 +304,22 @@ bf576_add_inplace(bf576_t* lhs, const bf576_t* rhs) {
 
 ATTR_TARGET_SSE2 ATTR_ALWAYS_INLINE ATTR_ARTIFICIAL static inline void
 bf768_load(bf768_t* dst, const uint8_t* src) {
-  dst->values[0] = _mm_loadu_si128((const __m128i*)(src + 0));
-  dst->values[1] = _mm_loadu_si128((const __m128i*)(src + 16));
-  dst->values[2] = _mm_loadu_si128((const __m128i*)(src + 32));
-  dst->values[3] = _mm_loadu_si128((const __m128i*)(src + 48));
-  dst->values[4] = _mm_loadu_si128((const __m128i*)(src + 64));
-  dst->values[5] = _mm_loadu_si128((const __m128i*)(src + 80));
+  dst->values[0] = _mm_loadu_si128((const __m128i_u*)(src + 0));
+  dst->values[1] = _mm_loadu_si128((const __m128i_u*)(src + 16));
+  dst->values[2] = _mm_loadu_si128((const __m128i_u*)(src + 32));
+  dst->values[3] = _mm_loadu_si128((const __m128i_u*)(src + 48));
+  dst->values[4] = _mm_loadu_si128((const __m128i_u*)(src + 64));
+  dst->values[5] = _mm_loadu_si128((const __m128i_u*)(src + 80));
 }
 
 ATTR_TARGET_SSE2 ATTR_ALWAYS_INLINE ATTR_ARTIFICIAL static inline void
 bf768_store(uint8_t* dst, const bf768_t* src) {
-  _mm_storeu_si128((__m128i*)(dst + 0), src->values[0]);
-  _mm_storeu_si128((__m128i*)(dst + 16), src->values[1]);
-  _mm_storeu_si128((__m128i*)(dst + 32), src->values[2]);
-  _mm_storeu_si128((__m128i*)(dst + 48), src->values[3]);
-  _mm_storeu_si128((__m128i*)(dst + 64), src->values[4]);
-  _mm_storeu_si128((__m128i*)(dst + 80), src->values[5]);
+  _mm_storeu_si128((__m128i_u*)(dst + 0), src->values[0]);
+  _mm_storeu_si128((__m128i_u*)(dst + 16), src->values[1]);
+  _mm_storeu_si128((__m128i_u*)(dst + 32), src->values[2]);
+  _mm_storeu_si128((__m128i_u*)(dst + 48), src->values[3]);
+  _mm_storeu_si128((__m128i_u*)(dst + 64), src->values[4]);
+  _mm_storeu_si128((__m128i_u*)(dst + 80), src->values[5]);
 }
 
 ATTR_TARGET_SSE2 ATTR_CONST ATTR_ALWAYS_INLINE ATTR_ARTIFICIAL static inline bf768_t

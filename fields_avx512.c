@@ -167,12 +167,12 @@ TARGET void bf128_mul_bit_8(bf128_t* dst, const bf128_t* lhs, uint8_t rhs) {
   const __m256i selected = _mm256_and_si256(_mm256_set1_epi32(rhs), bits);
   const __m256i masks    = _mm256_cmpeq_epi32(selected, bits);
   const __m256i value    = _mm256_broadcastsi128_si256(lhs->values[0]);
-  _mm256_storeu_si256((__m256i*)dst, _mm256_and_si256(value, _mm256_shuffle_epi32(masks, 0x00)));
-  _mm256_storeu_si256((__m256i*)(dst + 2),
+  _mm256_storeu_si256((__m256i_u*)dst, _mm256_and_si256(value, _mm256_shuffle_epi32(masks, 0x00)));
+  _mm256_storeu_si256((__m256i_u*)(dst + 2),
                       _mm256_and_si256(value, _mm256_shuffle_epi32(masks, 0x55)));
-  _mm256_storeu_si256((__m256i*)(dst + 4),
+  _mm256_storeu_si256((__m256i_u*)(dst + 4),
                       _mm256_and_si256(value, _mm256_shuffle_epi32(masks, 0xaa)));
-  _mm256_storeu_si256((__m256i*)(dst + 6),
+  _mm256_storeu_si256((__m256i_u*)(dst + 6),
                       _mm256_and_si256(value, _mm256_shuffle_epi32(masks, 0xff)));
 }
 

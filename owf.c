@@ -170,7 +170,7 @@ rijndael192_encrypt_block_aesni(const __m128i* rk, const uint8_t* plaintext, uin
   first  = _mm_aesenclast_si128(first, rk[2 * AES_ROUNDS_192]);
   second = _mm_aesenclast_si128(second, rk[2 * AES_ROUNDS_192 + 1]);
   _mm_storeu_si128((__m128i_u*)ciphertext, first);
-  _mm_storel_epi64((__m128i*)(ciphertext + 16), second);
+  _mm_storel_epi64((__m128i_u*)(ciphertext + 16), second);
 }
 
 ATTR_TARGET_AESNI static void
@@ -285,7 +285,7 @@ ATTR_TARGET_AESNI_AVX2 static void rijndael192_encrypt_block_aesni_avx2(const __
   first  = _mm_aesenclast_si128(first, rk[2 * AES_ROUNDS_192]);
   second = _mm_aesenclast_si128(second, rk[2 * AES_ROUNDS_192 + 1]);
   _mm_storeu_si128((__m128i_u*)ciphertext, first);
-  _mm_storel_epi64((__m128i*)(ciphertext + 16), second);
+  _mm_storel_epi64((__m128i_u*)(ciphertext + 16), second);
 }
 
 ATTR_TARGET_AESNI_AVX2 static void rijndael256_encrypt_block_aesni_avx2(const __m128i* rk,
@@ -439,7 +439,7 @@ owf_em_vaes(const uint8_t* key, const uint8_t* input, uint8_t* output, unsigned 
   state = _mm256_aesenclast_epi128(state, _mm256_loadu_si256((const __m256i_u*)(rk + 2 * rounds)));
   if (rounds == AES_ROUNDS_192) {
     _mm_storeu_si128((__m128i_u*)output, _mm256_castsi256_si128(state));
-    _mm_storel_epi64((__m128i*)(output + 16), _mm256_extracti128_si256(state, 1));
+    _mm_storel_epi64((__m128i_u*)(output + 16), _mm256_extracti128_si256(state, 1));
     xor_u8_array_inplace(output, key, 24);
   } else {
     _mm256_storeu_si256((__m256i_u*)output, state);
