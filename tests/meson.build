@@ -199,7 +199,7 @@ if catch2_tests.found()
         ['ZK hashing', 'universal_hashing'],
       ]
         test(
-          '@0@ + (@1@)'.format(suite[0], backend),
+          '@0@ (@1@)'.format(suite[0], backend),
           extended_tests,
           protocol: 'tap',
           args: catch2_test_args + ['[@0@/@1@]'.format(backend, suite[1])],
