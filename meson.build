@@ -964,6 +964,16 @@ else
   endif
 endif
 
+# additional flags required for backends
+field_backend_flags = {
+  'u64': [],
+  'vector': [],
+  'sse2': sse2_flag,
+  'avx2': avx2_flag + pclmul_flag,
+  'avx512': avx512f_flag + vpclmulqdq_flag,
+  'neon': neon_flag,
+}
+
 # select fields implementation if a specific implementation was requested
 fields_impl = get_option('fields')
 if fields_impl == 'avx512'
@@ -1011,14 +1021,6 @@ endif
 # if automatic selection of the fields was requested, build supported backends
 field_backend_test_objects = []
 field_backend_objects = []
-field_backend_flags = {
-  'u64': [],
-  'vector': [],
-  'sse2': sse2_flag,
-  'avx2': avx2_flag + pclmul_flag,
-  'avx512': avx512f_flag + vpclmulqdq_flag,
-  'neon': neon_flag,
-}
 if fields_impl == 'auto'
   defines += ['-DFAEST_RUNTIME_FIELDS', '-DFAEST_FIELDS=FAEST_FIELDS_USE_U64']
   faest_sources += files('field_dispatch.c')
@@ -1087,6 +1089,9 @@ if fields_impl == 'auto'
       endif
     endforeach
   endforeach
+else
+  # if a specific implementation was selected, set the corresponding flags
+  c_flags += field_backend_flags[fields_impl]
 endif
 
 # generate files for parameter sets
