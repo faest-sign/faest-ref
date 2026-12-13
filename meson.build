@@ -1022,7 +1022,7 @@ endif
 field_backend_test_objects = []
 field_backend_objects = []
 if fields_impl == 'auto'
-  defines += ['-DFAEST_RUNTIME_FIELDS', '-DFAEST_FIELDS=FAEST_FIELDS_USE_U64']
+  defines += ['-DFAEST_RUNTIME_FIELDS']
   faest_sources += files('field_dispatch.c')
 
   # build list of supported bakcends
@@ -1047,16 +1047,11 @@ if fields_impl == 'auto'
   endif
 
   summary({'Enabled backends': field_backends}, section: 'Field implementation')
-  foreach backend : field_backends
-    if backend != 'u64'
-      defines += '-DFAEST_HAVE_BACKEND_@0@'.format(backend.to_upper())
-    endif
-  endforeach
-
   # build all backends as static libraries
   foreach backend : field_backends
+    defines += '-DFAEST_HAVE_BACKEND_@0@'.format(backend.to_upper())
+
     backend_defines = defines + [
-      '-UFAEST_FIELDS',
       '-DFAEST_FIELDS=FAEST_FIELDS_USE_@0@'.format(backend.to_upper()),
       '-DFAEST_FIELD_BACKEND=@0@'.format(backend),
       '-DFAEST_EXPORT=',

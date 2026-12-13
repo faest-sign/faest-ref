@@ -45,7 +45,6 @@ if catch2_tests.found()
   if fields_impl == 'auto'
     foreach backend : field_backends
       backend_test_defines = defines + test_defines + [
-        '-UFAEST_FIELDS',
         '-DFAEST_FIELDS=FAEST_FIELDS_USE_@0@'.format(backend.to_upper()),
         '-DFAEST_FIELD_BACKEND=@0@'.format(backend),
         '-DFAEST_TEST_FIELD_BACKEND_@0@'.format(backend.to_upper()),

@@ -48,7 +48,7 @@ ATTR_CONST uint8_t bits_sq(uint8_t x);
 
 // Each backend group fixes FAEST_FIELDS. Standalone builds select the best candidate from
 // compile-time settings.
-#if !defined(FAEST_FIELDS)
+#if !defined(FAEST_FIELDS) && !defined(FAEST_RUNTIME_FIELDS)
 #if (defined(__x86_64__) || defined(_M_X64)) && defined(HAVE_AVX512F) &&                           \
     defined(HAVE_VPCLMULQDQ) && defined(__AVX512F__) && defined(__VPCLMULQDQ__)
 // IF AVX512/VPCLMULQDQ is supported, and we are building with both enabled, use the AVX512
@@ -71,7 +71,7 @@ ATTR_CONST uint8_t bits_sq(uint8_t x);
 // Fallback to the uint64_t implementation
 #define FAEST_FIELDS FAEST_FIELDS_USE_U64
 #endif
-#endif // !FAEST_FIELDS
+#endif // !FAEST_FIELDS && !FAEST_RUNTIME_FIELDS
 
 // Use the selected implementation.
 #if FAEST_FIELDS == FAEST_FIELDS_USE_AVX512

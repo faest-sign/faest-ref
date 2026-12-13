@@ -17,9 +17,11 @@ bool faest_is_field_backend_supported(const char* name) {
   if (!name) {
     return false;
   }
+#if defined(FAEST_HAVE_BACKEND_U64)
   if (!strcmp(name, faest_backend_u64.name)) {
     return true;
   }
+#endif
 #if defined(FAEST_HAVE_BACKEND_VECTOR)
   if (!strcmp(name, faest_backend_vector.name)) {
     return true;
@@ -73,8 +75,10 @@ const faest_field_backend_t* faest_select_field_backend(void) {
 #endif
 #if defined(FAEST_HAVE_BACKEND_VECTOR)
   return &faest_backend_vector;
-#else
+#elif defined(FAEST_HAVE_BACKEND_U64)
   return &faest_backend_u64;
+#else
+#error "unsupported build configuration"
 #endif
 }
 
