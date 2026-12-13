@@ -1,9 +1,15 @@
 # Changelog
 
+## Version 3.0.5 -- 2026-12-XX
+
+* Add AVX-512F + VPCLMULQDQ fields implementation
+* Per default, build with runtime dispatch for field implementations.
+* Drop use of Boost. Catch2 is now used for unit tests.
+
 ## Version 3.0.4 -- 2026-12-10
 
-* Work around clang optimizations wrt. ANDs with masks from secret bits (#36)
-* Error out on large messages and sigantures on 32 bit systems (#38)
+* Work around clang optimizations wrt. ANDs with masks from secret bits. (#36)
+* Error out on large messages and sigantures on 32 bit systems. (#38)
 * Clear more buffers storing secrets.
 * Make randomness sampling more robust.
 * Some bug fixes
