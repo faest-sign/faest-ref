@@ -8,10 +8,10 @@
 
 #include "utils.h"
 
-#if defined(HAVE_AVX2) || defined(HAVE_SSE2) || defined(HAVE_NEON)
+#if defined(HAVE_AVX512F) || defined(HAVE_AVX2) || defined(HAVE_SSE2) || defined(HAVE_NEON)
 #include "cpu.h"
 #endif
-#if defined(HAVE_AVX2)
+#if defined(HAVE_AVX512F) || defined(HAVE_AVX2)
 #include <immintrin.h>
 #elif defined(HAVE_SSE2)
 #include <emmintrin.h>
