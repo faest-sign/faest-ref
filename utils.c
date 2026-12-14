@@ -472,31 +472,48 @@ static void transpose_64x64(uint64_t* value) {
 }
 
 #if defined(HAVE_SSE2)
-// Compose 16x8 SSE2 transposes into a 128x128 transpose.
-// https://mischasan.wordpress.com/2011/10/03/the-full-sse2-bit-matrix-transpose-routine/
-ATTR_TARGET_SSE2 static void transpose_128x128(const byte_matrix_t* v,
-                                               const byte_matrix_t* v_row_maj, unsigned int row,
-                                               unsigned int col) {
-  for (unsigned int row_offset = 0; row_offset < 128; row_offset += 16) {
+// Apply one stage of a 16x16 mask-and-swap transpose in all eight 16-bit lanes.
+#define TRANSPOSE_SSE2_16X16_STAGE(value, shift, mask_value)                                       \
+  do {                                                                                             \
+    const __m128i mask = _mm_set1_epi16(mask_value);                                               \
+    for (unsigned int idx = 0; idx < 16; idx = (idx + (shift) + 1) & ~(shift)) {                   \
+      const __m128i tmp = _mm_and_si128(                                                           \
+          _mm_xor_si128(_mm_srli_epi16((value)[idx], shift), (value)[idx + (shift)]), mask);       \
+      (value)[idx]           = _mm_xor_si128((value)[idx], _mm_slli_epi16(tmp, shift));            \
+      (value)[idx + (shift)] = _mm_xor_si128((value)[idx + (shift)], tmp);                         \
+    }                                                                                              \
+  } while (0)
+
+ATTR_TARGET_SSE2 static void transpose_64x128(const byte_matrix_t* v,
+                                              const byte_matrix_t* v_row_maj, unsigned int row,
+                                              unsigned int col) {
+  for (unsigned int row_offset = 0; row_offset < 64; row_offset += 16) {
     const unsigned int dst_byte = (row + row_offset) / 8;
-    for (unsigned int col_offset = 0; col_offset < 128; col_offset += 8) {
-      const unsigned int src_byte = (col + col_offset) / 8;
+    const unsigned int src_byte = col / 8;
 
-      ATTR_ALIGNED(16) uint8_t input[16];
-      for (unsigned int idx = 0; idx < 16; ++idx) {
-        input[idx] = matrix_row(v, row + row_offset + idx)[src_byte];
-      }
+    __m128i block[16];
+    for (unsigned int idx = 0; idx < 16; ++idx) {
+      block[idx] =
+          _mm_loadu_si128((const __m128i_u*)(matrix_row(v, row + row_offset + idx) + src_byte));
+    }
 
-      __m128i block = _mm_load_si128((const __m128i*)input);
-      for (unsigned int bit = 0; bit < 8; ++bit) {
-        const uint16_t output = _mm_movemask_epi8(block);
-        memcpy(matrix_row(v_row_maj, col + col_offset + 7 - bit) + dst_byte, &output,
-               sizeof(output));
-        block = _mm_slli_epi64(block, 1);
+    TRANSPOSE_SSE2_16X16_STAGE(block, 8, 0x00ff);
+    TRANSPOSE_SSE2_16X16_STAGE(block, 4, 0x0f0f);
+    TRANSPOSE_SSE2_16X16_STAGE(block, 2, 0x3333);
+    TRANSPOSE_SSE2_16X16_STAGE(block, 1, 0x5555);
+
+    for (unsigned int idx = 0; idx < 16; ++idx) {
+      ATTR_ALIGNED(16) uint16_t output[8];
+      _mm_store_si128((__m128i*)output, block[idx]);
+      for (unsigned int lane = 0; lane < 8; ++lane) {
+        memcpy(matrix_row(v_row_maj, col + 16 * lane + idx) + dst_byte, &output[lane],
+               sizeof(output[lane]));
       }
     }
   }
 }
+
+#undef TRANSPOSE_SSE2_16X16_STAGE
 #endif
 
 #if defined(HAVE_NEON)
@@ -512,10 +529,10 @@ ATTR_TARGET_SSE2 static void transpose_128x128(const byte_matrix_t* v,
     }                                                                                              \
   } while (0)
 
-ATTR_TARGET_NEON static void transpose_128x128(const byte_matrix_t* v,
-                                               const byte_matrix_t* v_row_maj, unsigned int row,
-                                               unsigned int col) {
-  for (unsigned int row_offset = 0; row_offset < 128; row_offset += 16) {
+ATTR_TARGET_NEON static void transpose_64x128(const byte_matrix_t* v,
+                                              const byte_matrix_t* v_row_maj, unsigned int row,
+                                              unsigned int col) {
+  for (unsigned int row_offset = 0; row_offset < 64; row_offset += 16) {
     const unsigned int dst_byte = (row + row_offset) / 8;
     const unsigned int src_byte = col / 8;
     uint16x8_t block[16];
@@ -545,6 +562,8 @@ ATTR_TARGET_NEON static void transpose_128x128(const byte_matrix_t* v,
     }
   }
 }
+
+#undef TRANSPOSE_NEON_16X16_STAGE
 #endif
 
 #if defined(HAVE_AVX2)
@@ -561,10 +580,10 @@ ATTR_TARGET_NEON static void transpose_128x128(const byte_matrix_t* v,
   } while (0)
 
 // Vectorized generalization of the recursive 32x32 transpose
-ATTR_TARGET_AVX2 static void transpose_256x256(const byte_matrix_t* v,
-                                               const byte_matrix_t* v_row_maj, unsigned int row,
-                                               unsigned int col) {
-  for (unsigned int row_offset = 0; row_offset < 256; row_offset += 32) {
+ATTR_TARGET_AVX2 static void transpose_64x256(const byte_matrix_t* v,
+                                              const byte_matrix_t* v_row_maj, unsigned int row,
+                                              unsigned int col) {
+  for (unsigned int row_offset = 0; row_offset < 64; row_offset += 32) {
     const unsigned int dst_byte = (row + row_offset) / 8;
     const unsigned int src_byte = col / 8;
 
@@ -590,52 +609,103 @@ ATTR_TARGET_AVX2 static void transpose_256x256(const byte_matrix_t* v,
     }
   }
 }
+
+#undef TRANSPOSE_AVX2_32X32_STAGE
+#endif
+
+#if defined(HAVE_AVX512F)
+// Apply one stage of a 64x64 mask-and-swap transpose in all eight 64-bit lanes.
+#define TRANSPOSE_AVX512_64X64_STAGE(value, shift, mask_value)                                     \
+  do {                                                                                             \
+    const __m512i mask = _mm512_set1_epi64(mask_value);                                            \
+    for (unsigned int idx = 0; idx < 64; idx = (idx + (shift) + 1) & ~(shift)) {                   \
+      const __m512i tmp = _mm512_and_si512(                                                        \
+          _mm512_xor_si512(_mm512_srli_epi64((value)[idx], shift), (value)[idx + (shift)]), mask); \
+      (value)[idx]           = _mm512_xor_si512((value)[idx], _mm512_slli_epi64(tmp, shift));      \
+      (value)[idx + (shift)] = _mm512_xor_si512((value)[idx + (shift)], tmp);                      \
+    }                                                                                              \
+  } while (0)
+
+ATTR_TARGET_AVX512F static void transpose_64x512(const byte_matrix_t* v,
+                                                 const byte_matrix_t* v_row_maj, unsigned int row,
+                                                 unsigned int col) {
+  const unsigned int dst_byte = row / 8;
+  const unsigned int src_byte = col / 8;
+
+  __m512i block[64];
+  for (unsigned int idx = 0; idx < 64; ++idx) {
+    block[idx] = _mm512_loadu_si512(matrix_row(v, row + idx) + src_byte);
+  }
+
+  TRANSPOSE_AVX512_64X64_STAGE(block, 32, UINT64_C(0x00000000ffffffff));
+  TRANSPOSE_AVX512_64X64_STAGE(block, 16, UINT64_C(0x0000ffff0000ffff));
+  TRANSPOSE_AVX512_64X64_STAGE(block, 8, UINT64_C(0x00ff00ff00ff00ff));
+  TRANSPOSE_AVX512_64X64_STAGE(block, 4, UINT64_C(0x0f0f0f0f0f0f0f0f));
+  TRANSPOSE_AVX512_64X64_STAGE(block, 2, UINT64_C(0x3333333333333333));
+  TRANSPOSE_AVX512_64X64_STAGE(block, 1, UINT64_C(0x5555555555555555));
+
+  for (unsigned int idx = 0; idx < 64; ++idx) {
+    ATTR_ALIGNED(64) uint64_t output[8];
+    _mm512_store_si512(output, block[idx]);
+    for (unsigned int lane = 0; lane < 8; ++lane) {
+      memcpy(matrix_row(v_row_maj, col + 64 * lane + idx) + dst_byte, &output[lane],
+             sizeof(output[lane]));
+    }
+  }
+}
+
+#undef TRANSPOSE_AVX512_64X64_STAGE
 #endif
 
 void transpose_matrix(const byte_matrix_t* v, const byte_matrix_t* v_row_maj,
                       unsigned int v_row_bits_len, unsigned int v_col_bits_len) {
-  unsigned int full_rows_128 = 0;
-  unsigned int full_cols_128 = 0;
+  const unsigned int full_rows_64 = v_row_bits_len & ~63;
+  unsigned int simd_cols          = 0;
 
-#if defined(HAVE_SSE2) || defined(HAVE_NEON)
-  unsigned int full_rows_256 = 0;
-  unsigned int full_cols_256 = 0;
-#if defined(HAVE_AVX2)
-  // transpose 256x256 blocks first
-  if (CPU_SUPPORTS_AVX2) {
-    full_rows_256 = v_row_bits_len & ~255;
-    full_cols_256 = v_col_bits_len & ~255;
-
-    for (unsigned int row = 0; row < full_rows_256; row += 256) {
-      for (unsigned int col = 0; col < full_cols_256; col += 256) {
-        transpose_256x256(v, v_row_maj, row, col);
+#if defined(HAVE_AVX512F)
+  // All SIMD tiles cover 64 rows, leaving the same row boundary as the scalar
+  // 64x64 transpose. Smaller kernels handle the remaining columns.
+  if (CPU_SUPPORTS_AVX512F) {
+    const unsigned int full_cols = v_col_bits_len & ~511;
+    for (unsigned int row = 0; row < full_rows_64; row += 64) {
+      for (unsigned int col = simd_cols; col < full_cols; col += 512) {
+        transpose_64x512(v, v_row_maj, row, col);
       }
     }
+    simd_cols = full_cols;
   }
 #endif
 
-  // transpose 128x128 blocks next
-  if (CPU_SUPPORTS_SSE2 || CPU_SUPPORTS_NEON) {
-    full_rows_128 = v_row_bits_len & ~127;
-    full_cols_128 = v_col_bits_len & ~127;
-
-    for (unsigned int row = 0; row < full_rows_128; row += 128) {
-      const unsigned int first_col = row < full_rows_256 ? full_cols_256 : 0;
-      for (unsigned int col = first_col; col < full_cols_128; col += 128) {
-        transpose_128x128(v, v_row_maj, row, col);
+#if defined(HAVE_AVX2)
+  if (CPU_SUPPORTS_AVX2) {
+    const unsigned int full_cols = v_col_bits_len & ~255;
+    for (unsigned int row = 0; row < full_rows_64; row += 64) {
+      for (unsigned int col = simd_cols; col < full_cols; col += 256) {
+        transpose_64x256(v, v_row_maj, row, col);
       }
     }
+    simd_cols = full_cols;
+  }
+#endif
+
+#if defined(HAVE_SSE2) || defined(HAVE_NEON)
+  if (CPU_SUPPORTS_SSE2 || CPU_SUPPORTS_NEON) {
+    const unsigned int full_cols = v_col_bits_len & ~127;
+    for (unsigned int row = 0; row < full_rows_64; row += 64) {
+      for (unsigned int col = simd_cols; col < full_cols; col += 128) {
+        transpose_64x128(v, v_row_maj, row, col);
+      }
+    }
+    simd_cols = full_cols;
   }
 #endif
 
   // transpose 64x64 blocks next
-  const unsigned int full_rows_64 = v_row_bits_len & ~63;
   const unsigned int full_cols_64 = v_col_bits_len & ~63;
 
   for (unsigned int row = 0; row < full_rows_64; row += 64) {
-    const unsigned int dst_byte  = row / 8;
-    const unsigned int first_col = row < full_rows_128 ? full_cols_128 : 0;
-    for (unsigned int col = first_col; col < full_cols_64; col += 64) {
+    const unsigned int dst_byte = row / 8;
+    for (unsigned int col = simd_cols; col < full_cols_64; col += 64) {
       const unsigned int src_byte = col / 8;
 
       uint64_t block[64];
