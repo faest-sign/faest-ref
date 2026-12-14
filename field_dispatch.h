@@ -16,39 +16,39 @@ FAEST_BEGIN_C_DECL
 #define FAEST_BACKEND_TABLE_(name) faest_backend_##name
 #define FAEST_BACKEND_TABLE(name) FAEST_BACKEND_TABLE_(name)
 
-typedef void (*faest_aes_128_prover_fn)(uint8_t* a0_tilde, uint8_t* a1toi_tilde, const uint8_t* w,
+typedef bool (*faest_aes_128_prover_fn)(uint8_t* a0_tilde, uint8_t* a1toi_tilde, const uint8_t* w,
                                         const byte_matrix_t* V, const uint8_t* u_bar,
                                         const uint8_t* v_bar, const uint8_t* owf_in,
                                         const uint8_t* owf_out, const uint8_t* chall_2,
                                         const faest_paramset_t* params);
 
-typedef void (*faest_aes_192_prover_fn)(uint8_t* a0_tilde, uint8_t* a1toi_tilde, const uint8_t* w,
+typedef bool (*faest_aes_192_prover_fn)(uint8_t* a0_tilde, uint8_t* a1toi_tilde, const uint8_t* w,
                                         const byte_matrix_t* V, const uint8_t* u_bar,
                                         const uint8_t* v_bar, const uint8_t* owf_in,
                                         const uint8_t* owf_out, const uint8_t* chall_2,
                                         const faest_paramset_t* params);
 
-typedef void (*faest_aes_256_prover_fn)(uint8_t* a0_tilde, uint8_t* a1toi_tilde, const uint8_t* w,
+typedef bool (*faest_aes_256_prover_fn)(uint8_t* a0_tilde, uint8_t* a1toi_tilde, const uint8_t* w,
                                         const byte_matrix_t* V, const uint8_t* u_bar,
                                         const uint8_t* v_bar, const uint8_t* owf_in,
                                         const uint8_t* owf_out, const uint8_t* chall_2,
                                         const faest_paramset_t* params);
 
-typedef void (*faest_aes_128_verifier_fn)(uint8_t* a0_tilde, const uint8_t* d,
+typedef bool (*faest_aes_128_verifier_fn)(uint8_t* a0_tilde, const uint8_t* d,
                                           const byte_matrix_t* Q, const uint8_t* q_bar,
                                           const uint8_t* owf_in, const uint8_t* owf_out,
                                           const uint8_t* chall_2, const uint8_t* chall_3,
                                           const uint8_t* a1toi_tilde,
                                           const faest_paramset_t* params);
 
-typedef void (*faest_aes_192_verifier_fn)(uint8_t* a0_tilde, const uint8_t* d,
+typedef bool (*faest_aes_192_verifier_fn)(uint8_t* a0_tilde, const uint8_t* d,
                                           const byte_matrix_t* Q, const uint8_t* q_bar,
                                           const uint8_t* owf_in, const uint8_t* owf_out,
                                           const uint8_t* chall_2, const uint8_t* chall_3,
                                           const uint8_t* a1toi_tilde,
                                           const faest_paramset_t* params);
 
-typedef void (*faest_aes_256_verifier_fn)(uint8_t* a0_tilde, const uint8_t* d,
+typedef bool (*faest_aes_256_verifier_fn)(uint8_t* a0_tilde, const uint8_t* d,
                                           const byte_matrix_t* Q, const uint8_t* q_bar,
                                           const uint8_t* owf_in, const uint8_t* owf_out,
                                           const uint8_t* chall_2, const uint8_t* chall_3,

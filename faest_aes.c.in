@@ -675,7 +675,10 @@ static void aes_inverse_sbox_eval_verifier(bf_t* b_key, const bf_t* s_dash_dash_
 static bf_t* shrink_V(const byte_matrix_t* v, unsigned int ell) {
   // v was already transposed in calling code, so just load the values
   bf_t* new_v = BF_ALLOC(ell);
-  assert(new_v);
+  if (FAEST_UNLIKELY(!new_v)) {
+    return NULL;
+  }
+
   for (unsigned int row = 0; row != ell; ++row) {
     bf_load(&new_v[row], matrix_row(v, row));
   }
@@ -899,7 +902,7 @@ static void aes_expkey_constraints_verifier(zk_hash_ctx* hasher, bf_t* k_key, co
 }
 
 // // ENC CSTRNTS
-static void aes_enc_constraints_prover(zk_hash_7_ctx* hasher, const uint8_t* owf_in,
+static bool aes_enc_constraints_prover(zk_hash_7_ctx* hasher, const uint8_t* owf_in,
                                        const bf_t* owf_in_tag, const uint8_t* owf_out,
                                        const bf_t* owf_out_tag, const uint8_t* w, const bf_t* w_tag,
                                        const uint8_t* k, const bf_t* k_tag, unsigned int Nst) {
@@ -909,8 +912,11 @@ static void aes_enc_constraints_prover(zk_hash_7_ctx* hasher, const uint8_t* owf
   /// line 1
   uint8_t* state_bits  = faest_malloc(4 * Nstbytes);
   bf_t* state_bits_tag = BF_ALLOC(4 * Nstbits + 16 * Nstbytes);
-  assert(state_bits);
-  assert(state_bits_tag);
+  if (FAEST_UNLIKELY(!state_bits || !state_bits_tag)) {
+    faest_free(state_bits);
+    faest_aligned_free(state_bits_tag);
+    return false;
+  }
 
   aes_add_round_key_prover(state_bits, state_bits_tag, owf_in, owf_in_tag, k, k_tag, Nst);
 
@@ -984,9 +990,10 @@ static void aes_enc_constraints_prover(zk_hash_7_ctx* hasher, const uint8_t* owf
 
   faest_aligned_free(state_bits_tag);
   faest_free(state_bits);
+  return true;
 }
 
-static void aes_enc_constraints_verifier(zk_hash_ctx* hasher, const bf_t* owf_in_key,
+static bool aes_enc_constraints_verifier(zk_hash_ctx* hasher, const bf_t* owf_in_key,
                                          const bf_t* owf_out_key, const bf_t* w_key,
                                          const bf_t* rkeys_key, const bf_t* delta_i,
                                          unsigned int Nst) {
@@ -995,6 +1002,10 @@ static void aes_enc_constraints_verifier(zk_hash_ctx* hasher, const bf_t* owf_in
 
   /// line 1
   bf_t* state_bits_key = BF_ALLOC(4 * Nstbits + 2 * Nstbytes);
+  if (FAEST_UNLIKELY(!state_bits_key)) {
+    return false;
+  }
+
   aes_add_round_key_verifier(state_bits_key, owf_in_key, rkeys_key, Nst);
 
   bf_t* s_tilde_key     = &state_bits_key[Nstbits];
@@ -1057,10 +1068,11 @@ static void aes_enc_constraints_verifier(zk_hash_ctx* hasher, const bf_t* owf_in
   }
 
   faest_aligned_free(state_bits_key);
+  return true;
 }
 
 // OWF CONSTRAINTS
-static void aes_constraints_prover(zk_hash_7_ctx* hasher, const uint8_t* w, const bf_t* w_tag,
+static bool aes_constraints_prover(zk_hash_7_ctx* hasher, const uint8_t* w, const bf_t* w_tag,
                                    const uint8_t* owf_in, const uint8_t* owf_out,
                                    const faest_paramset_t* params) {
   const unsigned int Lke       = params->Lke;
@@ -1081,13 +1093,17 @@ static void aes_constraints_prover(zk_hash_7_ctx* hasher, const uint8_t* w, cons
 
   // line 7
   uint8_t* in     = faest_malloc((beta + FAEST_R + 2) * blocksize / 8);
+  bf_t* in_tag    = BF_ALLOC(blocksize * (beta + FAEST_R + 2));
+  if (FAEST_UNLIKELY(!in) || FAEST_UNLIKELY(!in_tag)) {
+    faest_free(in);
+    faest_aligned_free(in_tag);
+    return false;
+  }
+
   uint8_t* out    = &in[blocksize / 8];
   uint8_t* rkeys  = &in[(beta + 1) * blocksize / 8];
-  bf_t* in_tag    = BF_ALLOC(blocksize * (beta + FAEST_R + 2));
   bf_t* out_tag   = &in_tag[blocksize];
   bf_t* rkeys_tag = &in_tag[blocksize * (beta + 1)];
-  assert(in);
-  assert(in_tag);
 
   if (faest_is_em(params)) {
     aes_round_keys_t round_keys;
@@ -1128,17 +1144,22 @@ static void aes_constraints_prover(zk_hash_7_ctx* hasher, const uint8_t* w, cons
       in[0] = in[0] ^ 0x01;
     }
     // line 21
-    aes_enc_constraints_prover(hasher, in, in_tag, out + b * blocksize / 8, out_tag + b * blocksize,
-                               w + (Lke + b * Lenc) / 8, w_tag + Lke + b * Lenc, rkeys, rkeys_tag,
-                               Nst);
+    if (FAEST_UNLIKELY(!aes_enc_constraints_prover(
+            hasher, in, in_tag, out + b * blocksize / 8, out_tag + b * blocksize,
+            w + (Lke + b * Lenc) / 8, w_tag + Lke + b * Lenc, rkeys, rkeys_tag, Nst))) {
+      faest_aligned_free(in_tag);
+      faest_free(in);
+      return false;
+    }
   }
 
   faest_aligned_free(in_tag);
   faest_free(in);
+  return true;
 }
 
 // OWF CONSTRAINTS VERIFIER
-static void aes_constraints_verifier(zk_hash_ctx* hasher, const bf_t* w_key, const uint8_t* owf_in,
+static bool aes_constraints_verifier(zk_hash_ctx* hasher, const bf_t* w_key, const uint8_t* owf_in,
                                      const uint8_t* owf_out, const bf_t* delta_i,
                                      const faest_paramset_t* params) {
   const unsigned int Lke       = params->Lke;
@@ -1155,9 +1176,12 @@ static void aes_constraints_verifier(zk_hash_ctx* hasher, const bf_t* w_key, con
 
   // line 7
   bf_t* rkeys_key = BF_ALLOC((FAEST_R + 2 + beta) * blocksize);
+  if (FAEST_UNLIKELY(!rkeys_key)) {
+    return false;
+  }
+
   bf_t* in_key    = &rkeys_key[(FAEST_R + 1) * blocksize];
   bf_t* out_key   = &rkeys_key[(FAEST_R + 2) * blocksize];
-  assert(rkeys_key);
 
   if (faest_is_em(params)) {
     aes_round_keys_t round_keys;
@@ -1198,15 +1222,20 @@ static void aes_constraints_verifier(zk_hash_ctx* hasher, const bf_t* w_key, con
       // adding one and multiplying with delta
       bf_add_inplace(&in_key[0], &delta_i[0]);
     }
-    aes_enc_constraints_verifier(hasher, in_key, out_key + b * blocksize, w_key + Lke + b * Lenc,
-                                 rkeys_key, delta_i, Nst);
+    if (FAEST_UNLIKELY(!aes_enc_constraints_verifier(hasher, in_key, out_key + b * blocksize,
+                                                     w_key + Lke + b * Lenc, rkeys_key, delta_i,
+                                                     Nst))) {
+      faest_aligned_free(rkeys_key);
+      return false;
+    }
   }
 
   faest_aligned_free(rkeys_key);
+  return true;
 }
 
 // OWF PROVER
-void aes_prover(uint8_t* a0_tilde, uint8_t* a1toi_tilde, const uint8_t* w, const byte_matrix_t* V,
+bool aes_prover(uint8_t* a0_tilde, uint8_t* a1toi_tilde, const uint8_t* w, const byte_matrix_t* V,
                 const uint8_t* u_bar, const uint8_t* v_bar, const uint8_t* owf_in,
                 const uint8_t* owf_out, const uint8_t* chall_2, const faest_paramset_t* params) {
   const unsigned int ell          = params->ell;
@@ -1215,6 +1244,9 @@ void aes_prover(uint8_t* a0_tilde, uint8_t* a1toi_tilde, const uint8_t* w, const
   // line 3
   // V becomes the w_tag: ell + 2*lambda field elements
   bf_t* w_tag = shrink_V(V, ell); // This is the tag for w
+  if (FAEST_UNLIKELY(!w_tag)) {
+    return false;
+  }
 
   // line 7 deg-7
   zk_hash_7_ctx hasher7;
@@ -1233,7 +1265,10 @@ void aes_prover(uint8_t* a0_tilde, uint8_t* a1toi_tilde, const uint8_t* w, const
   }
 
   // line 9 deg-7
-  aes_constraints_prover(&hasher7, w, w_tag, owf_in, owf_out, params);
+  if (FAEST_UNLIKELY(!aes_constraints_prover(&hasher7, w, w_tag, owf_in, owf_out, params))) {
+    faest_aligned_free(w_tag);
+    return false;
+  }
 
   // line 13 deg-7
   bf_t x1_sum[D_ZK];
@@ -1251,10 +1286,11 @@ void aes_prover(uint8_t* a0_tilde, uint8_t* a1toi_tilde, const uint8_t* w, const
   zk_hash_7_finalize(a0_tilde, a1toi_tilde, &hasher7, x1_sum);
 
   faest_aligned_free(w_tag);
+  return true;
 }
 
 // OWF VERIFIER
-void aes_verifier(uint8_t* a0_tilde, const uint8_t* d, const byte_matrix_t* Q, const uint8_t* q_bar,
+bool aes_verifier(uint8_t* a0_tilde, const uint8_t* d, const byte_matrix_t* Q, const uint8_t* q_bar,
                   const uint8_t* owf_in, const uint8_t* owf_out, const uint8_t* chall_2,
                   const uint8_t* delta, const uint8_t* a1toi_tilde,
                   const faest_paramset_t* params) {
@@ -1263,6 +1299,9 @@ void aes_verifier(uint8_t* a0_tilde, const uint8_t* d, const byte_matrix_t* Q, c
 
   // line 3
   bf_t* Q_key = shrink_V(Q, ell);
+  if (FAEST_UNLIKELY(!Q_key)) {
+    return false;
+  }
 
   // line 12
   zk_hash_ctx b_ctx;
@@ -1308,7 +1347,10 @@ void aes_verifier(uint8_t* a0_tilde, const uint8_t* d, const byte_matrix_t* Q, c
   }
 
   // line 9
-  aes_constraints_verifier(&b_ctx, Q_key, owf_in, owf_out, bf_delta, params);
+  if (FAEST_UNLIKELY(!aes_constraints_verifier(&b_ctx, Q_key, owf_in, owf_out, bf_delta, params))) {
+    faest_aligned_free(Q_key);
+    return false;
+  }
 
   faest_aligned_free(Q_key);
 
@@ -1343,4 +1385,5 @@ void aes_verifier(uint8_t* a0_tilde, const uint8_t* d, const byte_matrix_t* Q, c
   }
 
   bf_store(a0_tilde, &acc);
+  return true;
 }

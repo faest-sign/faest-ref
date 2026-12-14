@@ -51,7 +51,7 @@
 #endif /* HAVE_MEMPCPY */
 
 /* HAVE_* for compiler support.
- * These macros define whether thecompiler supports the compilation of these ISA extensions and the
+ * These macros define whether the compiler supports the compilation of these ISA extensions and the
  * corresponding intrinsics. Runtime detection is provided by the CPU_SUPPORTS_ macros.
  */
 #if defined(__x86_64__) || defined(__i386__) || defined(_M_IX86) ||                                \

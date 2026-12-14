@@ -143,52 +143,52 @@ ATTR_CONSTRUCTOR static void init_field_backend(void) {
 }
 #endif
 
-void aes_128_prover(uint8_t* a0_tilde, uint8_t* a1toi_tilde, const uint8_t* w,
+bool aes_128_prover(uint8_t* a0_tilde, uint8_t* a1toi_tilde, const uint8_t* w,
                     const byte_matrix_t* V, const uint8_t* u_bar, const uint8_t* v_bar,
                     const uint8_t* owf_in, const uint8_t* owf_out, const uint8_t* chall_2,
                     const faest_paramset_t* params) {
-  faest_get_field_backend()->aes_128_prover(a0_tilde, a1toi_tilde, w, V, u_bar, v_bar, owf_in,
-                                            owf_out, chall_2, params);
+  return faest_get_field_backend()->aes_128_prover(a0_tilde, a1toi_tilde, w, V, u_bar, v_bar,
+                                                   owf_in, owf_out, chall_2, params);
 }
 
-void aes_192_prover(uint8_t* a0_tilde, uint8_t* a1toi_tilde, const uint8_t* w,
+bool aes_192_prover(uint8_t* a0_tilde, uint8_t* a1toi_tilde, const uint8_t* w,
                     const byte_matrix_t* V, const uint8_t* u_bar, const uint8_t* v_bar,
                     const uint8_t* owf_in, const uint8_t* owf_out, const uint8_t* chall_2,
                     const faest_paramset_t* params) {
-  faest_get_field_backend()->aes_192_prover(a0_tilde, a1toi_tilde, w, V, u_bar, v_bar, owf_in,
-                                            owf_out, chall_2, params);
+  return faest_get_field_backend()->aes_192_prover(a0_tilde, a1toi_tilde, w, V, u_bar, v_bar,
+                                                   owf_in, owf_out, chall_2, params);
 }
 
-void aes_256_prover(uint8_t* a0_tilde, uint8_t* a1toi_tilde, const uint8_t* w,
+bool aes_256_prover(uint8_t* a0_tilde, uint8_t* a1toi_tilde, const uint8_t* w,
                     const byte_matrix_t* V, const uint8_t* u_bar, const uint8_t* v_bar,
                     const uint8_t* owf_in, const uint8_t* owf_out, const uint8_t* chall_2,
                     const faest_paramset_t* params) {
-  faest_get_field_backend()->aes_256_prover(a0_tilde, a1toi_tilde, w, V, u_bar, v_bar, owf_in,
-                                            owf_out, chall_2, params);
+  return faest_get_field_backend()->aes_256_prover(a0_tilde, a1toi_tilde, w, V, u_bar, v_bar,
+                                                   owf_in, owf_out, chall_2, params);
 }
 
-void aes_128_verifier(uint8_t* a0_tilde, const uint8_t* d, const byte_matrix_t* Q,
+bool aes_128_verifier(uint8_t* a0_tilde, const uint8_t* d, const byte_matrix_t* Q,
                       const uint8_t* q_bar, const uint8_t* owf_in, const uint8_t* owf_out,
                       const uint8_t* chall_2, const uint8_t* chall_3, const uint8_t* a1toi_tilde,
                       const faest_paramset_t* params) {
-  faest_get_field_backend()->aes_128_verifier(a0_tilde, d, Q, q_bar, owf_in, owf_out, chall_2,
-                                              chall_3, a1toi_tilde, params);
+  return faest_get_field_backend()->aes_128_verifier(a0_tilde, d, Q, q_bar, owf_in, owf_out,
+                                                     chall_2, chall_3, a1toi_tilde, params);
 }
 
-void aes_192_verifier(uint8_t* a0_tilde, const uint8_t* d, const byte_matrix_t* Q,
+bool aes_192_verifier(uint8_t* a0_tilde, const uint8_t* d, const byte_matrix_t* Q,
                       const uint8_t* q_bar, const uint8_t* owf_in, const uint8_t* owf_out,
                       const uint8_t* chall_2, const uint8_t* chall_3, const uint8_t* a1toi_tilde,
                       const faest_paramset_t* params) {
-  faest_get_field_backend()->aes_192_verifier(a0_tilde, d, Q, q_bar, owf_in, owf_out, chall_2,
-                                              chall_3, a1toi_tilde, params);
+  return faest_get_field_backend()->aes_192_verifier(a0_tilde, d, Q, q_bar, owf_in, owf_out,
+                                                     chall_2, chall_3, a1toi_tilde, params);
 }
 
-void aes_256_verifier(uint8_t* a0_tilde, const uint8_t* d, const byte_matrix_t* Q,
+bool aes_256_verifier(uint8_t* a0_tilde, const uint8_t* d, const byte_matrix_t* Q,
                       const uint8_t* q_bar, const uint8_t* owf_in, const uint8_t* owf_out,
                       const uint8_t* chall_2, const uint8_t* chall_3, const uint8_t* a1toi_tilde,
                       const faest_paramset_t* params) {
-  faest_get_field_backend()->aes_256_verifier(a0_tilde, d, Q, q_bar, owf_in, owf_out, chall_2,
-                                              chall_3, a1toi_tilde, params);
+  return faest_get_field_backend()->aes_256_verifier(a0_tilde, d, Q, q_bar, owf_in, owf_out,
+                                                     chall_2, chall_3, a1toi_tilde, params);
 }
 
 void vole_hash(uint8_t* h, const uint8_t* sd, const uint8_t* x, unsigned int ell, uint32_t lambda) {
