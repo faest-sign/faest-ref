@@ -26,22 +26,22 @@ namespace owf {
       std::array<uint8_t, OutputSize> owf_output;
       switch (param_id) {
       case FAEST_128F:
-        owf_128(owf_key.data(), owf_input.data(), owf_output.data());
+        REQUIRE(owf_128(owf_key.data(), owf_input.data(), owf_output.data()));
         break;
       case FAEST_192F:
-        owf_192(owf_key.data(), owf_input.data(), owf_output.data());
+        REQUIRE(owf_192(owf_key.data(), owf_input.data(), owf_output.data()));
         break;
       case FAEST_256F:
-        owf_256(owf_key.data(), owf_input.data(), owf_output.data());
+        REQUIRE(owf_256(owf_key.data(), owf_input.data(), owf_output.data()));
         break;
       case FAEST_EM_128F:
-        owf_em_128(owf_key.data(), owf_input.data(), owf_output.data());
+        REQUIRE(owf_em_128(owf_key.data(), owf_input.data(), owf_output.data()));
         break;
       case FAEST_EM_192F:
-        owf_em_192(owf_key.data(), owf_input.data(), owf_output.data());
+        REQUIRE(owf_em_192(owf_key.data(), owf_input.data(), owf_output.data()));
         break;
       case FAEST_EM_256F:
-        owf_em_256(owf_key.data(), owf_input.data(), owf_output.data());
+        REQUIRE(owf_em_256(owf_key.data(), owf_input.data(), owf_output.data()));
         break;
       default:
         CHECK(false);

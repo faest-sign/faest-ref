@@ -44,7 +44,11 @@ int crypto_sign(unsigned char* sm, unsigned long long* smlen, const unsigned cha
   }
 
   size_t signature_len = SIGSIZE;
-  return sign(sk, sm, mlen, sm + mlen, &signature_len);
+  const int ret = sign(sk, sm, mlen, sm + mlen, &signature_len);
+  if (ret) {
+    *smlen = 0;
+  }
+  return ret;
 }
 
 int crypto_sign_open(unsigned char* m, unsigned long long* mlen, const unsigned char* sm,

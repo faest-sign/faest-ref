@@ -12,7 +12,7 @@
 
 FAEST_BEGIN_C_DECL
 
-void vole_commit(const uint8_t* rootKey, const uint8_t* iv, unsigned int ellhat,
+bool vole_commit(const uint8_t* rootKey, const uint8_t* iv, unsigned int ellhat,
                  const faest_paramset_t* params, bavc_t* bavc, uint8_t* c, uint8_t* c_mult,
                  uint8_t* u, const byte_matrix_t* v, uint8_t* u_bar, uint8_t* v_bar);
 

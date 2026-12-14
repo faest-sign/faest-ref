@@ -88,6 +88,13 @@
 #define MAX(a, b) ((a) > (b) ? (a) : (b))
 #endif /* !MAX */
 
+/* branch prediction */
+#if GNUC_CHECK(3, 0) || __has_builtin(__builtin_expect)
+#define FAEST_UNLIKELY(condition) __builtin_expect(!!(condition), 0)
+#else
+#define FAEST_UNLIKELY(condition) (!!(condition))
+#endif
+
 /* assume */
 #if GNUC_CHECK(4, 5) || __has_builtin(__builtin_unreachable)
 #define ASSUME(p)                                                                                  \

@@ -73,8 +73,8 @@ namespace vole {
       const byte_matrix_t q{q_storage.data(), ell_hat_bytes};
       const byte_matrix_t v{v_storage.data(), ell_hat_bytes};
 
-      vole_commit(rootKey.data(), iv.data(), ell_hat, params, &bavc_com, c.data(),
-                  c_mult_packed.data(), u.data(), &v, u_bar.data(), v_bar.data());
+      REQUIRE(vole_commit(rootKey.data(), iv.data(), ell_hat, params, &bavc_com, c.data(),
+                          c_mult_packed.data(), u.data(), &v, u_bar.data(), v_bar.data()));
 
       std::vector<uint8_t> hcom{bavc_com.h, bavc_com.h + lambda_bytes * 2};
 
@@ -217,8 +217,8 @@ namespace vole {
       const byte_matrix_t q{q_storage.data(), ell_hat_bytes};
       const byte_matrix_t v{v_storage.data(), ell_hat_bytes};
 
-      vole_commit(rootKey.data(), iv.data(), ell_hat, params, &bavc_com, c.data(),
-                  c_mult_packed.data(), u.data(), &v, u_bar.data(), v_bar.data());
+      REQUIRE(vole_commit(rootKey.data(), iv.data(), ell_hat, params, &bavc_com, c.data(),
+                          c_mult_packed.data(), u.data(), &v, u_bar.data(), v_bar.data()));
 
       std::vector<uint8_t> hcom{bavc_com.h, bavc_com.h + lambda_bytes * 2},
           expected_h_vec{expected_h.begin(), expected_h.end()};

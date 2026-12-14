@@ -60,7 +60,7 @@ namespace bavc {
       const auto com_size     = (faest_is_em(&params) ? 2 : 3) * lambda_bytes;
 
       bavc_t vc;
-      bavc_commit(&vc, root_key.data(), iv.data(), &params);
+      REQUIRE(bavc_commit(&vc, root_key.data(), iv.data(), &params));
 
       const std::vector<uint8_t> h{vc.h, vc.h + HSize},
           expected_h_vec{expected_h.begin(), expected_h.end()};
@@ -194,7 +194,7 @@ namespace bavc {
       const auto lambda_bytes = lambda / 8;
 
       bavc_t vc;
-      bavc_commit(&vc, root_key.data(), iv.data(), &params);
+      REQUIRE(bavc_commit(&vc, root_key.data(), iv.data(), &params));
 
       std::vector<uint8_t> decom_i;
       std::vector<uint16_t> i_delta;

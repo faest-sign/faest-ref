@@ -316,9 +316,9 @@ static inline void aes_verify(uint8_t* a0_tilde, const uint8_t* d, const byte_ma
 }
 
 // FAEST.Sign()
-void faest_sign(uint8_t* sig, const uint8_t* msg, size_t msg_len, const uint8_t* owf_key,
-                const uint8_t* owf_input, const uint8_t* owf_output, const uint8_t* witness,
-                const uint8_t* rho, size_t rholen, const faest_paramset_t* params) {
+int faest_sign(uint8_t* sig, const uint8_t* msg, size_t msg_len, const uint8_t* owf_key,
+               const uint8_t* owf_input, const uint8_t* owf_output, const uint8_t* witness,
+               const uint8_t* rho, size_t rholen, const faest_paramset_t* params) {
   const unsigned int ell           = params->ell;
   const unsigned int ell_bytes     = params->ell / 8;
   const unsigned int lambda        = params->lambda;
@@ -351,9 +351,20 @@ void faest_sign(uint8_t* sig, const uint8_t* msg, size_t msg_len, const uint8_t*
   // it is actually lambda - w_grind but keeping it lambda
   byte_matrix_t V = alloc_matrix(lambda, ell_hat_bytes);
 
-  vole_commit(rootkey, iv, ell_hat, params, &bavc, signature_c(sig, 0, params),
-              signature_c_mult(sig, params), u, &V, u_bar, v_bar);
+  const bool committed =
+      vole_commit(rootkey, iv, ell_hat, params, &bavc, signature_c(sig, 0, params),
+                  signature_c_mult(sig, params), u, &V, u_bar, v_bar);
   faest_explicit_bzero(rootkey, lambda_bytes);
+  if (FAEST_UNLIKELY(!committed)) {
+    clear_matrix(&V, lambda);
+    free_matrix(&V);
+    clear_matrix(&V_row, ell + 2 * N_MASK);
+    free_matrix(&V_row);
+    faest_explicit_bzero(u, ell_bytes);
+    faest_free(u);
+    faest_explicit_bzero(sig, params->sig_size);
+    return -1;
+  }
 
   // it is actually lambda - w_grind but keeping it lambda
   transpose_matrix(&V, &V_row, lambda, ell);
@@ -457,6 +468,7 @@ void faest_sign(uint8_t* sig, const uint8_t* msg, size_t msg_len, const uint8_t*
   // copy counter to signature
   ctr = htole32(ctr);
   memcpy(signature_ctr(sig, params), &ctr, sizeof(ctr));
+  return 0;
 }
 
 int faest_verify(const uint8_t* msg, size_t msglen, const uint8_t* sig, const uint8_t* owf_input,
@@ -492,9 +504,10 @@ int faest_verify(const uint8_t* msg, size_t msglen, const uint8_t* sig, const ui
   uint8_t* q_bar      = matrix_row(&Q_row, ell);
   uint8_t hcom[MAX_LAMBDA_BYTES * 2];
   uint8_t Delta[MAX_LAMBDA_BYTES] = {0};
-  if (!vole_reconstruct(hcom, &Q, iv, dsignature_chall_3(sig, params),
-                        dsignature_decom_i(sig, params), dsignature_c(sig, 0, params),
-                        dsignature_c_mult(sig, params), q_bar, Delta, ell_hat, params)) {
+  if (FAEST_UNLIKELY(!vole_reconstruct(hcom, &Q, iv, dsignature_chall_3(sig, params),
+                                       dsignature_decom_i(sig, params),
+                                       dsignature_c(sig, 0, params), dsignature_c_mult(sig, params),
+                                       q_bar, Delta, ell_hat, params))) {
     free_matrix(&Q_row);
     free_matrix(&Q);
     return -1;

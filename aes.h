@@ -8,6 +8,7 @@
 #include "macros.h"
 #include "instances.h"
 
+#include <stdbool.h>
 #include <stdint.h>
 #include <stdlib.h>
 
@@ -77,11 +78,12 @@ void aes_extend_witness_7(uint8_t* w, const uint8_t* key, const uint8_t* in,
 void expand_key(aes_round_keys_t* round_keys, const uint8_t* key, unsigned int key_words,
                 unsigned int block_words, unsigned int num_rounds);
 
-void prg(const uint8_t* key, const uint8_t* iv, uint32_t tweak, uint8_t* out, unsigned int bits,
+// Return true on success, false on AES backend failure. Output is invalid on failure.
+bool prg(const uint8_t* key, const uint8_t* iv, uint32_t tweak, uint8_t* out, unsigned int bits,
          size_t outlen);
-void prg_2_lambda(const uint8_t* key, const uint8_t* iv, uint32_t tweak, uint8_t* out,
+bool prg_2_lambda(const uint8_t* key, const uint8_t* iv, uint32_t tweak, uint8_t* out,
                   unsigned int bits);
-void prg_4_lambda(const uint8_t* key, const uint8_t* iv, uint32_t tweak, uint8_t* out,
+bool prg_4_lambda(const uint8_t* key, const uint8_t* iv, uint32_t tweak, uint8_t* out,
                   unsigned int bits);
 
 typedef struct {
@@ -99,9 +101,9 @@ typedef struct {
 #endif
 } generic_aes_ecb_t;
 
-int generic_aes_ecb_new(generic_aes_ecb_t* ctx, const uint8_t* key, unsigned int seclvl);
-int generic_aes_ecb_encrypt(generic_aes_ecb_t* ctx, uint8_t* ciphertext, const uint8_t* plaintext,
-                            size_t blocks);
+bool generic_aes_ecb_new(generic_aes_ecb_t* ctx, const uint8_t* key, unsigned int seclvl);
+bool generic_aes_ecb_encrypt(generic_aes_ecb_t* ctx, uint8_t* ciphertext, const uint8_t* plaintext,
+                             size_t blocks);
 void generic_aes_ecb_free(generic_aes_ecb_t* ctx);
 
 FAEST_END_C_DECL

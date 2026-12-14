@@ -48,7 +48,9 @@ int FAEST_CALLING_CONVENTION faest_@PARAM_L@_keygen(uint8_t* pk, uint8_t* sk) {
   }
   // declassify OWF input
   faest_declassify(SK_INPUT(sk), @OWF_INPUT_SIZE@);
-  faest_@PARAM_L@_owf(SK_KEY(sk), SK_INPUT(sk), PK_OUTPUT(pk));
+  if (FAEST_UNLIKELY(!faest_@PARAM_L@_owf(SK_KEY(sk), SK_INPUT(sk), PK_OUTPUT(pk)))) {
+    return -1;
+  }
   memcpy(PK_INPUT(pk), SK_INPUT(sk), @OWF_INPUT_SIZE@);
 
   // declassify public key
@@ -64,7 +66,9 @@ int FAEST_CALLING_CONVENTION faest_@PARAM_L@_unpack_private_key(faest_@PARAM_L@_
   memcpy(unpacked_sk->owf_input, SK_INPUT(sk), sizeof(unpacked_sk->owf_input));
   memcpy(unpacked_sk->owf_key, SK_KEY(sk), sizeof(unpacked_sk->owf_key));
 
-  faest_@PARAM_L@_owf(SK_KEY(sk), SK_INPUT(sk), unpacked_sk->owf_output);
+  if (FAEST_UNLIKELY(!faest_@PARAM_L@_owf(SK_KEY(sk), SK_INPUT(sk), unpacked_sk->owf_output))) {
+    return -1;
+  }
   // declassify OWF output
   faest_declassify(unpacked_sk->owf_output, sizeof(unpacked_sk->owf_output));
 
@@ -84,7 +88,9 @@ int FAEST_CALLING_CONVENTION faest_@PARAM_L@_validate_keypair(const uint8_t* pk,
   }
 
   uint8_t pk_check[@PK_SIZE@];
-  faest_@PARAM_L@_owf(SK_KEY(sk), SK_INPUT(sk), PK_OUTPUT(pk_check));
+  if (FAEST_UNLIKELY(!faest_@PARAM_L@_owf(SK_KEY(sk), SK_INPUT(sk), PK_OUTPUT(pk_check)))) {
+    return -1;
+  }
   memcpy(PK_INPUT(pk_check), SK_INPUT(sk), @OWF_INPUT_SIZE@);
 
   return faest_timingsafe_bcmp(pk_check, pk, sizeof(pk_check)) == 0 ? 0 : 2;
@@ -97,8 +103,10 @@ int FAEST_CALLING_CONVENTION faest_@PARAM_L@_sign_with_randomness(const uint8_t*
 
   faest_@PARAM_L@_unpacked_private_key_t unpacked_sk;
   int ret = faest_@PARAM_L@_unpack_private_key(&unpacked_sk, sk);
-  if (ret) {
+  if (FAEST_UNLIKELY(ret)) {
     faest_@PARAM_L@_clear_unpacked_private_key(&unpacked_sk);
+    faest_explicit_bzero(signature, FAEST_@PARAM@_SIGNATURE_SIZE);
+    *signature_len = 0;
     return ret;
   }
 
@@ -143,7 +151,12 @@ int FAEST_CALLING_CONVENTION faest_@PARAM_L@_unpacked_sign_with_randomness(const
   }
 
   const faest_paramset_t* params = faest_get_paramset(FAEST_@PARAM@);
-  faest_sign(signature, message, message_len, sk->owf_key, sk->owf_input, sk->owf_output, sk->witness, rho, rho_len, params);
+  const int ret = faest_sign(signature, message, message_len, sk->owf_key, sk->owf_input, sk->owf_output, sk->witness, rho, rho_len, params);
+  if (FAEST_UNLIKELY(ret)) {
+    faest_explicit_bzero(signature, FAEST_@PARAM@_SIGNATURE_SIZE);
+    *signature_len = 0;
+    return ret;
+  }
   *signature_len = FAEST_@PARAM@_SIGNATURE_SIZE;
 
   return 0;
