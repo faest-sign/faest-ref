@@ -69,7 +69,11 @@ int main(void) {
   unsigned char sk[CRYPTO_SECRETKEYBYTES] = {0};
   const unsigned char message[32]         = {0};
   unsigned char omessage[sizeof(message)] = {0};
+
   unsigned char* sm = calloc(sizeof(message) + CRYPTO_BYTES, sizeof(unsigned char));
+  if (!sm) {
+    return -1;
+  }
 
   int ret = crypto_sign_keypair(pk, sk);
   VALGRIND_MAKE_MEM_DEFINED(&ret, sizeof(ret));

@@ -762,7 +762,6 @@ byte_matrix_t alloc_matrix(size_t rows, size_t stride) {
   byte_matrix_t matrix;
   matrix.data   = faest_calloc(rows, stride);
   matrix.stride = stride;
-  assert(matrix.data);
 
   return matrix;
 }

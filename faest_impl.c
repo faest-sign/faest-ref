@@ -340,23 +340,35 @@ int faest_sign(uint8_t* sig, const uint8_t* msg, size_t msg_len, const uint8_t* 
   hash_r_iv(rootkey, signature_iv_pre(sig, params), iv, owf_key, mu, rho, rholen, lambda);
 
   // line 6
-  bavc_t bavc;
   uint8_t* u = faest_malloc(ell_bytes);
-  assert(u);
+  if (FAEST_UNLIKELY(!u)) {
+    faest_explicit_bzero(rootkey, lambda_bytes);
+    return FAEST_ERROR_MEMORY;
+  }
 
   // Store u_bar and v_bar in V_row so that they can be hashed togeter. Also saves additional memory
   // allocations.
   byte_matrix_t V_row = alloc_matrix(ell + 2 * N_MASK, lambda_bytes);
-  uint8_t* v_bar      = matrix_row(&V_row, ell);
-  uint8_t* u_bar      = matrix_row(&V_row, ell + N_MASK);
   // v has \hat \ell rows, \lambda columns, storing in column-major order
   // it is actually lambda - w_grind but keeping it lambda
   byte_matrix_t V = alloc_matrix(lambda, ell_hat_bytes);
+  if (FAEST_UNLIKELY(!V_row.data) || FAEST_UNLIKELY(!V.data)) {
+    free_matrix(&V);
+    free_matrix(&V_row);
+    faest_free(u);
+    faest_explicit_bzero(rootkey, lambda_bytes);
+    return FAEST_ERROR_MEMORY;
+  }
 
+  uint8_t* v_bar = matrix_row(&V_row, ell);
+  uint8_t* u_bar = matrix_row(&V_row, ell + N_MASK);
+
+  bavc_t bavc;
   int ret = vole_commit(rootkey, iv, ell_hat, params, &bavc, signature_c(sig, 0, params),
                         signature_c_mult(sig, params), u, &V, u_bar, v_bar);
   faest_explicit_bzero(rootkey, lambda_bytes);
   if (FAEST_UNLIKELY(ret)) {
+    bavc_clear(&bavc, params);
     clear_matrix(&V, lambda);
     free_matrix(&V);
     clear_matrix(&V_row, ell + 2 * N_MASK);
@@ -364,6 +376,7 @@ int faest_sign(uint8_t* sig, const uint8_t* msg, size_t msg_len, const uint8_t* 
     faest_explicit_bzero(u, ell_bytes);
     faest_free(u);
     faest_explicit_bzero(sig, params->sig_size);
+
     return ret;
   }
 
@@ -385,9 +398,19 @@ int faest_sign(uint8_t* sig, const uint8_t* msg, size_t msg_len, const uint8_t* 
     // for scan-build
     assert(uh_0_bytes + lambda_bytes * 4 > 0);
 
-    uint8_t* uh   = faest_malloc(uh_0_bytes + lambda_bytes * 4);
-    uint8_t* uh_0 = uh;
+    uint8_t* uh = faest_malloc(uh_0_bytes + lambda_bytes * 4);
+    if (FAEST_UNLIKELY(!uh)) {
+      bavc_clear(&bavc, params);
+      clear_matrix(&V_row, ell + 2 * N_MASK);
+      free_matrix(&V_row);
+      faest_explicit_bzero(u, ell_bytes);
+      faest_free(u);
+      faest_explicit_bzero(sig, params->sig_size);
 
+      return FAEST_ERROR_MEMORY;
+    }
+
+    uint8_t* uh_0 = uh;
     memset(uh_0, 0, uh_0_bytes);
     for (unsigned int bit_idx = 0; bit_idx < ell; ++bit_idx) {
       // [u[0],..0 lambda times, u[1], 0 lambda times, ...]
@@ -473,6 +496,7 @@ int faest_sign(uint8_t* sig, const uint8_t* msg, size_t msg_len, const uint8_t* 
       hash_clear(&h2_ctx);
       bavc_clear(&bavc, params);
       faest_explicit_bzero(sig, params->sig_size);
+
       return ret;
     }
   }
@@ -513,10 +537,18 @@ int faest_verify(const uint8_t* msg, size_t msglen, const uint8_t* sig, const ui
   // line 6
   // q is a \hat \ell \times \lambda matrix
   byte_matrix_t Q = alloc_matrix(lambda, ell_hat_bytes);
+  if (FAEST_UNLIKELY(!Q.data)) {
+    return FAEST_ERROR_MEMORY;
+  }
 
   // Keep q_bar directly after the transposed Q so they can be hashed together.
   byte_matrix_t Q_row = alloc_matrix(ell + N_MASK, lambda_bytes);
-  uint8_t* q_bar      = matrix_row(&Q_row, ell);
+  if (FAEST_UNLIKELY(!Q_row.data)) {
+    free_matrix(&Q);
+    return FAEST_ERROR_MEMORY;
+  }
+
+  uint8_t* q_bar = matrix_row(&Q_row, ell);
   uint8_t hcom[MAX_LAMBDA_BYTES * 2];
   uint8_t Delta[MAX_LAMBDA_BYTES] = {0};
 
