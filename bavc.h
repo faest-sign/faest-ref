@@ -37,20 +37,20 @@ static inline ATTR_CONST unsigned int bavc_max_node_index(unsigned int i, unsign
   return 1u << ((i < tau_1) ? k : (k - 1));
 }
 
-bool bavc_commit(bavc_t* bavc, const uint8_t* root_key, const uint8_t* iv,
-                 const faest_paramset_t* params);
+int bavc_commit(bavc_t* bavc, const uint8_t* root_key, const uint8_t* iv,
+                const faest_paramset_t* params);
 
-bool bavc_open(uint8_t* decom_i, const bavc_t* vc, const uint16_t* i_delta,
-               const faest_paramset_t* params);
+int bavc_open(uint8_t* decom_i, const bavc_t* vc, const uint16_t* i_delta,
+              const faest_paramset_t* params);
 
-bool bavc_reconstruct(bavc_rec_t* bavc_rec, const uint8_t* decom_i, const uint16_t* i_delta,
-                      const uint8_t* iv, const faest_paramset_t* params);
+int bavc_reconstruct(bavc_rec_t* bavc_rec, const uint8_t* decom_i, const uint16_t* i_delta,
+                     const uint8_t* iv, const faest_paramset_t* params);
 
 void bavc_clear(bavc_t* com, const faest_paramset_t* params);
 
 #if defined(FAEST_TESTS)
-bool leaf_commit(uint8_t* sd, uint8_t* com, const uint8_t* key, const uint8_t* iv, uint32_t tweak,
-                 const uint8_t* uhash, const faest_paramset_t* params);
+int leaf_commit(uint8_t* sd, uint8_t* com, const uint8_t* key, const uint8_t* iv, uint32_t tweak,
+                const uint8_t* uhash, const faest_paramset_t* params);
 #endif
 
 FAEST_END_C_DECL

@@ -43,10 +43,10 @@ uint16_t extract_bit_slice(const uint8_t* src, unsigned int offset, unsigned int
 }
 
 // DecodeChall_3
-static bool decode_chall_3(uint16_t* decoded_chall, const uint8_t* chall, unsigned int i,
-                           const faest_paramset_t* params) {
+static int decode_chall_3(uint16_t* decoded_chall, const uint8_t* chall, unsigned int i,
+                          const faest_paramset_t* params) {
   if (i >= params->tau) {
-    return false;
+    return FAEST_ERROR_INVALID_SIGNATURE;
   }
 
   const unsigned int t1 = params->tau1;
@@ -66,17 +66,17 @@ static bool decode_chall_3(uint16_t* decoded_chall, const uint8_t* chall, unsign
 
   const unsigned int bits = hi - lo;
   *decoded_chall          = extract_bit_slice(chall, lo, bits);
-  return true;
+  return 0;
 }
 
-bool decode_all_chall_3(uint16_t* decoded_chall, const uint8_t* chall,
-                        const faest_paramset_t* params) {
+int decode_all_chall_3(uint16_t* decoded_chall, const uint8_t* chall,
+                       const faest_paramset_t* params) {
   for (unsigned int i = 0; i != params->tau; ++i) {
-    if (!decode_chall_3(&decoded_chall[i], chall, i, params)) {
-      return false;
+    if (decode_chall_3(&decoded_chall[i], chall, i, params) != 0) {
+      return FAEST_ERROR_INVALID_SIGNATURE;
     }
   }
-  return true;
+  return 0;
 }
 
 #if defined(HAVE_AVX512F)

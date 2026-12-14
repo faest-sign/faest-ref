@@ -930,11 +930,11 @@ static void aes_expkey_constraints_verifier(zk_hash_ctx* hasher, bf_t* k_key,
 }
 
 // // ENC CSTRNTS
-static bool aes_enc_constraints_prover(zk_hash_7_ctx* hasher, const uint8_t* owf_in,
-                                       const bf_t* owf_in_tag, const uint8_t* owf_out,
-                                       const bf_t* owf_out_tag, const uint8_t* w,
-                                       const byte_matrix_t* V, unsigned int witness_offset,
-                                       const uint8_t* k, const bf_t* k_tag, unsigned int Nst) {
+static int aes_enc_constraints_prover(zk_hash_7_ctx* hasher, const uint8_t* owf_in,
+                                      const bf_t* owf_in_tag, const uint8_t* owf_out,
+                                      const bf_t* owf_out_tag, const uint8_t* w,
+                                      const byte_matrix_t* V, unsigned int witness_offset,
+                                      const uint8_t* k, const bf_t* k_tag, unsigned int Nst) {
   const unsigned int Nstbits  = 32 * Nst;
   const unsigned int Nstbytes = Nstbits / 8;
 
@@ -944,7 +944,7 @@ static bool aes_enc_constraints_prover(zk_hash_7_ctx* hasher, const uint8_t* owf
   if (FAEST_UNLIKELY(!state_bits || !state_bits_tag)) {
     faest_free(state_bits);
     faest_aligned_free(state_bits_tag);
-    return false;
+    return FAEST_ERROR_MEMORY;
   }
 
   aes_add_round_key_prover(state_bits, state_bits_tag, owf_in, owf_in_tag, k, k_tag, Nst);
@@ -1019,21 +1019,21 @@ static bool aes_enc_constraints_prover(zk_hash_7_ctx* hasher, const uint8_t* owf
 
   faest_aligned_free(state_bits_tag);
   faest_free(state_bits);
-  return true;
+  return 0;
 }
 
-static bool aes_enc_constraints_verifier(zk_hash_ctx* hasher, const bf_t* owf_in_key,
-                                         const bf_t* owf_out_key, const byte_matrix_t* Q,
-                                         const uint8_t* d, unsigned int witness_offset,
-                                         const bf_t* rkeys_key, const bf_t* delta_i,
-                                         unsigned int Nst) {
+static int aes_enc_constraints_verifier(zk_hash_ctx* hasher, const bf_t* owf_in_key,
+                                        const bf_t* owf_out_key, const byte_matrix_t* Q,
+                                        const uint8_t* d, unsigned int witness_offset,
+                                        const bf_t* rkeys_key, const bf_t* delta_i,
+                                        unsigned int Nst) {
   const unsigned int Nstbits  = 32 * Nst;
   const unsigned int Nstbytes = Nstbits / 8;
 
   /// line 1
   bf_t* state_bits_key = BF_ALLOC(4 * Nstbits + 2 * Nstbytes);
   if (FAEST_UNLIKELY(!state_bits_key)) {
-    return false;
+    return FAEST_ERROR_MEMORY;
   }
 
   aes_add_round_key_verifier(state_bits_key, owf_in_key, rkeys_key, Nst);
@@ -1098,13 +1098,14 @@ static bool aes_enc_constraints_verifier(zk_hash_ctx* hasher, const bf_t* owf_in
   }
 
   faest_aligned_free(state_bits_key);
-  return true;
+  return 0;
 }
 
 // OWF CONSTRAINTS
-static bool aes_constraints_prover(zk_hash_7_ctx* hasher, const uint8_t* w, const byte_matrix_t* V,
-                                   const uint8_t* owf_in, const uint8_t* owf_out,
-                                   const faest_paramset_t* params) {
+static int aes_constraints_prover(zk_hash_7_ctx* hasher, const uint8_t* w, const byte_matrix_t* V,
+                                  const uint8_t* owf_in, const uint8_t* owf_out,
+                                  const faest_paramset_t* params) {
+  int ret;
   const unsigned int Lke       = params->Lke;
   const unsigned int Lenc      = params->Lenc;
   const unsigned int Nst       = params->Nst;
@@ -1131,7 +1132,7 @@ static bool aes_constraints_prover(zk_hash_7_ctx* hasher, const uint8_t* w, cons
   if (FAEST_UNLIKELY(!in) || FAEST_UNLIKELY(!in_tag)) {
     faest_free(in);
     faest_aligned_free(in_tag);
-    return false;
+    return FAEST_ERROR_MEMORY;
   }
 
   uint8_t* out    = &in[blocksize / 8];
@@ -1178,24 +1179,26 @@ static bool aes_constraints_prover(zk_hash_7_ctx* hasher, const uint8_t* w, cons
       in[0] = in[0] ^ 0x01;
     }
     // line 21
-    if (FAEST_UNLIKELY(!aes_enc_constraints_prover(
-            hasher, in, in_tag, out + b * blocksize / 8, out_tag + b * blocksize,
-            w + (Lke + b * Lenc) / 8, V, Lke + b * Lenc, rkeys, rkeys_tag, Nst))) {
+    ret = aes_enc_constraints_prover(hasher, in, in_tag, out + b * blocksize / 8,
+                                     out_tag + b * blocksize, w + (Lke + b * Lenc) / 8, V,
+                                     Lke + b * Lenc, rkeys, rkeys_tag, Nst);
+    if (FAEST_UNLIKELY(ret)) {
       faest_aligned_free(in_tag);
       faest_free(in);
-      return false;
+      return ret;
     }
   }
 
   faest_aligned_free(in_tag);
   faest_free(in);
-  return true;
+  return 0;
 }
 
 // OWF CONSTRAINTS VERIFIER
-static bool aes_constraints_verifier(zk_hash_ctx* hasher, const byte_matrix_t* Q, const uint8_t* d,
-                                     const uint8_t* owf_in, const uint8_t* owf_out,
-                                     const bf_t* delta_i, const faest_paramset_t* params) {
+static int aes_constraints_verifier(zk_hash_ctx* hasher, const byte_matrix_t* Q, const uint8_t* d,
+                                    const uint8_t* owf_in, const uint8_t* owf_out,
+                                    const bf_t* delta_i, const faest_paramset_t* params) {
+  int ret;
   const unsigned int Lke       = params->Lke;
   const unsigned int Lenc      = params->Lenc;
   const unsigned int Nst       = params->Nst;
@@ -1216,7 +1219,7 @@ static bool aes_constraints_verifier(zk_hash_ctx* hasher, const byte_matrix_t* Q
   // line 7
   bf_t* rkeys_key = BF_ALLOC((FAEST_R + 2 + beta) * blocksize);
   if (FAEST_UNLIKELY(!rkeys_key)) {
-    return false;
+    return FAEST_ERROR_MEMORY;
   }
 
   bf_t* in_key  = &rkeys_key[(FAEST_R + 1) * blocksize];
@@ -1261,21 +1264,23 @@ static bool aes_constraints_verifier(zk_hash_ctx* hasher, const byte_matrix_t* Q
       // adding one and multiplying with delta
       bf_add_inplace(&in_key[0], &delta_i[0]);
     }
-    if (FAEST_UNLIKELY(!aes_enc_constraints_verifier(hasher, in_key, out_key + b * blocksize, Q, d,
-                                                     Lke + b * Lenc, rkeys_key, delta_i, Nst))) {
+    ret = aes_enc_constraints_verifier(hasher, in_key, out_key + b * blocksize, Q, d,
+                                       Lke + b * Lenc, rkeys_key, delta_i, Nst);
+    if (FAEST_UNLIKELY(ret)) {
       faest_aligned_free(rkeys_key);
-      return false;
+      return ret;
     }
   }
 
   faest_aligned_free(rkeys_key);
-  return true;
+  return 0;
 }
 
 // OWF PROVER
-bool aes_prover(uint8_t* a0_tilde, uint8_t* a1toi_tilde, const uint8_t* w, const byte_matrix_t* V,
-                const uint8_t* u_bar, const uint8_t* v_bar, const uint8_t* owf_in,
-                const uint8_t* owf_out, const uint8_t* chall_2, const faest_paramset_t* params) {
+int aes_prover(uint8_t* a0_tilde, uint8_t* a1toi_tilde, const uint8_t* w, const byte_matrix_t* V,
+               const uint8_t* u_bar, const uint8_t* v_bar, const uint8_t* owf_in,
+               const uint8_t* owf_out, const uint8_t* chall_2, const faest_paramset_t* params) {
+  int ret;
   const unsigned int ell          = params->ell;
   const unsigned int lambda_bytes = params->lambda / 8;
 
@@ -1300,8 +1305,9 @@ bool aes_prover(uint8_t* a0_tilde, uint8_t* a1toi_tilde, const uint8_t* w, const
   }
 
   // line 9 deg-7
-  if (FAEST_UNLIKELY(!aes_constraints_prover(&hasher7, w, V, owf_in, owf_out, params))) {
-    return false;
+  ret = aes_constraints_prover(&hasher7, w, V, owf_in, owf_out, params);
+  if (FAEST_UNLIKELY(ret)) {
+    return ret;
   }
 
   // line 13 deg-7
@@ -1319,14 +1325,14 @@ bool aes_prover(uint8_t* a0_tilde, uint8_t* a1toi_tilde, const uint8_t* w, const
   // deg-7
   zk_hash_7_finalize(a0_tilde, a1toi_tilde, &hasher7, x1_sum);
 
-  return true;
+  return 0;
 }
 
 // OWF VERIFIER
-bool aes_verifier(uint8_t* a0_tilde, const uint8_t* d, const byte_matrix_t* Q, const uint8_t* q_bar,
-                  const uint8_t* owf_in, const uint8_t* owf_out, const uint8_t* chall_2,
-                  const uint8_t* delta, const uint8_t* a1toi_tilde,
-                  const faest_paramset_t* params) {
+int aes_verifier(uint8_t* a0_tilde, const uint8_t* d, const byte_matrix_t* Q, const uint8_t* q_bar,
+                 const uint8_t* owf_in, const uint8_t* owf_out, const uint8_t* chall_2,
+                 const uint8_t* delta, const uint8_t* a1toi_tilde, const faest_paramset_t* params) {
+  int ret;
   const unsigned int ell          = params->ell;
   const unsigned int lambda_bytes = params->lambda / 8;
 
@@ -1362,8 +1368,9 @@ bool aes_verifier(uint8_t* a0_tilde, const uint8_t* d, const byte_matrix_t* Q, c
   }
 
   // line 9
-  if (FAEST_UNLIKELY(!aes_constraints_verifier(&b_ctx, Q, d, owf_in, owf_out, bf_delta, params))) {
-    return false;
+  ret = aes_constraints_verifier(&b_ctx, Q, d, owf_in, owf_out, bf_delta, params);
+  if (FAEST_UNLIKELY(ret)) {
+    return ret;
   }
 
   // line 12
@@ -1397,5 +1404,5 @@ bool aes_verifier(uint8_t* a0_tilde, const uint8_t* d, const byte_matrix_t* Q, c
   }
 
   bf_store(a0_tilde, &acc);
-  return true;
+  return 0;
 }

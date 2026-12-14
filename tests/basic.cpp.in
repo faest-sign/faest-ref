@@ -51,16 +51,16 @@ TEST_CASE("faest_@PARAM_L@/test_keygen_invalid_parameters", "[faest_@PARAM_L@]")
   pk_t pk;
   sk_t sk;
   // clang-format off
-  CHECK(faest_@PARAM_L@_keygen(nullptr, sk.data()) == -1);
-  CHECK(faest_@PARAM_L@_keygen(pk.data(), nullptr) == -1);
+  CHECK(faest_@PARAM_L@_keygen(nullptr, sk.data()) == FAEST_ERROR_INVALID_PARAMS);
+  CHECK(faest_@PARAM_L@_keygen(pk.data(), nullptr) == FAEST_ERROR_INVALID_PARAMS);
   // clang-format on
 }
 
 TEST_CASE("faest_@PARAM_L@/test_unpack_private_key_invalid_parameters", "[faest_@PARAM_L@]") {
   unpacked_sk_t unpacked_sk;
   // clang-format off
-  CHECK(faest_@PARAM_L@_unpack_private_key(nullptr, tv::sk.data()) == -1);
-  CHECK(faest_@PARAM_L@_unpack_private_key(&unpacked_sk, nullptr) == -1);
+  CHECK(faest_@PARAM_L@_unpack_private_key(nullptr, tv::sk.data()) == FAEST_ERROR_INVALID_PARAMS);
+  CHECK(faest_@PARAM_L@_unpack_private_key(&unpacked_sk, nullptr) == FAEST_ERROR_INVALID_PARAMS);
   // clang-format on
 }
 
@@ -68,16 +68,16 @@ TEST_CASE("faest_@PARAM_L@/test_validate_keypair_invalid_parameters", "[faest_@P
   auto sk = tv::sk;
   auto pk = tv::pk;
   // clang-format off
-  CHECK(faest_@PARAM_L@_validate_keypair(nullptr, sk.data()) == -1);
-  CHECK(faest_@PARAM_L@_validate_keypair(pk.data(), nullptr) == -1);
+  CHECK(faest_@PARAM_L@_validate_keypair(nullptr, sk.data()) == FAEST_ERROR_INVALID_PARAMS);
+  CHECK(faest_@PARAM_L@_validate_keypair(pk.data(), nullptr) == FAEST_ERROR_INVALID_PARAMS);
 
   // The two low bits of the OWF key must not both be set.
   sk[@OWF_INPUT_SIZE@] |= 3;
-  CHECK(faest_@PARAM_L@_validate_keypair(pk.data(), sk.data()) == 1);
+  CHECK(faest_@PARAM_L@_validate_keypair(pk.data(), sk.data()) == FAEST_ERROR_INVALID_PARAMS);
 
   // A valid secret key paired with a different public key has a distinct error code.
   pk[0] ^= 1;
-  CHECK(faest_@PARAM_L@_validate_keypair(pk.data(), tv::sk.data()) == 2);
+  CHECK(faest_@PARAM_L@_validate_keypair(pk.data(), tv::sk.data()) == FAEST_ERROR_INVALID_PARAMS);
   // clang-format on
 }
 
@@ -85,14 +85,14 @@ TEST_CASE("faest_@PARAM_L@/test_sign_invalid_parameters", "[faest_@PARAM_L@]") {
   std::vector<uint8_t> sig(signature_size);
   size_t sig_size = signature_size;
   // clang-format off
-  CHECK(faest_@PARAM_L@_sign(nullptr, message.data(), message.size(), sig.data(), &sig_size) == -1);
-  CHECK(faest_@PARAM_L@_sign(tv::sk.data(), nullptr, message.size(), sig.data(), &sig_size) == -1);
-  CHECK(faest_@PARAM_L@_sign(tv::sk.data(), message.data(), message.size(), nullptr, &sig_size) == -1);
-  CHECK(faest_@PARAM_L@_sign(tv::sk.data(), message.data(), message.size(), sig.data(), nullptr) == -1);
+  CHECK(faest_@PARAM_L@_sign(nullptr, message.data(), message.size(), sig.data(), &sig_size) == FAEST_ERROR_INVALID_PARAMS);
+  CHECK(faest_@PARAM_L@_sign(tv::sk.data(), nullptr, message.size(), sig.data(), &sig_size) == FAEST_ERROR_INVALID_PARAMS);
+  CHECK(faest_@PARAM_L@_sign(tv::sk.data(), message.data(), message.size(), nullptr, &sig_size) == FAEST_ERROR_INVALID_PARAMS);
+  CHECK(faest_@PARAM_L@_sign(tv::sk.data(), message.data(), message.size(), sig.data(), nullptr) == FAEST_ERROR_INVALID_PARAMS);
   sig_size = 0;
-  CHECK(faest_@PARAM_L@_sign(tv::sk.data(), message.data(), message.size(), sig.data(), &sig_size) == -1);
+  CHECK(faest_@PARAM_L@_sign(tv::sk.data(), message.data(), message.size(), sig.data(), &sig_size) == FAEST_ERROR_INVALID_PARAMS);
   sig_size = signature_size - 1;
-  CHECK(faest_@PARAM_L@_sign(tv::sk.data(), message.data(), message.size(), sig.data(), &sig_size) == -1);
+  CHECK(faest_@PARAM_L@_sign(tv::sk.data(), message.data(), message.size(), sig.data(), &sig_size) == FAEST_ERROR_INVALID_PARAMS);
   // clang-format on
 }
 
@@ -100,15 +100,15 @@ TEST_CASE("faest_@PARAM_L@/test_sign_with_randomness_invalid_parameters", "[faes
   std::vector<uint8_t> sig(signature_size);
   size_t sig_size = signature_size;
   // clang-format off
-  CHECK(faest_@PARAM_L@_sign_with_randomness(nullptr, message.data(), message.size(), random_seed.data(), random_seed.size(), sig.data(), &sig_size) == -1);
-  CHECK(faest_@PARAM_L@_sign_with_randomness(tv::sk.data(), nullptr, message.size(), random_seed.data(), random_seed.size(), sig.data(), &sig_size) == -1);
-  CHECK(faest_@PARAM_L@_sign_with_randomness(tv::sk.data(), message.data(), message.size(), random_seed.data(), random_seed.size(), nullptr, &sig_size) == -1);
-  CHECK(faest_@PARAM_L@_sign_with_randomness(tv::sk.data(), message.data(), message.size(), random_seed.data(), random_seed.size(), sig.data(), nullptr) == -1);
-  CHECK(faest_@PARAM_L@_sign_with_randomness(tv::sk.data(), message.data(), message.size(), nullptr, random_seed.size(), sig.data(), &sig_size) == -1);
+  CHECK(faest_@PARAM_L@_sign_with_randomness(nullptr, message.data(), message.size(), random_seed.data(), random_seed.size(), sig.data(), &sig_size) == FAEST_ERROR_INVALID_PARAMS);
+  CHECK(faest_@PARAM_L@_sign_with_randomness(tv::sk.data(), nullptr, message.size(), random_seed.data(), random_seed.size(), sig.data(), &sig_size) == FAEST_ERROR_INVALID_PARAMS);
+  CHECK(faest_@PARAM_L@_sign_with_randomness(tv::sk.data(), message.data(), message.size(), random_seed.data(), random_seed.size(), nullptr, &sig_size) == FAEST_ERROR_INVALID_PARAMS);
+  CHECK(faest_@PARAM_L@_sign_with_randomness(tv::sk.data(), message.data(), message.size(), random_seed.data(), random_seed.size(), sig.data(), nullptr) == FAEST_ERROR_INVALID_PARAMS);
+  CHECK(faest_@PARAM_L@_sign_with_randomness(tv::sk.data(), message.data(), message.size(), nullptr, random_seed.size(), sig.data(), &sig_size) == FAEST_ERROR_INVALID_PARAMS);
   sig_size = 0;
-  CHECK(faest_@PARAM_L@_sign_with_randomness(tv::sk.data(), message.data(), message.size(), random_seed.data(), random_seed.size(), sig.data(), &sig_size) == -1);
+  CHECK(faest_@PARAM_L@_sign_with_randomness(tv::sk.data(), message.data(), message.size(), random_seed.data(), random_seed.size(), sig.data(), &sig_size) == FAEST_ERROR_INVALID_PARAMS);
   sig_size = signature_size - 1;
-  CHECK(faest_@PARAM_L@_sign_with_randomness(tv::sk.data(), message.data(), message.size(), random_seed.data(), random_seed.size(), sig.data(), &sig_size) == -1);
+  CHECK(faest_@PARAM_L@_sign_with_randomness(tv::sk.data(), message.data(), message.size(), random_seed.data(), random_seed.size(), sig.data(), &sig_size) == FAEST_ERROR_INVALID_PARAMS);
   // clang-format on
 }
 
@@ -120,14 +120,14 @@ TEST_CASE("faest_@PARAM_L@/test_unpacked_sign_invalid_parameters", "[faest_@PARA
   std::vector<uint8_t> sig(signature_size);
   size_t sig_size = signature_size;
   // clang-format off
-  CHECK(faest_@PARAM_L@_unpacked_sign(nullptr, message.data(), message.size(), sig.data(), &sig_size) == -1);
-  CHECK(faest_@PARAM_L@_unpacked_sign(&unpacked_sk, nullptr, message.size(), sig.data(), &sig_size) == -1);
-  CHECK(faest_@PARAM_L@_unpacked_sign(&unpacked_sk, message.data(), message.size(), nullptr, &sig_size) == -1);
-  CHECK(faest_@PARAM_L@_unpacked_sign(&unpacked_sk, message.data(), message.size(), sig.data(), nullptr) == -1);
+  CHECK(faest_@PARAM_L@_unpacked_sign(nullptr, message.data(), message.size(), sig.data(), &sig_size) == FAEST_ERROR_INVALID_PARAMS);
+  CHECK(faest_@PARAM_L@_unpacked_sign(&unpacked_sk, nullptr, message.size(), sig.data(), &sig_size) == FAEST_ERROR_INVALID_PARAMS);
+  CHECK(faest_@PARAM_L@_unpacked_sign(&unpacked_sk, message.data(), message.size(), nullptr, &sig_size) == FAEST_ERROR_INVALID_PARAMS);
+  CHECK(faest_@PARAM_L@_unpacked_sign(&unpacked_sk, message.data(), message.size(), sig.data(), nullptr) == FAEST_ERROR_INVALID_PARAMS);
   sig_size = 0;
-  CHECK(faest_@PARAM_L@_unpacked_sign(&unpacked_sk, message.data(), message.size(), sig.data(), &sig_size) == -1);
+  CHECK(faest_@PARAM_L@_unpacked_sign(&unpacked_sk, message.data(), message.size(), sig.data(), &sig_size) == FAEST_ERROR_INVALID_PARAMS);
   sig_size = signature_size - 1;
-  CHECK(faest_@PARAM_L@_unpacked_sign(&unpacked_sk, message.data(), message.size(), sig.data(), &sig_size) == -1);
+  CHECK(faest_@PARAM_L@_unpacked_sign(&unpacked_sk, message.data(), message.size(), sig.data(), &sig_size) == FAEST_ERROR_INVALID_PARAMS);
   // clang-format on
 }
 
@@ -139,15 +139,15 @@ TEST_CASE("faest_@PARAM_L@/test_unpacked_sign_with_randomness_invalid_parameters
   std::vector<uint8_t> sig(signature_size);
   size_t sig_size = signature_size;
   // clang-format off
-  CHECK(faest_@PARAM_L@_unpacked_sign_with_randomness(nullptr, message.data(), message.size(), random_seed.data(), random_seed.size(), sig.data(), &sig_size) == -1);
-  CHECK(faest_@PARAM_L@_unpacked_sign_with_randomness(&unpacked_sk, nullptr, message.size(), random_seed.data(), random_seed.size(), sig.data(), &sig_size) == -1);
-  CHECK(faest_@PARAM_L@_unpacked_sign_with_randomness(&unpacked_sk, message.data(), message.size(), random_seed.data(), random_seed.size(), nullptr, &sig_size) == -1);
-  CHECK(faest_@PARAM_L@_unpacked_sign_with_randomness(&unpacked_sk, message.data(), message.size(), random_seed.data(), random_seed.size(), sig.data(), nullptr) == -1);
-  CHECK(faest_@PARAM_L@_unpacked_sign_with_randomness(&unpacked_sk, message.data(), message.size(), nullptr, random_seed.size(), sig.data(), &sig_size) == -1);
+  CHECK(faest_@PARAM_L@_unpacked_sign_with_randomness(nullptr, message.data(), message.size(), random_seed.data(), random_seed.size(), sig.data(), &sig_size) == FAEST_ERROR_INVALID_PARAMS);
+  CHECK(faest_@PARAM_L@_unpacked_sign_with_randomness(&unpacked_sk, nullptr, message.size(), random_seed.data(), random_seed.size(), sig.data(), &sig_size) == FAEST_ERROR_INVALID_PARAMS);
+  CHECK(faest_@PARAM_L@_unpacked_sign_with_randomness(&unpacked_sk, message.data(), message.size(), random_seed.data(), random_seed.size(), nullptr, &sig_size) == FAEST_ERROR_INVALID_PARAMS);
+  CHECK(faest_@PARAM_L@_unpacked_sign_with_randomness(&unpacked_sk, message.data(), message.size(), random_seed.data(), random_seed.size(), sig.data(), nullptr) == FAEST_ERROR_INVALID_PARAMS);
+  CHECK(faest_@PARAM_L@_unpacked_sign_with_randomness(&unpacked_sk, message.data(), message.size(), nullptr, random_seed.size(), sig.data(), &sig_size) == FAEST_ERROR_INVALID_PARAMS);
   sig_size = 0;
-  CHECK(faest_@PARAM_L@_unpacked_sign_with_randomness(&unpacked_sk, message.data(), message.size(), random_seed.data(), random_seed.size(), sig.data(), &sig_size) == -1);
+  CHECK(faest_@PARAM_L@_unpacked_sign_with_randomness(&unpacked_sk, message.data(), message.size(), random_seed.data(), random_seed.size(), sig.data(), &sig_size) == FAEST_ERROR_INVALID_PARAMS);
   sig_size = signature_size - 1;
-  CHECK(faest_@PARAM_L@_unpacked_sign_with_randomness(&unpacked_sk, message.data(), message.size(), random_seed.data(), random_seed.size(), sig.data(), &sig_size) == -1);
+  CHECK(faest_@PARAM_L@_unpacked_sign_with_randomness(&unpacked_sk, message.data(), message.size(), random_seed.data(), random_seed.size(), sig.data(), &sig_size) == FAEST_ERROR_INVALID_PARAMS);
   // clang-format on
 }
 
@@ -167,12 +167,12 @@ TEST_CASE("faest_@PARAM_L@/test_sign_empty_message_without_randomness", "[faest_
 
 TEST_CASE("faest_@PARAM_L@/test_verify_invalid_parameters", "[faest_@PARAM_L@]") {
   // clang-format off
-  CHECK(faest_@PARAM_L@_verify(nullptr, message.data(), message.size(), tv::signature.data(), signature_size) == -1);
-  CHECK(faest_@PARAM_L@_verify(tv::pk.data(), nullptr, message.size(), tv::signature.data(), signature_size) == -1);
-  CHECK(faest_@PARAM_L@_verify(tv::pk.data(), message.data(), message.size(), nullptr, signature_size) == -1);
-  CHECK(faest_@PARAM_L@_verify(tv::pk.data(), message.data(), message.size(), tv::signature.data(), 0) == -1);
-  CHECK(faest_@PARAM_L@_verify(tv::pk.data(), message.data(), message.size(), tv::signature.data(), signature_size - 1) == -1);
-  CHECK(faest_@PARAM_L@_verify(tv::pk.data(), message.data(), message.size(), tv::signature.data(), signature_size + 1) == -1);
+  CHECK(faest_@PARAM_L@_verify(nullptr, message.data(), message.size(), tv::signature.data(), signature_size) == FAEST_ERROR_INVALID_PARAMS);
+  CHECK(faest_@PARAM_L@_verify(tv::pk.data(), nullptr, message.size(), tv::signature.data(), signature_size) == FAEST_ERROR_INVALID_PARAMS);
+  CHECK(faest_@PARAM_L@_verify(tv::pk.data(), message.data(), message.size(), nullptr, signature_size) == FAEST_ERROR_INVALID_PARAMS);
+  CHECK(faest_@PARAM_L@_verify(tv::pk.data(), message.data(), message.size(), tv::signature.data(), 0) == FAEST_ERROR_INVALID_PARAMS);
+  CHECK(faest_@PARAM_L@_verify(tv::pk.data(), message.data(), message.size(), tv::signature.data(), signature_size - 1) == FAEST_ERROR_INVALID_PARAMS);
+  CHECK(faest_@PARAM_L@_verify(tv::pk.data(), message.data(), message.size(), tv::signature.data(), signature_size + 1) == FAEST_ERROR_INVALID_PARAMS);
   // clang-format on
 }
 
@@ -239,7 +239,7 @@ TEST_CASE("faest_@PARAM_L@/test_rand_verify_fails", "[faest_@PARAM_L@]") {
   rand_bytes(msg);
 
   // clang-format off
-  CHECK(faest_@PARAM_L@_verify(pk.data(), msg.data(), msg.size(), sig.data(), sig.size()) != 0);
+  CHECK(faest_@PARAM_L@_verify(pk.data(), msg.data(), msg.size(), sig.data(), sig.size()) == FAEST_ERROR_INVALID_SIGNATURE);
   // clang-format on
 }
 
@@ -260,7 +260,7 @@ TEST_CASE("faest_@PARAM_L@/test_invalid_sig_verify_fails", "[faest_@PARAM_L@]") 
     sig[signature_size - idx - 1] = static_cast<uint8_t>(dist_byte(r));
 
     // clang-format off
-    CHECK(faest_@PARAM_L@_verify(tv::pk.data(), message.data(), message.size(), sig.data(), sig.size()) != 0);
+    CHECK(faest_@PARAM_L@_verify(tv::pk.data(), message.data(), message.size(), sig.data(), sig.size()) == FAEST_ERROR_INVALID_SIGNATURE);
     // clang-format on
     ++checked;
   }
@@ -271,7 +271,7 @@ TEST_CASE("faest_@PARAM_L@/test_invalid_sig_verify_fails", "[faest_@PARAM_L@]") 
     sig[dist_idx(rand_engine)] ^= static_cast<uint8_t>(dist_byte(rand_engine));
 
     // clang-format off
-    CHECK(faest_@PARAM_L@_verify(tv::pk.data(), message.data(), message.size(), sig.data(), sig.size()) != 0);
+    CHECK(faest_@PARAM_L@_verify(tv::pk.data(), message.data(), message.size(), sig.data(), sig.size()) == FAEST_ERROR_INVALID_SIGNATURE);
     // clang-format on
   }
 }

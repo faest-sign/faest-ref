@@ -908,43 +908,46 @@ ATTR_TARGET_ARM_AES static void prg_arm_aes_256(const uint8_t* key, const uint8_
 }
 #endif
 
-static bool generic_prg(const uint8_t* key, uint8_t* internal_iv, uint8_t* out, unsigned int seclvl,
-                        size_t outlen) {
+static int generic_prg(const uint8_t* key, uint8_t* internal_iv, uint8_t* out, unsigned int seclvl,
+                       size_t outlen) {
   generic_aes_ecb_t ctx;
-  if (FAEST_UNLIKELY(!generic_aes_ecb_new(&ctx, key, seclvl))) {
-    return false;
+  int ret = generic_aes_ecb_new(&ctx, key, seclvl);
+  if (FAEST_UNLIKELY(ret)) {
+    return ret;
   }
 
   for (size_t idx = 0; idx < outlen / IV_SIZE; idx += 1, out += IV_SIZE) {
-    if (FAEST_UNLIKELY(!generic_aes_ecb_encrypt(&ctx, out, internal_iv, 1))) {
+    ret = generic_aes_ecb_encrypt(&ctx, out, internal_iv, 1);
+    if (FAEST_UNLIKELY(ret)) {
       generic_aes_ecb_free(&ctx);
-      return false;
+      return ret;
     }
     aes_increment_iv(internal_iv);
   }
 
   if (outlen % IV_SIZE) {
     uint8_t last_block[IV_SIZE];
-    if (FAEST_UNLIKELY(!generic_aes_ecb_encrypt(&ctx, last_block, internal_iv, 1))) {
+    ret = generic_aes_ecb_encrypt(&ctx, last_block, internal_iv, 1);
+    if (FAEST_UNLIKELY(ret)) {
       generic_aes_ecb_free(&ctx);
-      return false;
+      return ret;
     }
     memcpy(out, last_block, outlen % IV_SIZE);
   }
 
   generic_aes_ecb_free(&ctx);
-  return true;
+  return 0;
 }
 
-bool prg(const uint8_t* key, const uint8_t* iv, uint32_t tweak, uint8_t* out, unsigned int seclvl,
-         size_t outlen) {
+int prg(const uint8_t* key, const uint8_t* iv, uint32_t tweak, uint8_t* out, unsigned int seclvl,
+        size_t outlen) {
   ATTR_ALIGNED(16) uint8_t internal_iv[IV_SIZE];
   memcpy(internal_iv, iv, IV_SIZE);
   add_to_upper_word(internal_iv, tweak);
 
 #if defined(HAVE_VAES_256)
   if (prg_try_vaes(key, internal_iv, out, seclvl, outlen)) {
-    return true;
+    return 0;
   }
 #endif
 
@@ -955,13 +958,13 @@ bool prg(const uint8_t* key, const uint8_t* iv, uint32_t tweak, uint8_t* out, un
     switch (seclvl) {
     case 256:
       prg_aesni_avx_256(key, internal_iv, out, outlen);
-      return true;
+      return 0;
     case 192:
       prg_aesni_avx_192(key, internal_iv, out, outlen);
-      return true;
+      return 0;
     default:
       prg_aesni_avx_128(key, internal_iv, out, outlen);
-      return true;
+      return 0;
     }
   }
 #endif
@@ -970,13 +973,13 @@ bool prg(const uint8_t* key, const uint8_t* iv, uint32_t tweak, uint8_t* out, un
     switch (seclvl) {
     case 256:
       prg_aesni_256(key, internal_iv, out, outlen);
-      return true;
+      return 0;
     case 192:
       prg_aesni_192(key, internal_iv, out, outlen);
-      return true;
+      return 0;
     default:
       prg_aesni_128(key, internal_iv, out, outlen);
-      return true;
+      return 0;
     }
   }
 #endif
@@ -986,13 +989,13 @@ bool prg(const uint8_t* key, const uint8_t* iv, uint32_t tweak, uint8_t* out, un
     switch (seclvl) {
     case 256:
       prg_arm_aes_256(key, internal_iv, out, outlen);
-      return true;
+      return 0;
     case 192:
       prg_arm_aes_192(key, internal_iv, out, outlen);
-      return true;
+      return 0;
     default:
       prg_arm_aes_128(key, internal_iv, out, outlen);
-      return true;
+      return 0;
     }
   }
 #endif
@@ -1000,8 +1003,8 @@ bool prg(const uint8_t* key, const uint8_t* iv, uint32_t tweak, uint8_t* out, un
   return generic_prg(key, internal_iv, out, seclvl, outlen);
 }
 
-bool prg_2_lambda(const uint8_t* key, const uint8_t* iv, uint32_t tweak, uint8_t* out,
-                  unsigned int seclvl) {
+int prg_2_lambda(const uint8_t* key, const uint8_t* iv, uint32_t tweak, uint8_t* out,
+                 unsigned int seclvl) {
   ATTR_ALIGNED(16) uint8_t internal_iv[IV_SIZE];
   memcpy(internal_iv, iv, IV_SIZE);
   add_to_upper_word(internal_iv, tweak);
@@ -1009,7 +1012,7 @@ bool prg_2_lambda(const uint8_t* key, const uint8_t* iv, uint32_t tweak, uint8_t
 #if defined(HAVE_VAES_256)
   const size_t outlen = (seclvl == 192 || seclvl == 256 ? seclvl : 128) * 2 / 8;
   if (prg_try_vaes(key, internal_iv, out, seclvl, outlen)) {
-    return true;
+    return 0;
   }
 #endif
 
@@ -1020,13 +1023,13 @@ bool prg_2_lambda(const uint8_t* key, const uint8_t* iv, uint32_t tweak, uint8_t
     switch (seclvl) {
     case 256:
       prg_2_aesni_avx_256(key, internal_iv, out);
-      return true;
+      return 0;
     case 192:
       prg_2_aesni_avx_192(key, internal_iv, out);
-      return true;
+      return 0;
     default:
       prg_2_aesni_avx_128(key, internal_iv, out);
-      return true;
+      return 0;
     }
   }
 #endif
@@ -1035,13 +1038,13 @@ bool prg_2_lambda(const uint8_t* key, const uint8_t* iv, uint32_t tweak, uint8_t
     switch (seclvl) {
     case 256:
       prg_2_aesni_256(key, internal_iv, out);
-      return true;
+      return 0;
     case 192:
       prg_2_aesni_192(key, internal_iv, out);
-      return true;
+      return 0;
     default:
       prg_2_aesni_128(key, internal_iv, out);
-      return true;
+      return 0;
     }
   }
 #endif
@@ -1051,13 +1054,13 @@ bool prg_2_lambda(const uint8_t* key, const uint8_t* iv, uint32_t tweak, uint8_t
     switch (seclvl) {
     case 256:
       prg_arm_aes_256(key, internal_iv, out, 256 * 2 / 8);
-      return true;
+      return 0;
     case 192:
       prg_arm_aes_192(key, internal_iv, out, 192 * 2 / 8);
-      return true;
+      return 0;
     default:
       prg_arm_aes_128(key, internal_iv, out, 128 * 2 / 8);
-      return true;
+      return 0;
     }
   }
 #endif
@@ -1065,8 +1068,8 @@ bool prg_2_lambda(const uint8_t* key, const uint8_t* iv, uint32_t tweak, uint8_t
   return generic_prg(key, internal_iv, out, seclvl, seclvl * 2 / 8);
 }
 
-bool prg_4_lambda(const uint8_t* key, const uint8_t* iv, uint32_t tweak, uint8_t* out,
-                  unsigned int seclvl) {
+int prg_4_lambda(const uint8_t* key, const uint8_t* iv, uint32_t tweak, uint8_t* out,
+                 unsigned int seclvl) {
   ATTR_ALIGNED(16) uint8_t internal_iv[IV_SIZE];
   memcpy(internal_iv, iv, IV_SIZE);
   add_to_upper_word(internal_iv, tweak);
@@ -1074,7 +1077,7 @@ bool prg_4_lambda(const uint8_t* key, const uint8_t* iv, uint32_t tweak, uint8_t
 #if defined(HAVE_VAES_256)
   const size_t outlen = (seclvl == 192 || seclvl == 256 ? seclvl : 128) * 4 / 8;
   if (prg_try_vaes(key, internal_iv, out, seclvl, outlen)) {
-    return true;
+    return 0;
   }
 #endif
 
@@ -1086,13 +1089,13 @@ bool prg_4_lambda(const uint8_t* key, const uint8_t* iv, uint32_t tweak, uint8_t
     switch (seclvl) {
     case 256:
       prg_4_aesni_avx_256(key, internal_iv, out);
-      return true;
+      return 0;
     case 192:
       prg_4_aesni_avx_192(key, internal_iv, out);
-      return true;
+      return 0;
     default:
       prg_4_aesni_avx_128(key, internal_iv, out);
-      return true;
+      return 0;
     }
   }
 #endif
@@ -1102,13 +1105,13 @@ bool prg_4_lambda(const uint8_t* key, const uint8_t* iv, uint32_t tweak, uint8_t
     switch (seclvl) {
     case 256:
       prg_4_aesni_256(key, internal_iv, out);
-      return true;
+      return 0;
     case 192:
       prg_4_aesni_192(key, internal_iv, out);
-      return true;
+      return 0;
     default:
       prg_4_aesni_128(key, internal_iv, out);
-      return true;
+      return 0;
     }
   }
 #endif
@@ -1118,13 +1121,13 @@ bool prg_4_lambda(const uint8_t* key, const uint8_t* iv, uint32_t tweak, uint8_t
     switch (seclvl) {
     case 256:
       prg_arm_aes_256(key, internal_iv, out, 256 * 4 / 8);
-      return true;
+      return 0;
     case 192:
       prg_arm_aes_192(key, internal_iv, out, 192 * 4 / 8);
-      return true;
+      return 0;
     default:
       prg_arm_aes_128(key, internal_iv, out, 128 * 4 / 8);
-      return true;
+      return 0;
     }
   }
 #endif
@@ -1263,9 +1266,9 @@ void aes_extend_witness_7(uint8_t* w, const uint8_t* key, const uint8_t* in,
 }
 
 #if defined(OQS)
-bool generic_aes_ecb_new(generic_aes_ecb_t* ctx, const uint8_t* key, unsigned int seclvl) {
+int generic_aes_ecb_new(generic_aes_ecb_t* ctx, const uint8_t* key, unsigned int seclvl) {
   if (FAEST_UNLIKELY(!ctx) || FAEST_UNLIKELY(!key)) {
-    return false;
+    return FAEST_ERROR_INVALID_PARAMS;
   }
 
   ctx->seclvl = seclvl;
@@ -1282,14 +1285,14 @@ bool generic_aes_ecb_new(generic_aes_ecb_t* ctx, const uint8_t* key, unsigned in
     break;
   }
 
-  return ctx->sched != NULL;
+  return ctx->sched ? 0 : FAEST_ERROR_MEMORY;
 }
 
-bool generic_aes_ecb_encrypt(generic_aes_ecb_t* ctx, uint8_t* ciphertext, const uint8_t* plaintext,
-                             size_t blocks) {
+int generic_aes_ecb_encrypt(generic_aes_ecb_t* ctx, uint8_t* ciphertext, const uint8_t* plaintext,
+                            size_t blocks) {
   if (FAEST_UNLIKELY(!ctx) || FAEST_UNLIKELY(!ctx->sched) || FAEST_UNLIKELY(!ciphertext) ||
       FAEST_UNLIKELY(!plaintext)) {
-    return false;
+    return FAEST_ERROR_INVALID_PARAMS;
   }
 
   const size_t nbytes = blocks * IV_SIZE;
@@ -1304,7 +1307,7 @@ bool generic_aes_ecb_encrypt(generic_aes_ecb_t* ctx, uint8_t* ciphertext, const 
     OQS_AES128_ECB_enc_sch(plaintext, nbytes, ctx->sched, ciphertext);
     break;
   }
-  return true;
+  return 0;
 }
 
 void generic_aes_ecb_free(generic_aes_ecb_t* ctx) {
@@ -1326,9 +1329,9 @@ void generic_aes_ecb_free(generic_aes_ecb_t* ctx) {
   ctx->sched = NULL;
 }
 #elif defined(HAVE_OPENSSL)
-bool generic_aes_ecb_new(generic_aes_ecb_t* context, const uint8_t* key, unsigned int seclvl) {
+int generic_aes_ecb_new(generic_aes_ecb_t* context, const uint8_t* key, unsigned int seclvl) {
   if (FAEST_UNLIKELY(!context) || FAEST_UNLIKELY(!key)) {
-    return false;
+    return FAEST_ERROR_INVALID_PARAMS;
   }
 
   context->ctx = NULL;
@@ -1348,30 +1351,30 @@ bool generic_aes_ecb_new(generic_aes_ecb_t* context, const uint8_t* key, unsigne
 
   EVP_CIPHER_CTX* ctx = EVP_CIPHER_CTX_new();
   if (FAEST_UNLIKELY(!ctx)) {
-    return false;
+    return FAEST_ERROR_MEMORY;
   }
 
   if (FAEST_UNLIKELY(EVP_EncryptInit_ex(ctx, cipher, NULL, key, NULL) != 1)) {
     EVP_CIPHER_CTX_free(ctx);
-    return false;
+    return FAEST_ERROR_AES_BACKEND;
   }
   context->ctx = ctx;
-  return true;
+  return 0;
 }
 
-bool generic_aes_ecb_encrypt(generic_aes_ecb_t* ctx, uint8_t* ciphertext, const uint8_t* plaintext,
-                             size_t blocks) {
+int generic_aes_ecb_encrypt(generic_aes_ecb_t* ctx, uint8_t* ciphertext, const uint8_t* plaintext,
+                            size_t blocks) {
   if (FAEST_UNLIKELY(!ctx) || FAEST_UNLIKELY(!ctx->ctx) || FAEST_UNLIKELY(!ciphertext) ||
       FAEST_UNLIKELY(!plaintext) || FAEST_UNLIKELY(blocks > INT_MAX / IV_SIZE)) {
-    return false;
+    return FAEST_ERROR_INVALID_PARAMS;
   }
 
   int len = 0;
   int ret = EVP_EncryptUpdate(ctx->ctx, ciphertext, &len, plaintext, blocks * IV_SIZE);
   if (FAEST_UNLIKELY(ret != 1) || len != (int)blocks * IV_SIZE) {
-    return false;
+    return FAEST_ERROR_AES_BACKEND;
   }
-  return true;
+  return 0;
 }
 
 void generic_aes_ecb_free(generic_aes_ecb_t* ctx) {
@@ -1381,9 +1384,9 @@ void generic_aes_ecb_free(generic_aes_ecb_t* ctx) {
   }
 }
 #elif defined(_WIN32)
-bool generic_aes_ecb_new(generic_aes_ecb_t* ctx, const uint8_t* key, unsigned int seclvl) {
+int generic_aes_ecb_new(generic_aes_ecb_t* ctx, const uint8_t* key, unsigned int seclvl) {
   if (FAEST_UNLIKELY(!ctx) || FAEST_UNLIKELY(!key)) {
-    return false;
+    return FAEST_ERROR_INVALID_PARAMS;
   }
 
   ctx->aes_handle = NULL;
@@ -1394,32 +1397,32 @@ bool generic_aes_ecb_new(generic_aes_ecb_t* ctx, const uint8_t* key, unsigned in
 
   NTSTATUS ret = BCryptOpenAlgorithmProvider(&aes_handle, BCRYPT_AES_ALGORITHM, NULL, 0);
   if (FAEST_UNLIKELY(!BCRYPT_SUCCESS(ret))) {
-    return false;
+    return FAEST_ERROR_AES_BACKEND;
   }
   ret = BCryptSetProperty(aes_handle, BCRYPT_CHAINING_MODE, (PUCHAR)BCRYPT_CHAIN_MODE_ECB,
                           (ULONG)((wcslen(BCRYPT_CHAIN_MODE_ECB) + 1) * sizeof(wchar_t)), 0);
   if (FAEST_UNLIKELY(!BCRYPT_SUCCESS(ret))) {
     BCryptCloseAlgorithmProvider(aes_handle, 0);
-    return false;
+    return FAEST_ERROR_AES_BACKEND;
   }
 
   ret = BCryptGenerateSymmetricKey(aes_handle, &key_handle, NULL, 0, (PUCHAR)key, seclvl / 8, 0);
   if (FAEST_UNLIKELY(!BCRYPT_SUCCESS(ret))) {
     BCryptCloseAlgorithmProvider(aes_handle, 0);
-    return false;
+    return FAEST_ERROR_AES_BACKEND;
   }
 
   ctx->aes_handle = aes_handle;
   ctx->key_handle = key_handle;
-  return true;
+  return 0;
 }
 
-bool generic_aes_ecb_encrypt(generic_aes_ecb_t* ctx, uint8_t* ciphertext, const uint8_t* plaintext,
-                             size_t blocks) {
+int generic_aes_ecb_encrypt(generic_aes_ecb_t* ctx, uint8_t* ciphertext, const uint8_t* plaintext,
+                            size_t blocks) {
   if (FAEST_UNLIKELY(!ctx) || FAEST_UNLIKELY(!ctx->aes_handle) ||
       FAEST_UNLIKELY(!ctx->key_handle) || FAEST_UNLIKELY(!ciphertext) ||
       FAEST_UNLIKELY(!plaintext)) {
-    return false;
+    return FAEST_ERROR_INVALID_PARAMS;
   }
 
   ULONG len          = 0;
@@ -1428,10 +1431,10 @@ bool generic_aes_ecb_encrypt(generic_aes_ecb_t* ctx, uint8_t* ciphertext, const 
   NTSTATUS ret =
       BCryptEncrypt(ctx->key_handle, plaintext, length, NULL, NULL, 0, ciphertext, length, &len, 0);
   if (FAEST_UNLIKELY(!BCRYPT_SUCCESS(ret)) || len != length) {
-    return false;
+    return FAEST_ERROR_AES_BACKEND;
   }
 
-  return true;
+  return 0;
 }
 
 void generic_aes_ecb_free(generic_aes_ecb_t* ctx) {
@@ -1441,9 +1444,9 @@ void generic_aes_ecb_free(generic_aes_ecb_t* ctx) {
   }
 }
 #else
-bool generic_aes_ecb_new(generic_aes_ecb_t* ctx, const uint8_t* key, unsigned int seclvl) {
+int generic_aes_ecb_new(generic_aes_ecb_t* ctx, const uint8_t* key, unsigned int seclvl) {
   if (FAEST_UNLIKELY(!ctx) || FAEST_UNLIKELY(!key)) {
-    return false;
+    return FAEST_ERROR_INVALID_PARAMS;
   }
 
   switch (seclvl) {
@@ -1459,13 +1462,13 @@ bool generic_aes_ecb_new(generic_aes_ecb_t* ctx, const uint8_t* key, unsigned in
   }
 
   ctx->seclvl = seclvl;
-  return true;
+  return 0;
 }
 
-bool generic_aes_ecb_encrypt(generic_aes_ecb_t* ctx, uint8_t* ciphertext, const uint8_t* plaintext,
-                             size_t blocks) {
+int generic_aes_ecb_encrypt(generic_aes_ecb_t* ctx, uint8_t* ciphertext, const uint8_t* plaintext,
+                            size_t blocks) {
   if (FAEST_UNLIKELY(!ctx) || FAEST_UNLIKELY(!ciphertext) || FAEST_UNLIKELY(!plaintext)) {
-    return false;
+    return FAEST_ERROR_INVALID_PARAMS;
   }
 
   switch (ctx->seclvl) {
@@ -1497,7 +1500,7 @@ bool generic_aes_ecb_encrypt(generic_aes_ecb_t* ctx, uint8_t* ciphertext, const 
   }
   }
 
-  return true;
+  return 0;
 }
 
 void generic_aes_ecb_free(generic_aes_ecb_t* ctx) {

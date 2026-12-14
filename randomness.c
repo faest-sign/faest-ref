@@ -44,11 +44,13 @@ int rand_bytes(uint8_t* dst, size_t len) {
       if (errno == EINTR) {
         continue;
       }
-      return -1;
+      return FAEST_ERROR_RAND_BACKEND;
     }
+
     if (ret == 0) {
-      return -1;
+      return FAEST_ERROR_RAND_BACKEND;
     }
+
     dst += ret;
     len -= ret;
   }
@@ -68,7 +70,7 @@ int rand_bytes(uint8_t* dst, size_t len) {
   if (SecRandomCopyBytes(kSecRandomDefault, len, dst) == errSecSuccess) {
     return 0;
   }
-  return -1;
+  return FAEST_ERROR_RAND_BACKEND;
 }
 #elif defined(__linux__) || defined(__APPLE__) || defined(__FreeBSD__) || defined(__NETBSD__) ||   \
     defined(__NetBSD__)
@@ -124,7 +126,7 @@ int rand_bytes(uint8_t* dst, size_t len) {
 #if defined(__linux__)
   const int random_fd = open_random_device("/dev/random");
   if (random_fd == -1) {
-    return -1;
+    return FAEST_ERROR_RAND_BACKEND;
   }
 
   struct pollfd pfd = {random_fd, POLLIN, 0};
@@ -135,14 +137,14 @@ int rand_bytes(uint8_t* dst, size_t len) {
   close(random_fd);
 
   if (poll_ret != 1 || !(pfd.revents & POLLIN) || (pfd.revents & (POLLERR | POLLHUP | POLLNVAL))) {
-    return -1;
+    return FAEST_ERROR_RAND_BACKEND;
   }
 #endif
 
   const int fd = open_random_device("/dev/urandom");
 #endif
   if (fd == -1) {
-    return -1;
+    return FAEST_ERROR_RAND_BACKEND;
   }
 
   while (len) {
@@ -154,12 +156,12 @@ int rand_bytes(uint8_t* dst, size_t len) {
         continue;
       }
       close(fd);
-      return -1;
+      return FAEST_ERROR_RAND_BACKEND;
     }
 
     if (ret == 0) {
       close(fd);
-      return -1;
+      return FAEST_ERROR_RAND_BACKEND;
     }
 
     dst += ret;
@@ -174,10 +176,10 @@ int rand_bytes(uint8_t* dst, size_t len) {
 
 int rand_bytes(uint8_t* dst, size_t len) {
   if (len > ULONG_MAX) {
-    return -1;
+    return FAEST_ERROR_INVALID_PARAMS;
   }
   if (!BCRYPT_SUCCESS(BCryptGenRandom(NULL, dst, (ULONG)len, BCRYPT_USE_SYSTEM_PREFERRED_RNG))) {
-    return -1;
+    return FAEST_ERROR_RAND_BACKEND;
   }
   return 0;
 }

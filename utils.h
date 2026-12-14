@@ -7,7 +7,6 @@
 
 #include <stdlib.h>
 #include <stdint.h>
-#include <stdbool.h>
 #include <assert.h>
 
 #include "compat.h"
@@ -75,8 +74,8 @@ static inline uint64_t ct_select_if_u64(uint64_t v, uint64_t b) {
 }
 
 // DecodeAllChall_3
-bool decode_all_chall_3(uint16_t* decoded_chall, const uint8_t* chall,
-                        const faest_paramset_t* params);
+int decode_all_chall_3(uint16_t* decoded_chall, const uint8_t* chall,
+                       const faest_paramset_t* params);
 
 // for cases where len is small and dynamic dispath does not pay off
 static inline void xor_small_u8_array(uint8_t* out, const uint8_t* a, const uint8_t* b,

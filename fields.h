@@ -11,7 +11,6 @@
 #include "compat.h"
 #include "endian_compat.h"
 
-#include <stdbool.h>
 #include <stdint.h>
 #include <string.h>
 

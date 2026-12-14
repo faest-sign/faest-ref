@@ -594,67 +594,71 @@ ATTR_TARGET_ARM_AES static void owf_em_256_arm_aes(const uint8_t* key, const uin
 }
 #endif
 
-bool owf_128(const uint8_t* key, const uint8_t* input, uint8_t* output) {
+int owf_128(const uint8_t* key, const uint8_t* input, uint8_t* output) {
+  int ret;
 #if defined(HAVE_AESNI)
 #if defined(HAVE_AVX2)
   if (CPU_SUPPORTS_AESNI_AVX2) {
     owf_128_aesni_avx2(key, input, output);
-    return true;
+    return 0;
   }
 #endif
   if (CPU_SUPPORTS_AESNI) {
     owf_128_aesni(key, input, output);
-    return true;
+    return 0;
   }
 #endif
 
 #if defined(HAVE_ARM_AES)
   if (CPU_SUPPORTS_ARM_AES) {
     owf_arm_aes(key, input, output, 4);
-    return true;
+    return 0;
   }
 #endif
 
   generic_aes_ecb_t ctx;
-  if (FAEST_UNLIKELY(!generic_aes_ecb_new(&ctx, key, 128))) {
-    return false;
+  ret = generic_aes_ecb_new(&ctx, key, 128);
+  if (FAEST_UNLIKELY(ret)) {
+    return ret;
   }
 
-  const bool success = generic_aes_ecb_encrypt(&ctx, output, input, 1);
+  const int success = generic_aes_ecb_encrypt(&ctx, output, input, 1);
   generic_aes_ecb_free(&ctx);
   return success;
 }
 
-bool owf_192(const uint8_t* key, const uint8_t* input, uint8_t* output) {
+int owf_192(const uint8_t* key, const uint8_t* input, uint8_t* output) {
+  int ret;
 #if defined(HAVE_VAES_256)
   if (CPU_SUPPORTS_VAES_256) {
     owf_vaes(key, input, output, AES_ROUNDS_192);
-    return true;
+    return 0;
   }
 #endif
 #if defined(HAVE_AESNI)
 #if defined(HAVE_AVX2)
   if (CPU_SUPPORTS_AESNI_AVX2) {
     owf_192_aesni_avx2(key, input, output);
-    return true;
+    return 0;
   }
 #endif
   if (CPU_SUPPORTS_AESNI) {
     owf_192_aesni(key, input, output);
-    return true;
+    return 0;
   }
 #endif
 
 #if defined(HAVE_ARM_AES)
   if (CPU_SUPPORTS_ARM_AES) {
     owf_arm_aes(key, input, output, 6);
-    return true;
+    return 0;
   }
 #endif
 
   generic_aes_ecb_t ctx;
-  if (FAEST_UNLIKELY(!generic_aes_ecb_new(&ctx, key, 192))) {
-    return false;
+  ret = generic_aes_ecb_new(&ctx, key, 192);
+  if (FAEST_UNLIKELY(ret)) {
+    return ret;
   }
 
   uint8_t buf[2 * IV_SIZE];
@@ -662,41 +666,43 @@ bool owf_192(const uint8_t* key, const uint8_t* input, uint8_t* output) {
   memcpy(buf + IV_SIZE, input, IV_SIZE);
   buf[IV_SIZE] ^= 0x1;
 
-  const bool success = generic_aes_ecb_encrypt(&ctx, output, buf, 2);
+  const int success = generic_aes_ecb_encrypt(&ctx, output, buf, 2);
   generic_aes_ecb_free(&ctx);
   return success;
 }
 
-bool owf_256(const uint8_t* key, const uint8_t* input, uint8_t* output) {
+int owf_256(const uint8_t* key, const uint8_t* input, uint8_t* output) {
+  int ret;
 #if defined(HAVE_VAES_256)
   if (CPU_SUPPORTS_VAES_256) {
     owf_vaes(key, input, output, AES_ROUNDS_256);
-    return true;
+    return 0;
   }
 #endif
 #if defined(HAVE_AESNI)
 #if defined(HAVE_AVX2)
   if (CPU_SUPPORTS_AESNI_AVX2) {
     owf_256_aesni_avx2(key, input, output);
-    return true;
+    return 0;
   }
 #endif
   if (CPU_SUPPORTS_AESNI) {
     owf_256_aesni(key, input, output);
-    return true;
+    return 0;
   }
 #endif
 
 #if defined(HAVE_ARM_AES)
   if (CPU_SUPPORTS_ARM_AES) {
     owf_arm_aes(key, input, output, 8);
-    return true;
+    return 0;
   }
 #endif
 
   generic_aes_ecb_t ctx;
-  if (FAEST_UNLIKELY(!generic_aes_ecb_new(&ctx, key, 256))) {
-    return false;
+  ret = generic_aes_ecb_new(&ctx, key, 256);
+  if (FAEST_UNLIKELY(ret)) {
+    return ret;
   }
 
   uint8_t buf[2 * IV_SIZE];
@@ -704,64 +710,66 @@ bool owf_256(const uint8_t* key, const uint8_t* input, uint8_t* output) {
   memcpy(buf + IV_SIZE, input, IV_SIZE);
   buf[IV_SIZE] ^= 0x1;
 
-  const bool success = generic_aes_ecb_encrypt(&ctx, output, buf, 2);
+  const int success = generic_aes_ecb_encrypt(&ctx, output, buf, 2);
   generic_aes_ecb_free(&ctx);
   return success;
 }
 
-bool owf_em_128(const uint8_t* key, const uint8_t* input, uint8_t* output) {
+int owf_em_128(const uint8_t* key, const uint8_t* input, uint8_t* output) {
+  int ret;
 #if defined(HAVE_AESNI)
 #if defined(HAVE_AVX2)
   if (CPU_SUPPORTS_AESNI_AVX2) {
     owf_em_128_aesni_avx2(key, input, output);
-    return true;
+    return 0;
   }
 #endif
   if (CPU_SUPPORTS_AESNI) {
     owf_em_128_aesni(key, input, output);
-    return true;
+    return 0;
   }
 #endif
 
 #if defined(HAVE_ARM_AES)
   if (CPU_SUPPORTS_ARM_AES) {
     owf_em_128_arm_aes(key, input, output);
-    return true;
+    return 0;
   }
 #endif
 
   // same as owf_128 with swapped keys and the additional xor
-  if (FAEST_UNLIKELY(!owf_128(input, key, output))) {
-    return false;
+  ret = owf_128(input, key, output);
+  if (FAEST_UNLIKELY(ret)) {
+    return ret;
   }
   xor_u8_array_inplace(output, key, 16);
-  return true;
+  return 0;
 }
 
-bool owf_em_192(const uint8_t* key, const uint8_t* input, uint8_t* output) {
+int owf_em_192(const uint8_t* key, const uint8_t* input, uint8_t* output) {
 #if defined(HAVE_VAES_256)
   if (CPU_SUPPORTS_VAES_256) {
     owf_em_192_vaes(key, input, output);
-    return true;
+    return 0;
   }
 #endif
 #if defined(HAVE_AESNI)
 #if defined(HAVE_AVX2)
   if (CPU_SUPPORTS_AESNI_AVX2) {
     owf_em_192_aesni_avx2(key, input, output);
-    return true;
+    return 0;
   }
 #endif
   if (CPU_SUPPORTS_AESNI) {
     owf_em_192_aesni(key, input, output);
-    return true;
+    return 0;
   }
 #endif
 
 #if defined(HAVE_ARM_AES)
   if (CPU_SUPPORTS_ARM_AES) {
     owf_em_192_arm_aes(key, input, output);
-    return true;
+    return 0;
   }
 #endif
 
@@ -769,33 +777,33 @@ bool owf_em_192(const uint8_t* key, const uint8_t* input, uint8_t* output) {
   rijndael192_init_round_keys(&round_keys, input);
   rijndael192_encrypt_block(&round_keys, key, output);
   xor_u8_array_inplace(output, key, 24);
-  return true;
+  return 0;
 }
 
-bool owf_em_256(const uint8_t* key, const uint8_t* input, uint8_t* output) {
+int owf_em_256(const uint8_t* key, const uint8_t* input, uint8_t* output) {
 #if defined(HAVE_VAES_256)
   if (CPU_SUPPORTS_VAES_256) {
     owf_em_256_vaes(key, input, output);
-    return true;
+    return 0;
   }
 #endif
 #if defined(HAVE_AESNI)
 #if defined(HAVE_AVX2)
   if (CPU_SUPPORTS_AESNI_AVX2) {
     owf_em_256_aesni_avx2(key, input, output);
-    return true;
+    return 0;
   }
 #endif
   if (CPU_SUPPORTS_AESNI) {
     owf_em_256_aesni(key, input, output);
-    return true;
+    return 0;
   }
 #endif
 
 #if defined(HAVE_ARM_AES)
   if (CPU_SUPPORTS_ARM_AES) {
     owf_em_256_arm_aes(key, input, output);
-    return true;
+    return 0;
   }
 #endif
 
@@ -803,5 +811,5 @@ bool owf_em_256(const uint8_t* key, const uint8_t* input, uint8_t* output) {
   rijndael256_init_round_keys(&round_keys, input);
   rijndael256_encrypt_block(&round_keys, key, output);
   xor_u8_array_inplace(output, key, 32);
-  return true;
+  return 0;
 }

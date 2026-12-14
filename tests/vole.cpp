@@ -74,7 +74,7 @@ namespace vole {
       const byte_matrix_t v{v_storage.data(), ell_hat_bytes};
 
       REQUIRE(vole_commit(rootKey.data(), iv.data(), ell_hat, params, &bavc_com, c.data(),
-                          c_mult_packed.data(), u.data(), &v, u_bar.data(), v_bar.data()));
+                          c_mult_packed.data(), u.data(), &v, u_bar.data(), v_bar.data()) == 0);
 
       std::vector<uint8_t> hcom{bavc_com.h, bavc_com.h + lambda_bytes * 2};
 
@@ -92,8 +92,8 @@ namespace vole {
         std::vector<uint8_t> decom_i;
         decom_i.resize(com_size * params->tau + params->T_open * lambda_bytes);
 
-        CHECK(decode_all_chall_3(i_delta.data(), chal.data(), params));
-        if (!bavc_open(decom_i.data(), &bavc_com, i_delta.data(), params)) {
+        CHECK(decode_all_chall_3(i_delta.data(), chal.data(), params) == 0);
+        if (bavc_open(decom_i.data(), &bavc_com, i_delta.data(), params) != 0) {
           continue;
         }
         tested = true;
@@ -102,7 +102,7 @@ namespace vole {
         hcom_rec.resize(lambda_bytes * 2);
         CHECK(vole_reconstruct(hcom_rec.data(), &q, iv.data(), chal.data(), decom_i.data(),
                                c.data(), c_mult_packed.data(), q_bar.data(), delta_prime.data(),
-                               ell_hat, params));
+                               ell_hat, params) == 0);
         CHECK(hcom == hcom_rec);
       }
       CHECK(tested);
@@ -218,7 +218,7 @@ namespace vole {
       const byte_matrix_t v{v_storage.data(), ell_hat_bytes};
 
       REQUIRE(vole_commit(rootKey.data(), iv.data(), ell_hat, params, &bavc_com, c.data(),
-                          c_mult_packed.data(), u.data(), &v, u_bar.data(), v_bar.data()));
+                          c_mult_packed.data(), u.data(), &v, u_bar.data(), v_bar.data()) == 0);
 
       std::vector<uint8_t> hcom{bavc_com.h, bavc_com.h + lambda_bytes * 2},
           expected_h_vec{expected_h.begin(), expected_h.end()};
@@ -245,14 +245,14 @@ namespace vole {
 
       std::vector<uint16_t> i_delta;
       i_delta.resize(params->tau);
-      CHECK(decode_all_chall_3(i_delta.data(), challenge.data(), params));
-      CHECK(bavc_open(decom_i.data(), &bavc_com, i_delta.data(), params));
+      CHECK(decode_all_chall_3(i_delta.data(), challenge.data(), params) == 0);
+      CHECK(bavc_open(decom_i.data(), &bavc_com, i_delta.data(), params) == 0);
 
       std::vector<uint8_t> hcom_rec;
       hcom_rec.resize(lambda_bytes * 2);
       CHECK(vole_reconstruct(hcom_rec.data(), &q, iv.data(), challenge.data(), decom_i.data(),
                              c.data(), c_mult_packed.data(), q_bar.data(), delta_prime.data(),
-                             ell_hat, params));
+                             ell_hat, params) == 0);
       CHECK(hcom_rec == expected_h_vec);
 
       ncols = ell;

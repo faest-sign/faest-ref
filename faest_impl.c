@@ -283,10 +283,10 @@ static inline bool check_challenge_3(const uint8_t* chall_3, unsigned int start,
 }
 
 // AES(-EM) OWF dispatchers
-static inline bool aes_prove(uint8_t* a0_tilde, uint8_t* a1toi_tilde, const uint8_t* w,
-                             const byte_matrix_t* V, const uint8_t* u_bar, const uint8_t* v_bar,
-                             const uint8_t* owf_in, const uint8_t* owf_out, const uint8_t* chall_2,
-                             const faest_paramset_t* params) {
+static inline int aes_prove(uint8_t* a0_tilde, uint8_t* a1toi_tilde, const uint8_t* w,
+                            const byte_matrix_t* V, const uint8_t* u_bar, const uint8_t* v_bar,
+                            const uint8_t* owf_in, const uint8_t* owf_out, const uint8_t* chall_2,
+                            const faest_paramset_t* params) {
   switch (params->lambda) {
   case 256:
     return aes_256_prover(a0_tilde, a1toi_tilde, w, V, u_bar, v_bar, owf_in, owf_out, chall_2,
@@ -300,10 +300,10 @@ static inline bool aes_prove(uint8_t* a0_tilde, uint8_t* a1toi_tilde, const uint
   }
 }
 
-static inline bool aes_verify(uint8_t* a0_tilde, const uint8_t* d, const byte_matrix_t* Q,
-                              const uint8_t* q_bar, const uint8_t* owf_in, const uint8_t* owf_out,
-                              const uint8_t* chall_2, const uint8_t* chall_3,
-                              const uint8_t* a1toi_tilde, const faest_paramset_t* params) {
+static inline int aes_verify(uint8_t* a0_tilde, const uint8_t* d, const byte_matrix_t* Q,
+                             const uint8_t* q_bar, const uint8_t* owf_in, const uint8_t* owf_out,
+                             const uint8_t* chall_2, const uint8_t* chall_3,
+                             const uint8_t* a1toi_tilde, const faest_paramset_t* params) {
   switch (params->lambda) {
   case 256:
     return aes_256_verifier(a0_tilde, d, Q, q_bar, owf_in, owf_out, chall_2, chall_3, a1toi_tilde,
@@ -353,11 +353,10 @@ int faest_sign(uint8_t* sig, const uint8_t* msg, size_t msg_len, const uint8_t* 
   // it is actually lambda - w_grind but keeping it lambda
   byte_matrix_t V = alloc_matrix(lambda, ell_hat_bytes);
 
-  const bool committed =
-      vole_commit(rootkey, iv, ell_hat, params, &bavc, signature_c(sig, 0, params),
-                  signature_c_mult(sig, params), u, &V, u_bar, v_bar);
+  int ret = vole_commit(rootkey, iv, ell_hat, params, &bavc, signature_c(sig, 0, params),
+                        signature_c_mult(sig, params), u, &V, u_bar, v_bar);
   faest_explicit_bzero(rootkey, lambda_bytes);
-  if (FAEST_UNLIKELY(!committed)) {
+  if (FAEST_UNLIKELY(ret)) {
     clear_matrix(&V, lambda);
     free_matrix(&V);
     clear_matrix(&V_row, ell + 2 * N_MASK);
@@ -365,7 +364,7 @@ int faest_sign(uint8_t* sig, const uint8_t* msg, size_t msg_len, const uint8_t* 
     faest_explicit_bzero(u, ell_bytes);
     faest_free(u);
     faest_explicit_bzero(sig, params->sig_size);
-    return -1;
+    return ret;
   }
 
   // it is actually lambda - w_grind but keeping it lambda
@@ -426,14 +425,20 @@ int faest_sign(uint8_t* sig, const uint8_t* msg, size_t msg_len, const uint8_t* 
 
     // line 22
     uint8_t a0_tilde[MAX_LAMBDA_BYTES];
-    aes_prove(a0_tilde, signature_a1toi_tilde(sig, params), witness, &V_row, u_bar, v_bar,
-              owf_input, owf_output, chall_2, params);
+    ret = aes_prove(a0_tilde, signature_a1toi_tilde(sig, params), witness, &V_row, u_bar, v_bar,
+                    owf_input, owf_output, chall_2, params);
 
     clear_matrix(&V_row, ell + 2 * N_MASK);
     free_matrix(&V_row);
     faest_explicit_bzero(u, ell_bytes);
     faest_free(u);
     u = NULL;
+
+    if (FAEST_UNLIKELY(ret)) {
+      bavc_clear(&bavc, params);
+      faest_explicit_bzero(sig, params->sig_size);
+      return ret;
+    }
 
     // line 26
     hash_challenge_3_init(&h2_ctx, chall_2, a0_tilde, signature_a1toi_tilde(sig, params), lambda);
@@ -454,13 +459,21 @@ int faest_sign(uint8_t* sig, const uint8_t* msg, size_t msg_len, const uint8_t* 
 
     // line 29
     uint16_t decoded_chall_3[MAX_TAU];
-    if (!decode_all_chall_3(decoded_chall_3, chall_3, params)) {
+    if (decode_all_chall_3(decoded_chall_3, chall_3, params) != 0) {
       continue;
     }
 
     // line 30
-    if (bavc_open(signature_decom_i(sig, params), &bavc, decoded_chall_3, params)) {
+    ret = bavc_open(signature_decom_i(sig, params), &bavc, decoded_chall_3, params);
+    if (ret == 0) {
       break;
+    }
+
+    if (FAEST_UNLIKELY(ret != FAEST_ERROR_BAVC_OPEN)) {
+      hash_clear(&h2_ctx);
+      bavc_clear(&bavc, params);
+      faest_explicit_bzero(sig, params->sig_size);
+      return ret;
     }
   }
 
@@ -485,7 +498,7 @@ int faest_verify(const uint8_t* msg, size_t msglen, const uint8_t* sig, const ui
 
   // line 3
   if (!check_challenge_3(dsignature_chall_3(sig, params), lambda - params->w_grind, lambda)) {
-    return -1;
+    return FAEST_ERROR_INVALID_SIGNATURE;
   }
 
   // line 1
@@ -506,13 +519,14 @@ int faest_verify(const uint8_t* msg, size_t msglen, const uint8_t* sig, const ui
   uint8_t* q_bar      = matrix_row(&Q_row, ell);
   uint8_t hcom[MAX_LAMBDA_BYTES * 2];
   uint8_t Delta[MAX_LAMBDA_BYTES] = {0};
-  if (FAEST_UNLIKELY(!vole_reconstruct(hcom, &Q, iv, dsignature_chall_3(sig, params),
-                                       dsignature_decom_i(sig, params),
-                                       dsignature_c(sig, 0, params), dsignature_c_mult(sig, params),
-                                       q_bar, Delta, ell_hat, params))) {
+
+  int ret = vole_reconstruct(hcom, &Q, iv, dsignature_chall_3(sig, params),
+                             dsignature_decom_i(sig, params), dsignature_c(sig, 0, params),
+                             dsignature_c_mult(sig, params), q_bar, Delta, ell_hat, params);
+  if (FAEST_UNLIKELY(ret)) {
     free_matrix(&Q_row);
     free_matrix(&Q);
-    return -1;
+    return ret;
   }
 
   // it is actually lambda - w_grind but keeping it lambda
@@ -543,9 +557,12 @@ int faest_verify(const uint8_t* msg, size_t msglen, const uint8_t* sig, const ui
 
   // line 18
   uint8_t a0_tilde[MAX_LAMBDA_BYTES];
-  aes_verify(a0_tilde, dsignature_d(sig, params), &Q_row, q_bar, owf_input, owf_output, chall_1,
-             Delta, dsignature_a1toi_tilde(sig, params), params);
+  ret = aes_verify(a0_tilde, dsignature_d(sig, params), &Q_row, q_bar, owf_input, owf_output,
+                   chall_1, Delta, dsignature_a1toi_tilde(sig, params), params);
   free_matrix(&Q_row);
+  if (FAEST_UNLIKELY(ret)) {
+    return ret;
+  }
 
   // line 19
   // chall_1 is no longer needed, re reuse it as chall_3
@@ -553,5 +570,7 @@ int faest_verify(const uint8_t* msg, size_t msglen, const uint8_t* sig, const ui
                    dsignature_ctr(sig, params), lambda);
 
   // Step 21
-  return memcmp(chall_1, dsignature_chall_3(sig, params), lambda_bytes) == 0 ? 0 : -1;
+  return memcmp(chall_1, dsignature_chall_3(sig, params), lambda_bytes) == 0
+             ? 0
+             : FAEST_ERROR_INVALID_SIGNATURE;
 }

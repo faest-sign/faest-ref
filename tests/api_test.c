@@ -7,6 +7,7 @@
 #endif
 
 #include "api.h"
+#include "faest_defines.h"
 #include "macros.h"
 
 #include <stdio.h>
@@ -34,31 +35,32 @@ static int test_invalid_parameters(unsigned char* pk, unsigned char* sk, unsigne
   unsigned char output[sizeof(message)];
   unsigned long long length = 0;
 
-#define CHECK_INVALID(call)                                                                        \
+#define CHECK_ERROR(call, expected)                                                                \
   do {                                                                                             \
     const int ret = (call);                                                                        \
-    if (ret != -1) {                                                                               \
-      printf("%s returned %d, expected -1\n", #call, ret);                                         \
+    if (ret != (expected)) {                                                                       \
+      printf("%s returned %d, expected %d\n", #call, ret, (expected));                             \
       return -1;                                                                                   \
     }                                                                                              \
   } while (0)
 
-  CHECK_INVALID(crypto_sign_keypair(NULL, sk));
-  CHECK_INVALID(crypto_sign_keypair(pk, NULL));
+  CHECK_ERROR(crypto_sign_keypair(NULL, sk), FAEST_ERROR_INVALID_PARAMS);
+  CHECK_ERROR(crypto_sign_keypair(pk, NULL), FAEST_ERROR_INVALID_PARAMS);
 
-  CHECK_INVALID(crypto_sign(NULL, &length, message, sizeof(message), sk));
-  CHECK_INVALID(crypto_sign(sm, NULL, message, sizeof(message), sk));
-  CHECK_INVALID(crypto_sign(sm, &length, NULL, sizeof(message), sk));
-  CHECK_INVALID(crypto_sign(sm, &length, message, sizeof(message), NULL));
+  CHECK_ERROR(crypto_sign(NULL, &length, message, sizeof(message), sk), FAEST_ERROR_INVALID_PARAMS);
+  CHECK_ERROR(crypto_sign(sm, NULL, message, sizeof(message), sk), FAEST_ERROR_INVALID_PARAMS);
+  CHECK_ERROR(crypto_sign(sm, &length, NULL, sizeof(message), sk), FAEST_ERROR_INVALID_PARAMS);
+  CHECK_ERROR(crypto_sign(sm, &length, message, sizeof(message), NULL), FAEST_ERROR_INVALID_PARAMS);
 
-  CHECK_INVALID(crypto_sign_open(NULL, &length, sm, smlen, pk));
-  CHECK_INVALID(crypto_sign_open(output, NULL, sm, smlen, pk));
-  CHECK_INVALID(crypto_sign_open(output, &length, NULL, smlen, pk));
-  CHECK_INVALID(crypto_sign_open(output, &length, sm, smlen, NULL));
-  CHECK_INVALID(crypto_sign_open(output, &length, sm, 0, pk));
-  CHECK_INVALID(crypto_sign_open(output, &length, sm, CRYPTO_BYTES - 1, pk));
+  CHECK_ERROR(crypto_sign_open(NULL, &length, sm, smlen, pk), FAEST_ERROR_INVALID_PARAMS);
+  CHECK_ERROR(crypto_sign_open(output, NULL, sm, smlen, pk), FAEST_ERROR_INVALID_PARAMS);
+  CHECK_ERROR(crypto_sign_open(output, &length, NULL, smlen, pk), FAEST_ERROR_INVALID_PARAMS);
+  CHECK_ERROR(crypto_sign_open(output, &length, sm, smlen, NULL), FAEST_ERROR_INVALID_PARAMS);
+  CHECK_ERROR(crypto_sign_open(output, &length, sm, 0, pk), FAEST_ERROR_INVALID_SIGNATURE);
+  CHECK_ERROR(crypto_sign_open(output, &length, sm, CRYPTO_BYTES - 1, pk),
+              FAEST_ERROR_INVALID_SIGNATURE);
 
-#undef CHECK_INVALID
+#undef CHECK_ERROR
   return 0;
 }
 

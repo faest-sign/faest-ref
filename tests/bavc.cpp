@@ -60,7 +60,7 @@ namespace bavc {
       const auto com_size     = (faest_is_em(&params) ? 2 : 3) * lambda_bytes;
 
       bavc_t vc;
-      REQUIRE(bavc_commit(&vc, root_key.data(), iv.data(), &params));
+      REQUIRE(bavc_commit(&vc, root_key.data(), iv.data(), &params) == 0);
 
       const std::vector<uint8_t> h{vc.h, vc.h + HSize},
           expected_h_vec{expected_h.begin(), expected_h.end()};
@@ -74,7 +74,7 @@ namespace bavc {
 
       std::vector<uint8_t> decom_i;
       decom_i.resize(com_size * params.tau + params.T_open * lambda_bytes);
-      CHECK(bavc_open(decom_i.data(), &vc, i_delta.data(), &params));
+      CHECK(bavc_open(decom_i.data(), &vc, i_delta.data(), &params) == 0);
 
       // compare hashed decom_i to reduce size of the TVs
       const auto hashed_decom_i = hash_array(decom_i);
@@ -88,7 +88,7 @@ namespace bavc {
       vc_rec.h = rec_h.data();
       vc_rec.s = rec_s.data();
 
-      CHECK(bavc_reconstruct(&vc_rec, decom_i.data(), i_delta.data(), iv.data(), &params));
+      CHECK(bavc_reconstruct(&vc_rec, decom_i.data(), i_delta.data(), iv.data(), &params) == 0);
       CHECK(rec_h == expected_h_vec);
 
       // compare hashed sd_ij to reduce size of the TVs
@@ -194,14 +194,14 @@ namespace bavc {
       const auto lambda_bytes = lambda / 8;
 
       bavc_t vc;
-      REQUIRE(bavc_commit(&vc, root_key.data(), iv.data(), &params));
+      REQUIRE(bavc_commit(&vc, root_key.data(), iv.data(), &params) == 0);
 
       std::vector<uint8_t> decom_i;
       std::vector<uint16_t> i_delta;
       i_delta.resize(params.tau);
 
-      bool ret = false;
-      while (!ret) {
+      int ret = FAEST_ERROR_INVALID_PARAMS;
+      while (ret) {
         for (unsigned int i = 0; i != params.tau; ++i) {
           std::uniform_int_distribution<> distribution{
               0, static_cast<int>(bavc_max_node_index(i, params.tau1, params.k)) - 1};
@@ -214,7 +214,7 @@ namespace bavc {
 
         ret = bavc_open(decom_i.data(), &vc, i_delta.data(), &params);
       }
-      CHECK(ret);
+      CHECK(ret == 0);
 
       std::vector<uint8_t> rec_h, rec_s;
       rec_h.resize(2 * lambda_bytes);
@@ -224,7 +224,7 @@ namespace bavc {
       vc_rec.h = rec_h.data();
       vc_rec.s = rec_s.data();
 
-      CHECK(bavc_reconstruct(&vc_rec, decom_i.data(), i_delta.data(), iv.data(), &params));
+      CHECK(bavc_reconstruct(&vc_rec, decom_i.data(), i_delta.data(), iv.data(), &params) == 0);
       const std::vector<uint8_t> expected_h(vc.h, vc.h + 2 * lambda_bytes);
       CHECK_THAT(rec_h, Catch::Matchers::RangeEquals(expected_h));
 

@@ -58,8 +58,8 @@ int main() {
     std::vector<uint16_t> i_delta;
     i_delta.resize(params.tau);
 
-    bool ret = false;
-    while (!ret) {
+    int ret = FAEST_ERROR_INVALID_PARAMS;
+    while (ret) {
       for (unsigned int i = 0; i != params.tau; ++i) {
         std::uniform_int_distribution<> distribution{
             0, static_cast<int>(bavc_max_node_index(i, params.tau1, params.k)) - 1};
