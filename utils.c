@@ -79,6 +79,36 @@ bool decode_all_chall_3(uint16_t* decoded_chall, const uint8_t* chall,
   return true;
 }
 
+#if defined(HAVE_AVX512F)
+ATTR_TARGET_AVX512F static inline void xor_u8_array_512(uint8_t* out, const uint8_t* a,
+                                                        const uint8_t* b, size_t len) {
+  const size_t blocks = len / sizeof(__m512i);
+  for (size_t idx = 0; idx != blocks;
+       ++idx, a += sizeof(__m512i), b += sizeof(__m512i), out += sizeof(__m512i)) {
+    const __m512i_u* pa = (const __m512i_u*)a;
+    const __m512i_u* pb = (const __m512i_u*)b;
+    __m512i_u* pout     = (__m512i_u*)out;
+
+    _mm512_storeu_si512(pout, _mm512_xor_si512(_mm512_loadu_si512(pa), _mm512_loadu_si512(pb)));
+  }
+
+  xor_small_u8_array(out, a, b, len - blocks * sizeof(__m512i));
+}
+
+ATTR_TARGET_AVX512F static inline void xor_u8_array_inplace_512(uint8_t* out, const uint8_t* a,
+                                                                size_t len) {
+  const size_t blocks = len / sizeof(__m512i);
+  for (size_t idx = 0; idx != blocks; ++idx, a += sizeof(__m512i), out += sizeof(__m512i)) {
+    const __m512i_u* pa = (const __m512i_u*)a;
+    __m512i_u* pout     = (__m512i_u*)out;
+
+    _mm512_storeu_si512(pout, _mm512_xor_si512(_mm512_loadu_si512(pout), _mm512_loadu_si512(pa)));
+  }
+
+  xor_small_u8_array_inplace(out, a, len - blocks * sizeof(__m512i));
+}
+#endif
+
 #if defined(HAVE_AVX2)
 ATTR_TARGET_AVX2 static inline void xor_u8_array_256(uint8_t* out, const uint8_t* a,
                                                      const uint8_t* b, size_t len) {
@@ -189,6 +219,26 @@ static inline void xor_u8_array_inplace_64(uint8_t* out, const uint8_t* a, size_
   xor_small_u8_array_inplace(out, a, len - blocks * sizeof(uint64_t));
 }
 
+#if defined(HAVE_AVX512F)
+ATTR_TARGET_AVX512F static inline void masked_xor_u8_array_512(uint8_t* out, const uint8_t* a,
+                                                               const uint8_t* b, uint8_t mask_bit,
+                                                               size_t len) {
+  const size_t blocks = len / sizeof(__m512i);
+  const __mmask8 mask = -(__mmask8)mask_bit;
+  for (size_t idx = 0; idx != blocks;
+       ++idx, a += sizeof(__m512i), b += sizeof(__m512i), out += sizeof(__m512i)) {
+    const __m512i_u* pa = (const __m512i_u*)a;
+    const __m512i_u* pb = (const __m512i_u*)b;
+    __m512i_u* pout     = (__m512i_u*)out;
+
+    _mm512_storeu_si512(
+        pout, _mm512_xor_si512(_mm512_loadu_si512(pa), _mm512_maskz_loadu_epi64(mask, pb)));
+  }
+
+  masked_xor_small_u8_array(out, a, b, mask_bit, len - blocks * sizeof(__m512i));
+}
+#endif
+
 #if defined(HAVE_AVX2)
 ATTR_TARGET_AVX2 static inline void masked_xor_u8_array_256(uint8_t* out, const uint8_t* a,
                                                             const uint8_t* b, uint8_t mask_bit,
@@ -200,6 +250,7 @@ ATTR_TARGET_AVX2 static inline void masked_xor_u8_array_256(uint8_t* out, const 
     const __m256i_u* pa = (const __m256i_u*)a;
     const __m256i_u* pb = (const __m256i_u*)b;
     __m256i_u* pout     = (__m256i_u*)out;
+
     _mm256_storeu_si256(pout, _mm256_xor_si256(_mm256_loadu_si256(pa),
                                                _mm256_and_si256(_mm256_loadu_si256(pb), mask)));
   }
@@ -259,6 +310,13 @@ static inline void masked_xor_u8_array_64(uint8_t* out, const uint8_t* a, const 
 }
 
 void xor_u8_array(uint8_t* out, const uint8_t* a, const uint8_t* b, size_t len) {
+#if defined(HAVE_AVX512F)
+  if (CPU_SUPPORTS_AVX512F) {
+    xor_u8_array_512(out, a, b, len);
+    return;
+  }
+#endif
+
 #if defined(HAVE_AVX2)
   if (CPU_SUPPORTS_AVX2) {
     xor_u8_array_256(out, a, b, len);
@@ -289,6 +347,13 @@ void xor_u8_array(uint8_t* out, const uint8_t* a, const uint8_t* b, size_t len) 
 }
 
 void xor_u8_array_inplace(uint8_t* out, const uint8_t* a, size_t len) {
+#if defined(HAVE_AVX512F)
+  if (CPU_SUPPORTS_AVX512F) {
+    xor_u8_array_inplace_512(out, a, len);
+    return;
+  }
+#endif
+
 #if defined(HAVE_AVX2)
   if (CPU_SUPPORTS_AVX2) {
     xor_u8_array_inplace_256(out, a, len);
@@ -321,6 +386,14 @@ void xor_u8_array_inplace(uint8_t* out, const uint8_t* a, size_t len) {
 void masked_xor_u8_array(uint8_t* out, const uint8_t* a, const uint8_t* b, uint8_t mask_bit,
                          size_t len) {
   mask_bit &= 1u;
+
+#if defined(HAVE_AVX512F)
+  if (CPU_SUPPORTS_AVX512F) {
+    masked_xor_u8_array_512(out, a, b, mask_bit, len);
+    return;
+  }
+#endif
+
 #if defined(HAVE_AVX2)
   if (CPU_SUPPORTS_AVX2) {
     masked_xor_u8_array_256(out, a, b, mask_bit, len);
