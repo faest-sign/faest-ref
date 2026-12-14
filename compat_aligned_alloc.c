@@ -40,7 +40,7 @@ static_assert((sizeof(void*) & (sizeof(void*) - 1)) == 0, "sizeof void* is not a
  * of use for others as well. */
 void* faest_aligned_alloc(size_t alignment, size_t size) {
   /* check alignment (power of 2) and size (multiple of alignment) */
-  if (alignment & (alignment - 1) || size & (alignment - 1)) {
+  if (!alignment || alignment & (alignment - 1) || size & (alignment - 1)) {
     errno = EINVAL;
     return NULL;
   }
@@ -51,6 +51,11 @@ void* faest_aligned_alloc(size_t alignment, size_t size) {
   if (alignment < sizeof(void*)) {
     alignment = sizeof(void*);
     /* fix up size; needs to be a multiple of alignment, i.e., sizeof(void*) */
+    if (size > SIZE_MAX - (sizeof(void*) - 1)) {
+      errno = ENOMEM;
+      return NULL;
+    }
+
     size = (size + sizeof(void*) - 1) & ~(sizeof(void*) - 1);
   }
 
@@ -73,7 +78,12 @@ void* faest_aligned_alloc(size_t alignment, size_t size) {
     return NULL;
   }
   const size_t offset = alignment - 1 + sizeof(uint8_t);
-  uint8_t* buffer     = faest_malloc(size + offset);
+  if (size > SIZE_MAX - offset) {
+    errno = ENOMEM;
+    return NULL;
+  }
+
+  uint8_t* buffer = faest_malloc(size + offset);
   if (!buffer) {
     return NULL;
   }
