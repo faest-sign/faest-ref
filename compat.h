@@ -350,6 +350,13 @@ ATTR_CONST ATTR_ARTIFICIAL static inline uint32_t ceil_log2(uint32_t x) {
 #endif /* _MSC_VER */
 #endif /* HAVE_AVX2 */
 
+#if defined(HAVE_AVX512F)
+#if defined(_MSC_VER)
+// workarounds for MSVC
+#define __m512i_u __m512i
+#endif
+#endif
+
 #if !defined(HAVE_MM_LOADU_SI64)
 #include <string.h>
 
