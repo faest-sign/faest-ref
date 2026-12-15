@@ -60,13 +60,26 @@
 #define HAVE_AESNI
 #define HAVE_PCLMUL
 #endif
+
 #if __has_include(<emmintrin.h>)
 #define HAVE_SSE2
 #endif
+
 #if __has_include(<immintrin.h>)
 #define HAVE_AVX2
+#if __has_include(<avx512fintrin.h>)
+#define HAVE_AVX512F
+#if __has_include(<avx512bwintrin.h>)
+#define HAVE_AVX512BW
 #endif
-#if !defined(OQS) && defined(HAVE_AESNI) && defined(HAVE_AVX2) && __has_include(<vaesintrin.h>)
+#endif
+
+#if __has_include(<gfniintrin.h>)
+#define HAVE_GFNI
+#endif
+#endif
+
+#if defined(HAVE_AESNI) && defined(HAVE_AVX2) && __has_include(<vaesintrin.h>)
 #define HAVE_VAES
 #endif
 
