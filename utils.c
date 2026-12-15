@@ -8,9 +8,7 @@
 
 #include "utils.h"
 
-#if defined(HAVE_AVX512F) || defined(HAVE_AVX2) || defined(HAVE_SSE2) || defined(HAVE_NEON)
 #include "cpu.h"
-#endif
 #if defined(HAVE_AVX512F) || defined(HAVE_AVX2)
 #include <immintrin.h>
 #elif defined(HAVE_SSE2)
@@ -64,8 +62,7 @@ static int decode_chall_3(uint16_t* decoded_chall, const uint8_t* chall, unsigne
     hi = (t1 * k) + ((t + 1) * (k - 1));
   }
 
-  const unsigned int bits = hi - lo;
-  *decoded_chall          = extract_bit_slice(chall, lo, bits);
+  *decoded_chall = extract_bit_slice(chall, lo, hi - lo);
   return 0;
 }
 
