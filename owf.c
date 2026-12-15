@@ -390,8 +390,8 @@ ATTR_TARGET_AESNI_AVX2 static void owf_em_128_aesni_avx2(const uint8_t* key, con
 }
 
 #if defined(HAVE_VAES)
-ATTR_TARGET_VAES_256 static void owf_vaes(const uint8_t* key, const uint8_t* input, uint8_t* output,
-                                          unsigned int rounds) {
+ATTR_TARGET_VAES_AVX2 static void owf_vaes(const uint8_t* key, const uint8_t* input,
+                                           uint8_t* output, unsigned int rounds) {
   __m128i rk[AES_ROUNDS_256 + 1];
   if (rounds == AES_ROUNDS_192) {
     aes192_expand_key_aesni_avx2(rk, key);
@@ -405,7 +405,7 @@ ATTR_TARGET_VAES_256 static void owf_vaes(const uint8_t* key, const uint8_t* inp
   _mm256_storeu_si256((__m256i_u*)output, states);
 }
 
-ATTR_TARGET_VAES_256 ATTR_ALWAYS_INLINE static inline __m256i
+ATTR_TARGET_VAES_AVX2 ATTR_ALWAYS_INLINE static inline __m256i
 rijndael_permute_vaes(__m256i state, unsigned int rounds) {
   __m128i first  = _mm256_castsi256_si128(state);
   __m128i second = _mm256_extracti128_si256(state, 1);
@@ -417,7 +417,7 @@ rijndael_permute_vaes(__m256i state, unsigned int rounds) {
   return _mm256_inserti128_si256(_mm256_castsi128_si256(first), second, 1);
 }
 
-ATTR_TARGET_VAES_256 ATTR_ALWAYS_INLINE static inline void
+ATTR_TARGET_VAES_AVX2 ATTR_ALWAYS_INLINE static inline void
 owf_em_vaes(const uint8_t* key, const uint8_t* input, uint8_t* output, unsigned int rounds) {
   __m128i rk[2 * (AES_ROUNDS_256 + 1)];
   __m256i state;
@@ -447,13 +447,13 @@ owf_em_vaes(const uint8_t* key, const uint8_t* input, uint8_t* output, unsigned 
   }
 }
 
-ATTR_TARGET_VAES_256 static void owf_em_192_vaes(const uint8_t* key, const uint8_t* input,
-                                                 uint8_t* output) {
+ATTR_TARGET_VAES_AVX2 static void owf_em_192_vaes(const uint8_t* key, const uint8_t* input,
+                                                  uint8_t* output) {
   owf_em_vaes(key, input, output, AES_ROUNDS_192);
 }
 
-ATTR_TARGET_VAES_256 static void owf_em_256_vaes(const uint8_t* key, const uint8_t* input,
-                                                 uint8_t* output) {
+ATTR_TARGET_VAES_AVX2 static void owf_em_256_vaes(const uint8_t* key, const uint8_t* input,
+                                                  uint8_t* output) {
   owf_em_vaes(key, input, output, AES_ROUNDS_256);
 }
 #endif

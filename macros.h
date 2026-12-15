@@ -182,8 +182,9 @@
 #define ATTR_TARGET_SSE2 __attribute__((target("sse2")))
 #define ATTR_TARGET_AESNI __attribute__((target("sse2,aes")))
 #define ATTR_TARGET_AESNI_AVX2 __attribute__((target("avx2,sse2,aes")))
-#define ATTR_TARGET_VAES_256 __attribute__((target("avx2,sse2,vaes,aes")))
-#define ATTR_TARGET_VAES_512 __attribute__((target("avx512f,avx2,sse2,vaes,aes")))
+#define ATTR_TARGET_VAES_AVX2 __attribute__((target("avx2,sse2,vaes,aes")))
+#define ATTR_TARGET_VAES_AVX512F                                                                   \
+  __attribute__((target("avx512f,avx2,sse2,vaes,aes" FAEST_TARGET_EVEX512)))
 #define ATTR_TARGET_PCLMUL __attribute__((target("pclmul")))
 #define ATTR_TARGET_AVX512F __attribute__((target("avx512f,avx2,sse2" FAEST_TARGET_EVEX512)))
 #define ATTR_TARGET_AVX512BW                                                                       \
@@ -206,8 +207,8 @@
 #define ATTR_TARGET_SSE2
 #define ATTR_TARGET_AESNI
 #define ATTR_TARGET_AESNI_AVX2
-#define ATTR_TARGET_VAES_256
-#define ATTR_TARGET_VAES_512
+#define ATTR_TARGET_VAES_AVX2
+#define ATTR_TARGET_VAES_AVX512F
 #define ATTR_TARGET_PCLMUL
 #define ATTR_TARGET_AVX512F
 #define ATTR_TARGET_AVX512BW

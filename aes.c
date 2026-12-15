@@ -746,7 +746,7 @@ expand_prg_key_vaes(__m128i* rk, const uint8_t* key, unsigned int seclvl) {
   }
 }
 
-ATTR_TARGET_VAES_256 ATTR_ALWAYS_INLINE static inline void
+ATTR_TARGET_VAES_AVX2 ATTR_ALWAYS_INLINE static inline void
 prg_vaes_256_blocks(const __m128i* rk, unsigned int rounds, __m128i iv, uint8_t* out,
                     size_t outlen) {
   if (!outlen) {
@@ -785,16 +785,17 @@ prg_vaes_256_blocks(const __m128i* rk, unsigned int rounds, __m128i iv, uint8_t*
   }
 }
 
-ATTR_TARGET_VAES_256 static void prg_vaes_256(const uint8_t* key, const uint8_t* iv, uint8_t* out,
-                                              unsigned int seclvl, size_t outlen) {
+ATTR_TARGET_VAES_AVX2 static void prg_vaes_256(const uint8_t* key, const uint8_t* iv, uint8_t* out,
+                                               unsigned int seclvl, size_t outlen) {
   __m128i rk[AES_ROUNDS_256 + 1];
   const unsigned int rounds = expand_prg_key_vaes(rk, key, seclvl);
 
   prg_vaes_256_blocks(rk, rounds, _mm_load_si128((const __m128i*)iv), out, outlen);
 }
 
-ATTR_TARGET_VAES_512 static void prg_vaes_512(const uint8_t* key, const uint8_t* iv, uint8_t* out,
-                                              unsigned int seclvl, size_t outlen) {
+ATTR_TARGET_VAES_AVX512F static void prg_vaes_512(const uint8_t* key, const uint8_t* iv,
+                                                  uint8_t* out, unsigned int seclvl,
+                                                  size_t outlen) {
   __m128i rk[AES_ROUNDS_256 + 1];
   const unsigned int rounds = expand_prg_key_vaes(rk, key, seclvl);
 
