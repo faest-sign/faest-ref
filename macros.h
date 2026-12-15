@@ -170,16 +170,26 @@
 
 /* target attribute */
 #if GNUC_CHECK(4, 4) || __has_attribute(target)
+#if CLANG_CHECK(18, 0) && !CLANG_CHECK(22, 0)
+/* clang 18-21 require explicit EVEX512 support for some 512-bit intrinsics. */
+#define FAEST_TARGET_EVEX512 ",evex512"
+#else
+#define FAEST_TARGET_EVEX512 ""
+#endif
 #define ATTR_TARGET(x) __attribute__((target((x))))
 #define ATTR_TARGET_AVX2 __attribute__((target("avx2,sse2")))
+#define ATTR_TARGET_AVX2_GFNI __attribute__((target("avx2,sse2,gfni")))
 #define ATTR_TARGET_SSE2 __attribute__((target("sse2")))
 #define ATTR_TARGET_AESNI __attribute__((target("sse2,aes")))
 #define ATTR_TARGET_AESNI_AVX2 __attribute__((target("avx2,sse2,aes")))
 #define ATTR_TARGET_VAES_256 __attribute__((target("avx2,sse2,vaes,aes")))
 #define ATTR_TARGET_VAES_512 __attribute__((target("avx512f,avx2,sse2,vaes,aes")))
 #define ATTR_TARGET_PCLMUL __attribute__((target("pclmul")))
-#define ATTR_TARGET_AVX512F __attribute__((target("avx512f,avx2,sse2")))
-#define ATTR_TARGET_AVX512BW __attribute__((target("avx512bw,avx512f,avx2,sse2")))
+#define ATTR_TARGET_AVX512F __attribute__((target("avx512f,avx2,sse2" FAEST_TARGET_EVEX512)))
+#define ATTR_TARGET_AVX512BW                                                                       \
+  __attribute__((target("avx512bw,avx512f,avx2,sse2" FAEST_TARGET_EVEX512)))
+#define ATTR_TARGET_AVX512BW_GFNI                                                                  \
+  __attribute__((target("avx512bw,avx512f,avx2,sse2,gfni" FAEST_TARGET_EVEX512)))
 #define ATTR_TARGET_VPCLMULQDQ __attribute__((target("vpclmulqdq,pclmul")))
 #define ATTR_TARGET_GFNI __attribute__((target("gfni")))
 #if !defined(__aarch64__) && !defined(_M_ARM64) && !defined(_M_ARM64EC)
@@ -192,6 +202,7 @@
 #else
 #define ATTR_TARGET(x)
 #define ATTR_TARGET_AVX2
+#define ATTR_TARGET_AVX2_GFNI
 #define ATTR_TARGET_SSE2
 #define ATTR_TARGET_AESNI
 #define ATTR_TARGET_AESNI_AVX2
@@ -199,6 +210,8 @@
 #define ATTR_TARGET_VAES_512
 #define ATTR_TARGET_PCLMUL
 #define ATTR_TARGET_AVX512F
+#define ATTR_TARGET_AVX512BW
+#define ATTR_TARGET_AVX512BW_GFNI
 #define ATTR_TARGET_VPCLMULQDQ
 #define ATTR_TARGET_GFNI
 #define ATTR_TARGET_NEON

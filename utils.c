@@ -611,8 +611,7 @@ ATTR_TARGET_AVX2 static void transpose_64x256(const byte_matrix_t* v,
 
 #if defined(HAVE_GFNI)
 // Transpose the bytes of eight rows independently in each 128-bit lane.
-ATTR_TARGET_AVX2 ATTR_TARGET_GFNI static inline void transpose_8x32_bytes(const __m256i* in,
-                                                                          __m256i* out) {
+ATTR_TARGET_AVX2_GFNI static inline void transpose_8x32_bytes(const __m256i* in, __m256i* out) {
   const __m256i a0 = _mm256_unpacklo_epi8(in[0], in[1]);
   const __m256i a1 = _mm256_unpackhi_epi8(in[0], in[1]);
   const __m256i a2 = _mm256_unpacklo_epi8(in[2], in[3]);
@@ -641,10 +640,9 @@ ATTR_TARGET_AVX2 ATTR_TARGET_GFNI static inline void transpose_8x32_bytes(const 
   out[7] = _mm256_unpackhi_epi32(b3, b7);
 }
 
-ATTR_TARGET_AVX2 ATTR_TARGET_GFNI static void transpose_64x256_gfni(const byte_matrix_t* v,
-                                                                    const byte_matrix_t* out,
-                                                                    unsigned int row,
-                                                                    unsigned int col) {
+ATTR_TARGET_AVX2_GFNI static void transpose_64x256_gfni(const byte_matrix_t* v,
+                                                        const byte_matrix_t* out, unsigned int row,
+                                                        unsigned int col) {
   const __m256i basis = _mm256_set1_epi64x(UINT64_C(0x8040201008040201));
   __m256i block[8][8];
   const unsigned int src_byte = col / 8;
@@ -729,8 +727,7 @@ ATTR_TARGET_AVX512F static void transpose_64x512(const byte_matrix_t* v,
 
 #if defined(HAVE_AVX512BW) && defined(HAVE_GFNI)
 // Transpose the bytes of eight rows independently in each 128-bit lane.
-ATTR_TARGET_AVX512BW ATTR_TARGET_GFNI static inline void transpose_8x64_bytes(const __m512i* in,
-                                                                              __m512i* out) {
+ATTR_TARGET_AVX512BW_GFNI static inline void transpose_8x64_bytes(const __m512i* in, __m512i* out) {
   const __m512i a0 = _mm512_unpacklo_epi8(in[0], in[1]);
   const __m512i a1 = _mm512_unpackhi_epi8(in[0], in[1]);
   const __m512i a2 = _mm512_unpacklo_epi8(in[2], in[3]);
@@ -759,10 +756,9 @@ ATTR_TARGET_AVX512BW ATTR_TARGET_GFNI static inline void transpose_8x64_bytes(co
   out[7] = _mm512_unpackhi_epi32(b3, b7);
 }
 
-ATTR_TARGET_AVX512BW ATTR_TARGET_GFNI static void transpose_64x512_gfni(const byte_matrix_t* v,
-                                                                        const byte_matrix_t* out,
-                                                                        unsigned int row,
-                                                                        unsigned int col) {
+ATTR_TARGET_AVX512BW_GFNI static void transpose_64x512_gfni(const byte_matrix_t* v,
+                                                            const byte_matrix_t* out,
+                                                            unsigned int row, unsigned int col) {
   const __m512i basis = _mm512_set1_epi64(UINT64_C(0x8040201008040201));
   __m512i block[8][8];
   for (unsigned int group = 0; group < 8; ++group) {
