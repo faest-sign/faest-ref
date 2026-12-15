@@ -207,7 +207,7 @@ conf_data.set(
 
 # check if compiler supports VAES
 vaes_flag = cc.get_supported_arguments('-mvaes') + aesni_flag
-supports_vaes_256 = cc.links(
+supports_vaes = cc.links(
   '''
 #include <immintrin.h>
 
@@ -218,31 +218,12 @@ int main() {
   return _mm_cvtsi128_si32(_mm256_castsi256_si128(state));
 }
 ''',
-  name: 'compiler supports 256-bit VAES',
+  name: 'compiler supports VAES',
   args: [vaes_flag, avx2_flag],
 )
 conf_data.set(
-  'HAVE_VAES_256',
-  get_option('aesni').require(supports_vaes_256, error_message: 'VAES support enabled but not available').allowed(),
-)
-
-supports_vaes_512 = cc.links(
-  '''
-#include <immintrin.h>
-
-int main() {
-  __m512i state = _mm512_set1_epi32(0);
-  state = _mm512_aesenc_epi128(state, state);
-  state = _mm512_aesenclast_epi128(state, state);
-  return _mm_cvtsi128_si32(_mm512_castsi512_si128(state));
-}
-''',
-  name: 'compiler supports 512-bit VAES',
-  args: [vaes_flag, avx512f_flag],
-)
-conf_data.set(
-  'HAVE_VAES_512',
-  get_option('aesni').require(supports_vaes_512, error_message: 'VAES support enabled but not available').allowed(),
+  'HAVE_VAES',
+  get_option('aesni').require(supports_vaes, error_message: 'VAES support enabled but not available').allowed(),
 )
 
 # check if compiler supports PCLMUL

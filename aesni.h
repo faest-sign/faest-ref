@@ -165,7 +165,7 @@ ATTR_TARGET_AESNI_AVX2 static inline void aes256_expand_key_aesni_avx2(__m128i* 
 }
 #endif
 
-#if defined(HAVE_VAES_256)
+#if defined(HAVE_VAES)
 ATTR_TARGET_VAES_256 ATTR_ALWAYS_INLINE static inline void
 aes_encrypt_vaes_256(__m256i* states, unsigned int vectors, const __m128i* rk,
                      unsigned int rounds) {

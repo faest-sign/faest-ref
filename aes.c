@@ -730,7 +730,7 @@ ATTR_TARGET_AESNI_AVX2 static void prg_4_aesni_avx_256(const uint8_t* key, const
 #endif
 #endif
 
-#if defined(HAVE_VAES_256)
+#if defined(HAVE_VAES)
 ATTR_TARGET_AESNI_AVX2 static inline unsigned int
 expand_prg_key_vaes(__m128i* rk, const uint8_t* key, unsigned int seclvl) {
   switch (seclvl) {
@@ -793,7 +793,6 @@ ATTR_TARGET_VAES_256 static void prg_vaes_256(const uint8_t* key, const uint8_t*
   prg_vaes_256_blocks(rk, rounds, _mm_load_si128((const __m128i*)iv), out, outlen);
 }
 
-#if defined(HAVE_VAES_512)
 ATTR_TARGET_VAES_512 static void prg_vaes_512(const uint8_t* key, const uint8_t* iv, uint8_t* out,
                                               unsigned int seclvl, size_t outlen) {
   __m128i rk[AES_ROUNDS_256 + 1];
@@ -817,16 +816,13 @@ ATTR_TARGET_VAES_512 static void prg_vaes_512(const uint8_t* key, const uint8_t*
 
   prg_vaes_256_blocks(rk, rounds, _mm512_castsi512_si128(counters), out, outlen);
 }
-#endif
 
 static bool prg_try_vaes(const uint8_t* key, const uint8_t* iv, uint8_t* out, unsigned int seclvl,
                          size_t outlen) {
-#if defined(HAVE_VAES_512)
   if (outlen >= 4 * IV_SIZE && CPU_SUPPORTS_VAES_512) {
     prg_vaes_512(key, iv, out, seclvl, outlen);
     return true;
   }
-#endif
   if (outlen >= 2 * IV_SIZE && CPU_SUPPORTS_VAES_256) {
     prg_vaes_256(key, iv, out, seclvl, outlen);
     return true;
@@ -945,7 +941,7 @@ int prg(const uint8_t* key, const uint8_t* iv, uint32_t tweak, uint8_t* out, uns
   memcpy(internal_iv, iv, IV_SIZE);
   add_to_upper_word(internal_iv, tweak);
 
-#if defined(HAVE_VAES_256)
+#if defined(HAVE_VAES)
   if (prg_try_vaes(key, internal_iv, out, seclvl, outlen)) {
     return 0;
   }
@@ -1009,7 +1005,7 @@ int prg_2_lambda(const uint8_t* key, const uint8_t* iv, uint32_t tweak, uint8_t*
   memcpy(internal_iv, iv, IV_SIZE);
   add_to_upper_word(internal_iv, tweak);
 
-#if defined(HAVE_VAES_256)
+#if defined(HAVE_VAES)
   const size_t outlen = (seclvl == 192 || seclvl == 256 ? seclvl : 128) * 2 / 8;
   if (prg_try_vaes(key, internal_iv, out, seclvl, outlen)) {
     return 0;
@@ -1074,7 +1070,7 @@ int prg_4_lambda(const uint8_t* key, const uint8_t* iv, uint32_t tweak, uint8_t*
   memcpy(internal_iv, iv, IV_SIZE);
   add_to_upper_word(internal_iv, tweak);
 
-#if defined(HAVE_VAES_256)
+#if defined(HAVE_VAES)
   const size_t outlen = (seclvl == 192 || seclvl == 256 ? seclvl : 128) * 4 / 8;
   if (prg_try_vaes(key, internal_iv, out, seclvl, outlen)) {
     return 0;
