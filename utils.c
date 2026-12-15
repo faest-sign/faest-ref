@@ -611,6 +611,80 @@ ATTR_TARGET_AVX2 static void transpose_64x256(const byte_matrix_t* v,
 }
 
 #undef TRANSPOSE_AVX2_32X32_STAGE
+
+#if defined(HAVE_GFNI)
+// Transpose the bytes of eight rows independently in each 128-bit lane.
+ATTR_TARGET_AVX2 ATTR_TARGET_GFNI static inline void transpose_8x32_bytes(const __m256i* in,
+                                                                          __m256i* out) {
+  const __m256i a0 = _mm256_unpacklo_epi8(in[0], in[1]);
+  const __m256i a1 = _mm256_unpackhi_epi8(in[0], in[1]);
+  const __m256i a2 = _mm256_unpacklo_epi8(in[2], in[3]);
+  const __m256i a3 = _mm256_unpackhi_epi8(in[2], in[3]);
+  const __m256i a4 = _mm256_unpacklo_epi8(in[4], in[5]);
+  const __m256i a5 = _mm256_unpackhi_epi8(in[4], in[5]);
+  const __m256i a6 = _mm256_unpacklo_epi8(in[6], in[7]);
+  const __m256i a7 = _mm256_unpackhi_epi8(in[6], in[7]);
+
+  const __m256i b0 = _mm256_unpacklo_epi16(a0, a2);
+  const __m256i b1 = _mm256_unpackhi_epi16(a0, a2);
+  const __m256i b2 = _mm256_unpacklo_epi16(a1, a3);
+  const __m256i b3 = _mm256_unpackhi_epi16(a1, a3);
+  const __m256i b4 = _mm256_unpacklo_epi16(a4, a6);
+  const __m256i b5 = _mm256_unpackhi_epi16(a4, a6);
+  const __m256i b6 = _mm256_unpacklo_epi16(a5, a7);
+  const __m256i b7 = _mm256_unpackhi_epi16(a5, a7);
+
+  out[0] = _mm256_unpacklo_epi32(b0, b4);
+  out[1] = _mm256_unpackhi_epi32(b0, b4);
+  out[2] = _mm256_unpacklo_epi32(b1, b5);
+  out[3] = _mm256_unpackhi_epi32(b1, b5);
+  out[4] = _mm256_unpacklo_epi32(b2, b6);
+  out[5] = _mm256_unpackhi_epi32(b2, b6);
+  out[6] = _mm256_unpacklo_epi32(b3, b7);
+  out[7] = _mm256_unpackhi_epi32(b3, b7);
+}
+
+ATTR_TARGET_AVX2 ATTR_TARGET_GFNI static void transpose_64x256_gfni(const byte_matrix_t* v,
+                                                                    const byte_matrix_t* out,
+                                                                    unsigned int row,
+                                                                    unsigned int col) {
+  const __m256i basis = _mm256_set1_epi64x(UINT64_C(0x8040201008040201));
+  __m256i block[8][8];
+  const unsigned int src_byte = col / 8;
+  for (unsigned int group = 0; group < 8; ++group) {
+    __m256i in[8];
+    for (unsigned int i = 0; i < 8; ++i) {
+      in[i] =
+          _mm256_loadu_si256((const __m256i_u*)(matrix_row(v, row + 8 * group + 7 - i) + src_byte));
+    }
+
+    __m256i transposed[8];
+    transpose_8x32_bytes(in, transposed);
+    for (unsigned int i = 0; i < 8; ++i) {
+      block[i][group] = _mm256_gf2p8affine_epi64_epi8(basis, transposed[i], 0);
+    }
+  }
+
+  const size_t stride = out->stride;
+  uint8_t* dst        = matrix_row(out, col) + row / 8;
+  for (unsigned int i = 0; i < 8; ++i) {
+    __m256i transposed[8];
+    transpose_8x32_bytes(block[i], transposed);
+
+    for (unsigned int j = 0; j < 8; ++j) {
+      // i selects a source byte pair, and j selects a bit pair within it.
+      const unsigned int dst_col = 16 * i + 8 * (j / 4) + 2 * (j % 4);
+
+      ATTR_ALIGNED(32) uint64_t lanes[4];
+      _mm256_store_si256((__m256i*)lanes, transposed[j]);
+      for (unsigned int lane = 0; lane < 4; ++lane) {
+        memcpy(dst + (dst_col + 128 * (lane / 2) + lane % 2) * stride, &lanes[lane],
+               sizeof(lanes[lane]));
+      }
+    }
+  }
+}
+#endif
 #endif
 
 #if defined(HAVE_AVX512F)
@@ -655,6 +729,73 @@ ATTR_TARGET_AVX512F static void transpose_64x512(const byte_matrix_t* v,
 }
 
 #undef TRANSPOSE_AVX512_64X64_STAGE
+
+#if defined(HAVE_AVX512BW) && defined(HAVE_GFNI)
+// Transpose the bytes of eight rows independently in each 128-bit lane.
+ATTR_TARGET_AVX512BW ATTR_TARGET_GFNI static inline void transpose_8x64_bytes(const __m512i* in,
+                                                                              __m512i* out) {
+  const __m512i a0 = _mm512_unpacklo_epi8(in[0], in[1]);
+  const __m512i a1 = _mm512_unpackhi_epi8(in[0], in[1]);
+  const __m512i a2 = _mm512_unpacklo_epi8(in[2], in[3]);
+  const __m512i a3 = _mm512_unpackhi_epi8(in[2], in[3]);
+  const __m512i a4 = _mm512_unpacklo_epi8(in[4], in[5]);
+  const __m512i a5 = _mm512_unpackhi_epi8(in[4], in[5]);
+  const __m512i a6 = _mm512_unpacklo_epi8(in[6], in[7]);
+  const __m512i a7 = _mm512_unpackhi_epi8(in[6], in[7]);
+
+  const __m512i b0 = _mm512_unpacklo_epi16(a0, a2);
+  const __m512i b1 = _mm512_unpackhi_epi16(a0, a2);
+  const __m512i b2 = _mm512_unpacklo_epi16(a1, a3);
+  const __m512i b3 = _mm512_unpackhi_epi16(a1, a3);
+  const __m512i b4 = _mm512_unpacklo_epi16(a4, a6);
+  const __m512i b5 = _mm512_unpackhi_epi16(a4, a6);
+  const __m512i b6 = _mm512_unpacklo_epi16(a5, a7);
+  const __m512i b7 = _mm512_unpackhi_epi16(a5, a7);
+
+  out[0] = _mm512_unpacklo_epi32(b0, b4);
+  out[1] = _mm512_unpackhi_epi32(b0, b4);
+  out[2] = _mm512_unpacklo_epi32(b1, b5);
+  out[3] = _mm512_unpackhi_epi32(b1, b5);
+  out[4] = _mm512_unpacklo_epi32(b2, b6);
+  out[5] = _mm512_unpackhi_epi32(b2, b6);
+  out[6] = _mm512_unpacklo_epi32(b3, b7);
+  out[7] = _mm512_unpackhi_epi32(b3, b7);
+}
+
+ATTR_TARGET_AVX512BW ATTR_TARGET_GFNI static void transpose_64x512_gfni(const byte_matrix_t* v,
+                                                                        const byte_matrix_t* out,
+                                                                        unsigned int row,
+                                                                        unsigned int col) {
+  const __m512i basis = _mm512_set1_epi64(UINT64_C(0x8040201008040201));
+  __m512i block[8][8];
+  for (unsigned int group = 0; group < 8; ++group) {
+    __m512i in[8];
+    for (unsigned int i = 0; i < 8; ++i) {
+      in[i] = _mm512_loadu_si512(matrix_row(v, row + 8 * group + 7 - i) + col / 8);
+    }
+
+    __m512i transposed[8];
+    transpose_8x64_bytes(in, transposed);
+    for (unsigned int i = 0; i < 8; ++i) {
+      block[i][group] = _mm512_gf2p8affine_epi64_epi8(basis, transposed[i], 0);
+    }
+  }
+
+  const size_t stride   = out->stride;
+  const __m512i offsets = _mm512_setr_epi64(0, stride, 128 * stride, 129 * stride, 256 * stride,
+                                            257 * stride, 384 * stride, 385 * stride);
+  for (unsigned int i = 0; i < 8; ++i) {
+    __m512i transposed[8];
+    transpose_8x64_bytes(block[i], transposed);
+    for (unsigned int j = 0; j < 8; ++j) {
+      // i selects a source byte pair, and j selects a bit pair within it.
+      const unsigned int dst_col = col + 16 * i + 8 * (j / 4) + 2 * (j % 4);
+      uint8_t* dst               = matrix_row(out, dst_col) + row / 8;
+      _mm512_i64scatter_epi64(dst, offsets, transposed[j], 1);
+    }
+  }
+}
+#endif
 #endif
 
 void transpose_matrix(const byte_matrix_t* v, const byte_matrix_t* v_row_maj,
@@ -662,9 +803,21 @@ void transpose_matrix(const byte_matrix_t* v, const byte_matrix_t* v_row_maj,
   const unsigned int full_rows_64 = v_row_bits_len & ~63;
   unsigned int simd_cols          = 0;
 
-#if defined(HAVE_AVX512F)
   // All SIMD tiles cover 64 rows, leaving the same row boundary as the scalar
   // 64x64 transpose. Smaller kernels handle the remaining columns.
+#if defined(HAVE_AVX512F)
+#if defined(HAVE_AVX512BW) && defined(HAVE_GFNI)
+  if (CPU_SUPPORTS_AVX512BW && CPU_SUPPORTS_GFNI) {
+    const unsigned int full_cols = v_col_bits_len & ~511;
+    for (unsigned int row = 0; row < full_rows_64; row += 64) {
+      for (unsigned int col = simd_cols; col < full_cols; col += 512) {
+        transpose_64x512_gfni(v, v_row_maj, row, col);
+      }
+    }
+    simd_cols = full_cols;
+  }
+#endif
+
   if (CPU_SUPPORTS_AVX512F) {
     const unsigned int full_cols = v_col_bits_len & ~511;
     for (unsigned int row = 0; row < full_rows_64; row += 64) {
@@ -677,6 +830,18 @@ void transpose_matrix(const byte_matrix_t* v, const byte_matrix_t* v_row_maj,
 #endif
 
 #if defined(HAVE_AVX2)
+#if defined(HAVE_GFNI)
+  if (CPU_SUPPORTS_AVX2 && CPU_SUPPORTS_GFNI) {
+    const unsigned int full_cols = v_col_bits_len & ~255;
+    for (unsigned int row = 0; row < full_rows_64; row += 64) {
+      for (unsigned int col = simd_cols; col < full_cols; col += 256) {
+        transpose_64x256_gfni(v, v_row_maj, row, col);
+      }
+    }
+    simd_cols = full_cols;
+  }
+#endif
+
   if (CPU_SUPPORTS_AVX2) {
     const unsigned int full_cols = v_col_bits_len & ~255;
     for (unsigned int row = 0; row < full_rows_64; row += 64) {
