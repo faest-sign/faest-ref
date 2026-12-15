@@ -136,6 +136,17 @@ int FAEST_CALLING_CONVENTION faest_@PARAM_L@_sign(const uint8_t* sk, const uint8
   return ret;
 }
 
+int FAEST_CALLING_CONVENTION faest_@PARAM_L@_sign_deterministic(const uint8_t* sk, const uint8_t* message, size_t message_len, uint8_t* signature, size_t* signature_len) {
+  if (!sk || !signature || !signature_len || *signature_len < FAEST_@PARAM@_SIGNATURE_SIZE || (!message && message_len)) {
+    return FAEST_ERROR_INVALID_PARAMS;
+  }
+
+  uint8_t rho[FAEST_@PARAM@_LAMBDA / 8] = {0};
+  const int ret = faest_@PARAM_L@_sign_with_randomness(sk, message, message_len, rho, sizeof(rho), signature, signature_len);
+  faest_explicit_bzero(rho, sizeof(rho));
+  return ret;
+}
+
 int FAEST_CALLING_CONVENTION faest_@PARAM_L@_unpacked_sign(const faest_@PARAM_L@_unpacked_private_key_t* sk, const uint8_t* message, size_t message_len, uint8_t* signature, size_t* signature_len) {
   if (!sk || !signature || !signature_len || *signature_len < FAEST_@PARAM@_SIGNATURE_SIZE || (!message && message_len)) {
     return FAEST_ERROR_INVALID_PARAMS;
@@ -147,6 +158,17 @@ int FAEST_CALLING_CONVENTION faest_@PARAM_L@_unpacked_sign(const faest_@PARAM_L@
     return status;
   }
 
+  const int ret = faest_@PARAM_L@_unpacked_sign_with_randomness(sk, message, message_len, rho, sizeof(rho), signature, signature_len);
+  faest_explicit_bzero(rho, sizeof(rho));
+  return ret;
+}
+
+int FAEST_CALLING_CONVENTION faest_@PARAM_L@_unpacked_sign_deterministic(const faest_@PARAM_L@_unpacked_private_key_t* sk, const uint8_t* message, size_t message_len, uint8_t* signature, size_t* signature_len) {
+  if (!sk || !signature || !signature_len || *signature_len < FAEST_@PARAM@_SIGNATURE_SIZE || (!message && message_len)) {
+    return FAEST_ERROR_INVALID_PARAMS;
+  }
+
+  uint8_t rho[FAEST_@PARAM@_LAMBDA / 8] = {0};
   const int ret = faest_@PARAM_L@_unpacked_sign_with_randomness(sk, message, message_len, rho, sizeof(rho), signature, signature_len);
   faest_explicit_bzero(rho, sizeof(rho));
   return ret;
