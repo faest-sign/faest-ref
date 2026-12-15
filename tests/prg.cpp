@@ -50,22 +50,22 @@ namespace prgs {
 
   TEST_CASE("prgs/test_prg_128", "[prgs]") {
     std::array<uint8_t, expected_128.size()> output_128;
-    REQUIRE(
-        prg(key_128.data(), iv_128.data(), tweak_128, output_128.data(), 128, output_128.size()) == 0);
+    REQUIRE(prg(key_128.data(), iv_128.data(), tweak_128, output_128.data(), 128,
+                output_128.size()) == 0);
     CHECK(output_128 == expected_128);
   }
 
   TEST_CASE("prgs/test_prg_192", "[prgs]") {
     std::array<uint8_t, expected_192.size()> output_192;
-    REQUIRE(
-        prg(key_192.data(), iv_192.data(), tweak_192, output_192.data(), 192, output_192.size()) == 0);
+    REQUIRE(prg(key_192.data(), iv_192.data(), tweak_192, output_192.data(), 192,
+                output_192.size()) == 0);
     CHECK(output_192 == expected_192);
   }
 
   TEST_CASE("prgs/test_prg_256", "[prgs]") {
     std::array<uint8_t, expected_256.size()> output_256;
-    REQUIRE(
-        prg(key_256.data(), iv_256.data(), tweak_256, output_256.data(), 256, output_256.size()) == 0);
+    REQUIRE(prg(key_256.data(), iv_256.data(), tweak_256, output_256.data(), 256,
+                output_256.size()) == 0);
     CHECK(output_256 == expected_256);
   }
 

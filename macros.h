@@ -176,29 +176,27 @@
 #else
 #define FAEST_TARGET_EVEX512 ""
 #endif
-#define ATTR_TARGET(x) __attribute__((target((x))))
-#define ATTR_TARGET_AVX2 __attribute__((target("avx2,sse2")))
-#define ATTR_TARGET_AVX2_GFNI __attribute__((target("avx2,sse2,gfni")))
-#define ATTR_TARGET_SSE2 __attribute__((target("sse2")))
-#define ATTR_TARGET_AESNI __attribute__((target("sse2,aes")))
-#define ATTR_TARGET_AESNI_AVX2 __attribute__((target("avx2,sse2,aes")))
-#define ATTR_TARGET_VAES_AVX2 __attribute__((target("avx2,sse2,vaes,aes")))
-#define ATTR_TARGET_VAES_AVX512F                                                                   \
-  __attribute__((target("avx512f,avx2,sse2,vaes,aes" FAEST_TARGET_EVEX512)))
-#define ATTR_TARGET_PCLMUL __attribute__((target("pclmul")))
-#define ATTR_TARGET_AVX512F __attribute__((target("avx512f,avx2,sse2" FAEST_TARGET_EVEX512)))
-#define ATTR_TARGET_AVX512BW                                                                       \
-  __attribute__((target("avx512bw,avx512f,avx2,sse2" FAEST_TARGET_EVEX512)))
+#define ATTR_TARGET(x) __attribute__((target(x)))
+#define ATTR_TARGET_AVX2 ATTR_TARGET("avx2,sse2")
+#define ATTR_TARGET_AVX2_GFNI ATTR_TARGET("avx2,sse2,gfni")
+#define ATTR_TARGET_SSE2 ATTR_TARGET("sse2")
+#define ATTR_TARGET_AESNI ATTR_TARGET("sse2,aes")
+#define ATTR_TARGET_AESNI_AVX2 ATTR_TARGET("avx2,sse2,aes")
+#define ATTR_TARGET_VAES_AVX2 ATTR_TARGET("avx2,sse2,vaes,aes")
+#define ATTR_TARGET_VAES_AVX512F ATTR_TARGET("avx512f,avx2,sse2,vaes,aes" FAEST_TARGET_EVEX512)
+#define ATTR_TARGET_PCLMUL ATTR_TARGET("pclmul")
+#define ATTR_TARGET_AVX512F ATTR_TARGET("avx512f,avx2,sse2" FAEST_TARGET_EVEX512)
+#define ATTR_TARGET_AVX512BW ATTR_TARGET("avx512bw,avx512f,avx2,sse2" FAEST_TARGET_EVEX512)
 #define ATTR_TARGET_AVX512BW_GFNI                                                                  \
-  __attribute__((target("avx512bw,avx512f,avx2,sse2,gfni" FAEST_TARGET_EVEX512)))
-#define ATTR_TARGET_VPCLMULQDQ __attribute__((target("vpclmulqdq,pclmul")))
-#define ATTR_TARGET_GFNI __attribute__((target("gfni")))
+  ATTR_TARGET("avx512bw,avx512f,avx2,sse2,gfni" FAEST_TARGET_EVEX512)
+#define ATTR_TARGET_VPCLMULQDQ ATTR_TARGET("vpclmulqdq,pclmul")
+#define ATTR_TARGET_GFNI ATTR_TARGET("gfni")
 #if !defined(__aarch64__) && !defined(_M_ARM64) && !defined(_M_ARM64EC)
-#define ATTR_TARGET_NEON __attribute__((target("fpu=neon")))
+#define ATTR_TARGET_NEON ATTR_TARGET("fpu=neon")
 #define ATTR_TARGET_ARM_AES
 #else
 #define ATTR_TARGET_NEON
-#define ATTR_TARGET_ARM_AES __attribute__((target("+crypto")))
+#define ATTR_TARGET_ARM_AES ATTR_TARGET("+crypto")
 #endif
 #else
 #define ATTR_TARGET(x)

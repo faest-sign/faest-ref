@@ -167,6 +167,7 @@ TARGET void bf128_mul_bit_8(bf128_t* dst, const bf128_t* lhs, uint8_t rhs) {
   const __m256i selected = _mm256_and_si256(_mm256_set1_epi32(rhs), bits);
   const __m256i masks    = _mm256_cmpeq_epi32(selected, bits);
   const __m256i value    = _mm256_broadcastsi128_si256(lhs->values[0]);
+
   _mm256_storeu_si256((__m256i_u*)dst, _mm256_and_si256(value, _mm256_shuffle_epi32(masks, 0x00)));
   _mm256_storeu_si256((__m256i_u*)(dst + 2),
                       _mm256_and_si256(value, _mm256_shuffle_epi32(masks, 0x55)));
@@ -185,6 +186,7 @@ TARGET void bf128_mul(bf128_t* dst, const bf128_t* lhs, const bf128_t* rhs) {
   const __m128i diagonal_high  = _mm256_extracti128_si256(diagonal, 1);
   const __m128i cross          = _mm_xor_si128(_mm256_castsi256_si128(cross_products),
                                                _mm256_extracti128_si256(cross_products, 1));
+
   dst->values[0] = bf128_reduce(_mm_xor_si128(diagonal_low, _mm_slli_si128(cross, 8)),
                                 _mm_xor_si128(diagonal_high, _mm_srli_si128(cross, 8)));
 }
@@ -201,6 +203,7 @@ TARGET void bf128_mul_64_inplace(bf128_t* lhs, bf64_t rhs) {
   // The unreduced product has at most 64 bits above bit 127, so one fold suffices.
   const __m128i fold =
       _mm_clmulepi64_si128(_mm_srli_si128(high, 8), _mm_cvtsi64_si128(BF128_MODULUS), 0x00);
+
   lhs->values[0] = _mm_xor_si128(_mm_xor_si128(low, _mm_slli_si128(high, 8)), fold);
 }
 
@@ -208,7 +211,8 @@ TARGET void bf128_square(bf128_t* dst, const bf128_t* lhs) {
   const __m128i value = lhs->values[0];
   const __m128i low   = _mm_clmulepi64_si128(value, value, 0x00);
   const __m128i high  = _mm_clmulepi64_si128(value, value, 0x11);
-  dst->values[0]      = bf128_reduce(low, high);
+
+  dst->values[0] = bf128_reduce(low, high);
 }
 
 #if defined(FAEST_TESTS)
@@ -218,8 +222,9 @@ TARGET void bf128_sum_poly(bf128_t* dst, const bf128_t* xs) {
     const __m128i carry    = _mm_slli_si128(_mm_srli_epi64(acc, 63), 8);
     const __m128i overflow = _mm_srai_epi32(_mm_shuffle_epi32(acc, 0xff), 31);
     const __m128i fold     = _mm_and_si128(overflow, _mm_cvtsi64_si128(BF128_MODULUS));
-    acc                    = _mm_xor_si128(_mm_xor_si128(_mm_add_epi64(acc, acc), carry),
-                                           _mm_xor_si128(fold, xs[i - 1].values[0]));
+
+    acc = _mm_xor_si128(_mm_xor_si128(_mm_add_epi64(acc, acc), carry),
+                        _mm_xor_si128(fold, xs[i - 1].values[0]));
   }
   dst->values[0] = acc;
 }
@@ -244,7 +249,7 @@ TARGET void bf192_mul_bit_8(bf192_t* dst, const bf192_t* lhs, uint8_t rhs) {
   const __m512i value = _mm512_zextsi256_si512(lhs->values[0]);
   for (unsigned int i = 0; i != 8; ++i) {
     dst[i].values[0] =
-        _mm512_castsi512_si256(_mm512_maskz_mov_epi64((__mmask8) - (int)((rhs >> i) & 1u), value));
+        _mm512_castsi512_si256(_mm512_maskz_mov_epi64(-(__mmask8)((rhs >> i) & 1u), value));
   }
 }
 
@@ -329,7 +334,7 @@ TARGET void bf256_mul_bit_8(bf256_t* dst, const bf256_t* lhs, uint8_t rhs) {
   const __m512i value = _mm512_zextsi256_si512(lhs->values[0]);
   for (unsigned int i = 0; i != 8; ++i) {
     dst[i].values[0] =
-        _mm512_castsi512_si256(_mm512_maskz_mov_epi64((__mmask8) - (int)((rhs >> i) & 1u), value));
+        _mm512_castsi512_si256(_mm512_maskz_mov_epi64(-(__mmask8)((rhs >> i) & 1u), value));
   }
 }
 
