@@ -169,6 +169,23 @@ int main() {
 )
 conf_data.set('HAVE_AVX512F', supports_avx512f)
 
+# check if compiler supports AVX-512BW
+avx512bw_flag = cc.get_supported_arguments('-mavx512bw') + avx512f_flag
+supports_avx512bw = cc.links(
+  '''
+  #include <immintrin.h>
+
+  int main() {
+    __m512i v = _mm512_set1_epi8(1);
+    v = _mm512_unpacklo_epi8(v, v);
+    return _mm_cvtsi128_si32(_mm512_castsi512_si128(v));
+  }
+  ''',
+  name: 'compiler supports AVX-512BW',
+  args: [avx512bw_flag],
+)
+conf_data.set('HAVE_AVX512BW', supports_avx512bw)
+
 # check if compiler supports AES-NI
 aesni_flag = cc.get_supported_arguments('-maes')
 supports_aesni = cc.links(
@@ -260,6 +277,23 @@ int main() {
   args: vpclmulqdq_flag,
 )
 conf_data.set('HAVE_VPCLMULQDQ', supports_vpclmulqdq)
+
+# check if compiler supports GFNI
+gfni_flag = cc.get_supported_arguments('-mgfni') + sse2_flag
+supports_gfni = cc.links(
+  '''
+  #include <immintrin.h>
+
+  int main() {
+    __m128i v = _mm_setzero_si128();
+    v = _mm_gf2p8affineinv_epi64_epi8(v, v, 0);
+    return _mm_cvtsi128_si32(v);
+  }
+  ''',
+  name: 'compiler supports GFNI',
+  args: [gfni_flag],
+)
+conf_data.set('HAVE_GFNI', supports_gfni)
 
 supports_loadu_si64 = cc.links(
   '''

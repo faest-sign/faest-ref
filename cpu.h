@@ -34,6 +34,10 @@
 /* CPU supports carry-less multiplication. */
 #define CPU_CAP_PCLMUL 0x00000040
 #define CPU_CAP_VPCLMULQDQ 0x00000080
+/* CPU supports GFNI extension */
+#define CPU_CAP_GFNI 0x00000100
+/* CPU supports AVX-512BW */
+#define CPU_CAP_AVX512BW 0x00000200
 
 /**
  * Helper function in case __builtin_cpu_supports is not available or not usable.
@@ -85,6 +89,18 @@ bool cpu_supports(unsigned int caps);
 
 #if defined(__x86_64__) || (defined(_M_X64) && !defined(_M_ARM64) && !defined(_M_ARM64EC)) ||      \
     defined(__i386__) || defined(_M_IX86)
+#if defined(__AVX512BW__)
+// building with -mavx512bw
+#define CPU_SUPPORTS_AVX512BW 1
+#elif defined(BUILTIN_CPU_SUPPORTED)
+#define CPU_SUPPORTS_AVX512BW __builtin_cpu_supports("avx512bw")
+#else
+#define CPU_SUPPORTS_AVX512BW cpu_supports(CPU_CAP_AVX512BW)
+#endif
+#endif
+
+#if defined(__x86_64__) || (defined(_M_X64) && !defined(_M_ARM64) && !defined(_M_ARM64EC)) ||      \
+    defined(__i386__) || defined(_M_IX86)
 #if defined(__AES__)
 // building with -maes
 #define CPU_SUPPORTS_AESNI CPU_SUPPORTS_SSE2
@@ -124,6 +140,14 @@ bool cpu_supports(unsigned int caps);
 #else
 #define CPU_SUPPORTS_PCLMUL cpu_supports(CPU_CAP_PCLMUL)
 #endif
+#endif
+
+#if defined(__GFNI__)
+#define CPU_SUPPORTS_GFNI 1
+#elif defined(HAVE_GFNI) && defined(BUILTIN_CPU_SUPPORTED)
+#define CPU_SUPPORTS_GFNI __builtin_cpu_supports("gfni")
+#else
+#define CPU_SUPPORTS_GFNI cpu_supports(CPU_CAP_GFNI)
 #endif
 
 #if defined(__x86_64__) || (defined(_M_X64) && !defined(_M_ARM64) && !defined(_M_ARM64EC)) ||      \
@@ -261,6 +285,9 @@ bool cpu_supports(unsigned int caps);
 #if !defined(CPU_SUPPORTS_AVX512F)
 #define CPU_SUPPORTS_AVX512F 0
 #endif
+#if !defined(CPU_SUPPORTS_AVX512BW)
+#define CPU_SUPPORTS_AVX512BW 0
+#endif
 #if !defined(CPU_SUPPORTS_AESNI)
 #define CPU_SUPPORTS_AESNI 0
 #endif
@@ -272,6 +299,9 @@ bool cpu_supports(unsigned int caps);
 #endif
 #if !defined(CPU_SUPPORTS_VAES_512)
 #define CPU_SUPPORTS_VAES_512 0
+#endif
+#if !defined(CPU_SUPPORTS_GFNI)
+#define CPU_SUPPORTS_GFNI 0
 #endif
 #if !defined(CPU_SUPPORTS_NEON)
 #define CPU_SUPPORTS_NEON 0

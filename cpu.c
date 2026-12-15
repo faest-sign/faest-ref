@@ -62,6 +62,31 @@ static unsigned int init_caps(void) {
        (defined(_M_X64) && !defined(_M_ARM64) && !defined(_M_ARM64EC))) &&                         \
     (defined(__GNUC__) || defined(__clang__) || defined(_MSC_VER))
 
+static unsigned int x86_leaf7_caps(unsigned int ebx, unsigned int ecx, unsigned int xcr0) {
+  unsigned int caps = 0;
+  if (ecx & (1u << 8)) {
+    caps |= CPU_CAP_GFNI;
+  }
+  if ((xcr0 & 0x06u) == 0x06u) {
+    if (ebx & (1u << 5)) {
+      caps |= CPU_CAP_AVX2;
+    }
+    if (ecx & (1u << 10)) {
+      caps |= CPU_CAP_VPCLMULQDQ;
+    }
+    if (ecx & (1u << 9)) {
+      caps |= CPU_CAP_VAES;
+    }
+    if ((ebx & (1u << 16)) && (xcr0 & 0xe0u) == 0xe0u) {
+      caps |= CPU_CAP_AVX512F;
+      if (ebx & (1u << 30)) {
+        caps |= CPU_CAP_AVX512BW;
+      }
+    }
+  }
+  return caps;
+}
+
 #ifdef _MSC_VER
 #include <intrin.h>
 
@@ -96,20 +121,9 @@ static unsigned init_caps(void) {
     }
   }
 
-  if ((xcr0 & 0x06u) == 0x06u && max >= 7) {
+  if (max >= 7) {
     __cpuidex(regs.data, 7, 0);
-    if (regs.ebx & (1u << 5)) {
-      caps |= CPU_CAP_AVX2;
-    }
-    if (regs.ecx & (1u << 10)) {
-      caps |= CPU_CAP_VPCLMULQDQ;
-    }
-    if (regs.ecx & (1u << 9)) {
-      caps |= CPU_CAP_VAES;
-    }
-    if ((regs.ebx & (1u << 16)) && (xcr0 & 0xe0u) == 0xe0u) {
-      caps |= CPU_CAP_AVX512F;
-    }
+    caps |= x86_leaf7_caps(regs.ebx, regs.ecx, xcr0);
   }
 
   return caps;
@@ -139,19 +153,8 @@ static unsigned init_caps(void) {
     }
   }
 
-  if ((xcr0 & 0x06u) == 0x06u && __get_cpuid_count(7, 0, &eax, &ebx, &ecx, &edx)) {
-    if (ebx & (1u << 5)) {
-      caps |= CPU_CAP_AVX2;
-    }
-    if (ecx & (1u << 10)) {
-      caps |= CPU_CAP_VPCLMULQDQ;
-    }
-    if (ecx & (1u << 9)) {
-      caps |= CPU_CAP_VAES;
-    }
-    if ((ebx & (1u << 16)) && (xcr0 & 0xe0u) == 0xe0u) {
-      caps |= CPU_CAP_AVX512F;
-    }
+  if (__get_cpuid_count(7, 0, &eax, &ebx, &ecx, &edx)) {
+    caps |= x86_leaf7_caps(ebx, ecx, xcr0);
   }
 
   return caps;
