@@ -1153,7 +1153,7 @@ void aes_extend_witness_7(uint8_t* w, const uint8_t* key, const uint8_t* in,
   }
 
   // line 6
-  aes_round_keys_t round_keys;
+  aes_round_keys_t round_keys = {0};
   switch (lambda) {
   case 256:
     if (is_em) {
