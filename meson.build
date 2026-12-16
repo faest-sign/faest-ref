@@ -364,10 +364,6 @@ conf_data.set('HAVE_SYS_AUXV_H', cc.has_header('sys/auxv.h'))
 
 # check availability of some functions
 conf_data.set(
-  'HAVE_MMAP',
-  cc.has_function('mmap', prefix: '#include <sys/mman.h>\n#include <fcntl.h>\n#include <unistd.h>'),
-)
-conf_data.set(
   'HAVE_ALIGNED_ALLOC',
   cc.has_header_symbol('stdlib.h', 'aligned_alloc', args: defines),
 )
@@ -407,6 +403,10 @@ conf_data.set(
 conf_data.set(
   'HAVE_MEMPCPY',
   cc.has_header_symbol('string.h', 'mempcpy', args: defines),
+)
+conf_data.set(
+  'HAVE_MMAP',
+  cc.has_header_symbol('sys/mman.h', 'mmap'),
 )
 
 # parameter sets
