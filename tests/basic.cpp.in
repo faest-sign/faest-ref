@@ -98,7 +98,6 @@ namespace {
     return faest_@PARAM_L@_verify(pk, message, message_len, signature, signature_len);
     // clang-format on
   }
-  // clang-format on
 } // namespace
 
 using faest_tvs::message;

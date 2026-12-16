@@ -17,15 +17,42 @@ using faest_test::zero_message;
 
 namespace {
   // clang-format off
-  constexpr std::size_t public_key_size = FAEST_@PARAM@_PUBLIC_KEY_SIZE;
+  constexpr std::size_t public_key_size  = FAEST_@PARAM@_PUBLIC_KEY_SIZE;
   constexpr std::size_t private_key_size = FAEST_@PARAM@_PRIVATE_KEY_SIZE;
-  constexpr std::size_t signature_size = FAEST_@PARAM@_SIGNATURE_SIZE;
+  constexpr std::size_t signature_size   = FAEST_@PARAM@_SIGNATURE_SIZE;
 
   typedef faest_@PARAM_L@_unpacked_private_key_t unpacked_sk_t;
   // clang-format on
 
   typedef std::array<uint8_t, public_key_size> pk_t;
   typedef std::array<uint8_t, private_key_size> sk_t;
+
+  int keygen(uint8_t* pk, uint8_t* sk) {
+    // clang-format off
+    return faest_@PARAM_L@_keygen(pk, sk);
+    // clang-format on
+  }
+
+  int sign_deterministic(const uint8_t* sk, const uint8_t* message, size_t message_len,
+                         uint8_t* signature, size_t* signature_len) {
+    // clang-format off
+    return faest_@PARAM_L@_sign_deterministic(sk, message, message_len, signature, signature_len);
+    // clang-format on
+  }
+
+  int sign_with_randomness(const uint8_t* sk, const uint8_t* message, size_t message_len,
+                           const uint8_t* rho, size_t rho_len, uint8_t* signature,
+                           size_t* signature_len) {
+    // clang-format off
+    return faest_@PARAM_L@_sign_with_randomness(sk, message, message_len, rho, rho_len, signature, signature_len);
+    // clang-format on
+  }
+
+  int unpack_private_key(unpacked_sk_t* unpacked_sk, const uint8_t* sk) {
+    // clang-format off
+    return faest_@PARAM_L@_unpack_private_key(unpacked_sk, sk);
+    // clang-format on
+  }
 } // namespace
 
 // clang-format off
@@ -35,21 +62,15 @@ void generate_faest_@PARAM_L@_tv(const uint8_t* message, size_t message_length,
   // clang-format on
   sk_t sk;
   pk_t pk;
-  // clang-format off
-  faest_@PARAM_L@_keygen(pk.data(), sk.data());
-  // clang-format on
+  keygen(pk.data(), sk.data());
 
   std::vector<uint8_t> sig(signature_size, 0);
   size_t sig_len = sig.size();
-  // clang-format off
-  faest_@PARAM_L@_sign_with_randomness(sk.data(), message, message_length, random_seed,
-                                  random_seed_length, sig.data(), &sig_len);
-  // clang-format on
+  sign_with_randomness(sk.data(), message, message_length, random_seed, random_seed_length,
+                       sig.data(), &sig_len);
 
   unpacked_sk_t unpacked_sk;
-  // clang-format off
-  faest_@PARAM_L@_unpack_private_key(&unpacked_sk, sk.data());
-  // clang-format on
+  unpack_private_key(&unpacked_sk, sk.data());
 
   std::cout << "namespace faest_@PARAM_L@ {\n";
   print_named_array("sk", "uint8_t", sk);
@@ -59,9 +80,7 @@ void generate_faest_@PARAM_L@_tv(const uint8_t* message, size_t message_length,
 
   if (zm.data()) {
     sig_len = sig.size();
-    // clang-format off
-    faest_@PARAM_L@_sign_deterministic(sk.data(), zm.data(), zm.size(), sig.data(), &sig_len);
-    // clang-format off
+    sign_deterministic(sk.data(), zm.data(), zm.size(), sig.data(), &sig_len);
     std::cout << "// Deterministic signature of 2^31 zero bytes.\n";
     print_named_array("signature_large_message", "uint8_t", sig);
   }
