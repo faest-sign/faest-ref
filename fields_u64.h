@@ -119,6 +119,7 @@ ATTR_ALWAYS_INLINE ATTR_ARTIFICIAL static inline void bf192_load(bf192_t* dst, c
 #else
   memcpy(dst, src, BF192_NUM_BYTES);
 #endif
+  dst->values[3] = 0;
 }
 
 ATTR_ALWAYS_INLINE ATTR_ARTIFICIAL static inline void bf192_store(uint8_t* dst,

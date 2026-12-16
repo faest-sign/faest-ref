@@ -33,11 +33,7 @@ typedef struct ATTR_ALIGNED(BF768_ALIGN) {
 
 ATTR_ALWAYS_INLINE ATTR_ARTIFICIAL static inline void bf128_load(bf128_t* dst, const uint8_t* src) {
 #if defined(FAEST_IS_BIG_ENDIAN)
-  for (unsigned int i = 0; i != BF128_NUM_BYTES / sizeof(uint64_t); ++i, src += sizeof(uint64_t)) {
-    uint64_t tmp;
-    memcpy(&tmp, src, sizeof(tmp));
-    (*dst)[i] = le64toh(tmp);
-  }
+  *dst = (bf128_t){bf64_load(src), bf64_load(src + 8)};
 #else
   memcpy(dst, src, BF128_NUM_BYTES);
 #endif
@@ -102,15 +98,11 @@ void bf128_mul_64_inplace(bf128_t* lhs, bf64_t rhs);
 
 ATTR_ALWAYS_INLINE ATTR_ARTIFICIAL static inline void bf192_load(bf192_t* dst, const uint8_t* src) {
 #if defined(FAEST_IS_BIG_ENDIAN)
-  for (unsigned int i = 0; i != BF192_NUM_BYTES / sizeof(uint64_t); ++i, src += sizeof(uint64_t)) {
-    uint64_t tmp;
-    memcpy(&tmp, src, sizeof(tmp));
-    (*dst)[i] = le64toh(tmp);
-  }
+  *dst = (bf192_t){bf64_load(src), bf64_load(src + 8), bf64_load(src + 16), 0};
 #else
   memcpy(dst, src, BF192_NUM_BYTES);
-#endif
   (*dst)[3] = 0;
+#endif
 }
 
 ATTR_ALWAYS_INLINE ATTR_ARTIFICIAL static inline void bf192_store(uint8_t* dst,
@@ -172,11 +164,7 @@ void bf192_mul_64_inplace(bf192_t* lhs, bf64_t rhs);
 
 ATTR_ALWAYS_INLINE ATTR_ARTIFICIAL static inline void bf256_load(bf256_t* dst, const uint8_t* src) {
 #if defined(FAEST_IS_BIG_ENDIAN)
-  for (unsigned int i = 0; i != BF256_NUM_BYTES / sizeof(uint64_t); ++i, src += sizeof(uint64_t)) {
-    uint64_t tmp;
-    memcpy(&tmp, src, sizeof(tmp));
-    (*dst)[i] = le64toh(tmp);
-  }
+  *dst = (bf256_t){bf64_load(src), bf64_load(src + 8), bf64_load(src + 16), bf64_load(src + 24)};
 #else
   memcpy(dst, src, BF256_NUM_BYTES);
 #endif
