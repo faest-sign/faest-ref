@@ -8,6 +8,7 @@
 
 #include "faest.h"
 #include "utils.hpp"
+#include "zero_message.hpp"
 
 #include <array>
 #include <vector>
@@ -29,32 +30,48 @@ namespace {
   };
 } // namespace
 
+using faest_test::zero_message;
+
 void generate_faest_128f_tv(const uint8_t* message, size_t message_length,
-                            const uint8_t* random_seed, size_t random_seed_length);
+                            const uint8_t* random_seed, size_t random_seed_length,
+                            const zero_message& zm);
 void generate_faest_128s_tv(const uint8_t* message, size_t message_length,
-                            const uint8_t* random_seed, size_t random_seed_length);
+                            const uint8_t* random_seed, size_t random_seed_length,
+                            const zero_message& zm);
 void generate_faest_192f_tv(const uint8_t* message, size_t message_length,
-                            const uint8_t* random_seed, size_t random_seed_length);
+                            const uint8_t* random_seed, size_t random_seed_length,
+                            const zero_message& zm);
 void generate_faest_192s_tv(const uint8_t* message, size_t message_length,
-                            const uint8_t* random_seed, size_t random_seed_length);
+                            const uint8_t* random_seed, size_t random_seed_length,
+                            const zero_message& zm);
 void generate_faest_256f_tv(const uint8_t* message, size_t message_length,
-                            const uint8_t* random_seed, size_t random_seed_length);
+                            const uint8_t* random_seed, size_t random_seed_length,
+                            const zero_message& zm);
 void generate_faest_256s_tv(const uint8_t* message, size_t message_length,
-                            const uint8_t* random_seed, size_t random_seed_length);
+                            const uint8_t* random_seed, size_t random_seed_length,
+                            const zero_message& zm);
 void generate_faest_em_128f_tv(const uint8_t* message, size_t message_length,
-                               const uint8_t* random_seed, size_t random_seed_length);
+                               const uint8_t* random_seed, size_t random_seed_length,
+                               const zero_message& zm);
 void generate_faest_em_128s_tv(const uint8_t* message, size_t message_length,
-                               const uint8_t* random_seed, size_t random_seed_length);
+                               const uint8_t* random_seed, size_t random_seed_length,
+                               const zero_message& zm);
 void generate_faest_em_192f_tv(const uint8_t* message, size_t message_length,
-                               const uint8_t* random_seed, size_t random_seed_length);
+                               const uint8_t* random_seed, size_t random_seed_length,
+                               const zero_message& zm);
 void generate_faest_em_192s_tv(const uint8_t* message, size_t message_length,
-                               const uint8_t* random_seed, size_t random_seed_length);
+                               const uint8_t* random_seed, size_t random_seed_length,
+                               const zero_message& zm);
 void generate_faest_em_256f_tv(const uint8_t* message, size_t message_length,
-                               const uint8_t* random_seed, size_t random_seed_length);
+                               const uint8_t* random_seed, size_t random_seed_length,
+                               const zero_message& zm);
 void generate_faest_em_256s_tv(const uint8_t* message, size_t message_length,
-                               const uint8_t* random_seed, size_t random_seed_length);
+                               const uint8_t* random_seed, size_t random_seed_length,
+                               const zero_message& zm);
 
 int main() {
+  const faest_test::zero_message zm;
+
   std::cout << "#ifndef TEST_FAEST_TVS_HPP\n";
   std::cout << "#define TEST_FAEST_TVS_HPP\n\n";
   std::cout << "#include <array>\n";
@@ -64,18 +81,30 @@ int main() {
   print_named_array("message", "uint8_t", message);
   std::cout << "\n";
 
-  generate_faest_128f_tv(message.data(), message.size(), random_seed.data(), random_seed.size());
-  generate_faest_128s_tv(message.data(), message.size(), random_seed.data(), random_seed.size());
-  generate_faest_192f_tv(message.data(), message.size(), random_seed.data(), random_seed.size());
-  generate_faest_192s_tv(message.data(), message.size(), random_seed.data(), random_seed.size());
-  generate_faest_256f_tv(message.data(), message.size(), random_seed.data(), random_seed.size());
-  generate_faest_256s_tv(message.data(), message.size(), random_seed.data(), random_seed.size());
-  generate_faest_em_128f_tv(message.data(), message.size(), random_seed.data(), random_seed.size());
-  generate_faest_em_128s_tv(message.data(), message.size(), random_seed.data(), random_seed.size());
-  generate_faest_em_192f_tv(message.data(), message.size(), random_seed.data(), random_seed.size());
-  generate_faest_em_192s_tv(message.data(), message.size(), random_seed.data(), random_seed.size());
-  generate_faest_em_256f_tv(message.data(), message.size(), random_seed.data(), random_seed.size());
-  generate_faest_em_256s_tv(message.data(), message.size(), random_seed.data(), random_seed.size());
+  generate_faest_128f_tv(message.data(), message.size(), random_seed.data(), random_seed.size(),
+                         zm);
+  generate_faest_128s_tv(message.data(), message.size(), random_seed.data(), random_seed.size(),
+                         zm);
+  generate_faest_192f_tv(message.data(), message.size(), random_seed.data(), random_seed.size(),
+                         zm);
+  generate_faest_192s_tv(message.data(), message.size(), random_seed.data(), random_seed.size(),
+                         zm);
+  generate_faest_256f_tv(message.data(), message.size(), random_seed.data(), random_seed.size(),
+                         zm);
+  generate_faest_256s_tv(message.data(), message.size(), random_seed.data(), random_seed.size(),
+                         zm);
+  generate_faest_em_128f_tv(message.data(), message.size(), random_seed.data(), random_seed.size(),
+                            zm);
+  generate_faest_em_128s_tv(message.data(), message.size(), random_seed.data(), random_seed.size(),
+                            zm);
+  generate_faest_em_192f_tv(message.data(), message.size(), random_seed.data(), random_seed.size(),
+                            zm);
+  generate_faest_em_192s_tv(message.data(), message.size(), random_seed.data(), random_seed.size(),
+                            zm);
+  generate_faest_em_256f_tv(message.data(), message.size(), random_seed.data(), random_seed.size(),
+                            zm);
+  generate_faest_em_256s_tv(message.data(), message.size(), random_seed.data(), random_seed.size(),
+                            zm);
 
   std::cout << "}\n\n#endif" << std::endl;
 }

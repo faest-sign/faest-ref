@@ -8,9 +8,12 @@
 
 #include "faest_@PARAM_L@.h"
 #include "utils.hpp"
+#include "zero_message.hpp"
 
 #include <array>
 #include <vector>
+
+using faest_test::zero_message;
 
 namespace {
   // clang-format off
@@ -27,7 +30,8 @@ namespace {
 
 // clang-format off
 void generate_faest_@PARAM_L@_tv(const uint8_t* message, size_t message_length,
-                            const uint8_t* random_seed, size_t random_seed_length) {
+                            const uint8_t* random_seed, size_t random_seed_length,
+                            const zero_message& zm) {
   // clang-format on
   sk_t sk;
   pk_t pk;
@@ -52,5 +56,15 @@ void generate_faest_@PARAM_L@_tv(const uint8_t* message, size_t message_length,
   print_named_array("pk", "uint8_t", pk);
   print_named_array("witness", "uint8_t", unpacked_sk.witness);
   print_named_array("signature", "uint8_t", sig);
+
+  if (zm.data()) {
+    sig_len = sig.size();
+    // clang-format off
+    faest_@PARAM_L@_sign_deterministic(sk.data(), zm.data(), zm.size(), sig.data(), &sig_len);
+    // clang-format off
+    std::cout << "// Deterministic signature of 2^31 zero bytes.\n";
+    print_named_array("signature_large_message", "uint8_t", sig);
+  }
+  // clang-format on
   std::cout << "}\n\n";
 }
