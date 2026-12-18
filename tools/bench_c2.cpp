@@ -2,8 +2,6 @@
  *  SPDX-License-Identifier: MIT
  */
 
-#include <array>
-
 extern "C" {
 #include "api.h"
 }
@@ -15,6 +13,7 @@ extern "C" {
 #include <catch2/catch_test_macros.hpp>
 #endif
 
+#include <array>
 #include <string>
 #include <vector>
 
