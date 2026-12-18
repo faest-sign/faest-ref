@@ -107,9 +107,14 @@ if valgrind_exec.found()
   )
 endif
 if get_option('benchmarks').enabled() and catch2.found()
+  bench_c2_feast = configure_file(
+    input: join_paths(meson.project_source_root(), 'tools', 'bench_c2_faest_api.cpp.in'),
+    output: 'bench_c2_faest_api.cpp',
+    configuration: param_{param_name}
+  )
   bench_sources = files(
     join_paths(meson.project_source_root(), 'tools', 'bench_c2.cpp'),
-  )
+  ) + bench_c2_feast
   bench_catch = executable('faest_{param_name}_bench_c2', bench_sources,
     dependencies: [libfaest_{param_name}_dependency, catch2],
     include_directories: include_directories,

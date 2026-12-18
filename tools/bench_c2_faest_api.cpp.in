@@ -1,0 +1,81 @@
+/*
+ *  SPDX-License-Identifier: MIT
+ */
+
+#ifdef HAVE_CONFIG_H
+#include <config.h>
+#endif
+
+#include "faest_@PARAM_L@.h"
+
+#if defined(FAEST_BUNDLED_CATCH2)
+#include <catch_amalgamated.hpp>
+#else
+#include <catch2/benchmark/catch_benchmark.hpp>
+#include <catch2/catch_test_macros.hpp>
+#endif
+
+#include <array>
+#include <string>
+#include <vector>
+
+namespace {
+  // clang-format off
+  constexpr std::size_t public_key_size  = FAEST_@PARAM@_PUBLIC_KEY_SIZE;
+  constexpr std::size_t private_key_size = FAEST_@PARAM@_PRIVATE_KEY_SIZE;
+  constexpr std::size_t signature_size   = FAEST_@PARAM@_SIGNATURE_SIZE;
+  // clang-format on
+
+  // "This document describes and specifies the FAEST digital signature algorithm.";
+  constexpr std::array<uint8_t, 76> msg{
+      0x54, 0x68, 0x69, 0x73, 0x20, 0x64, 0x6f, 0x63, 0x75, 0x6d, 0x65, 0x6e, 0x74,
+      0x20, 0x64, 0x65, 0x73, 0x63, 0x72, 0x69, 0x62, 0x65, 0x73, 0x20, 0x61, 0x6e,
+      0x64, 0x20, 0x73, 0x70, 0x65, 0x63, 0x69, 0x66, 0x69, 0x65, 0x73, 0x20, 0x74,
+      0x68, 0x65, 0x20, 0x46, 0x41, 0x45, 0x53, 0x54, 0x20, 0x64, 0x69, 0x67, 0x69,
+      0x74, 0x61, 0x6c, 0x20, 0x73, 0x69, 0x67, 0x6e, 0x61, 0x74, 0x75, 0x72, 0x65,
+      0x20, 0x61, 0x6c, 0x67, 0x6f, 0x72, 0x69, 0x74, 0x68, 0x6d, 0x2e,
+  };
+
+  typedef std::array<uint8_t, public_key_size> pk_t;
+  typedef std::array<uint8_t, private_key_size> sk_t;
+
+  int keygen(uint8_t* pk, uint8_t* sk) {
+    // clang-format off
+    return faest_@PARAM_L@_keygen(pk, sk);
+    // clang-format on
+  }
+
+  int sign(const uint8_t* sk, const uint8_t* message, size_t message_len, uint8_t* signature,
+           size_t* signature_len) {
+    // clang-format off
+    return faest_@PARAM_L@_sign(sk, message, message_len, signature, signature_len);
+    // clang-format on
+  }
+
+  int verify(const uint8_t* pk, const uint8_t* message, size_t message_len, uint8_t* signature,
+             size_t signature_len) {
+    // clang-format off
+    return faest_@PARAM_L@_verify(pk, message, message_len, signature, signature_len);
+    // clang-format on
+  }
+} // namespace
+
+TEST_CASE("bench faest API", "[.][bench]") {
+  sk_t sk;
+  pk_t pk;
+
+  BENCHMARK("keygen") {
+    return keygen(pk.data(), sk.data());
+  };
+
+  std::vector<uint8_t> sig(signature_size, 0);
+  size_t sig_len = sig.size();
+
+  BENCHMARK("sign") {
+    return sign(sk.data(), msg.data(), msg.size(), sig.data(), &sig_len);
+  };
+
+  BENCHMARK("verify") {
+    return verify(pk.data(), msg.data(), msg.size(), sig.data(), sig_len);
+  };
+}
