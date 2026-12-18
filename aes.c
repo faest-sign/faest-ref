@@ -1260,6 +1260,8 @@ void aes_extend_witness_7(uint8_t* w, const uint8_t* key, const uint8_t* in,
     }
     // last round is not commited to, so not computed
   }
+
+  faest_explicit_bzero(&round_keys, sizeof(aes_round_keys_t));
 }
 
 #if defined(OQS)
