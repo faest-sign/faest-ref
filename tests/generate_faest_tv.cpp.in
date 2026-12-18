@@ -6,7 +6,9 @@
 #include <config.h>
 #endif
 
+#include "aes.h"
 #include "faest_@PARAM_L@.h"
+#include "instances.h"
 #include "utils.hpp"
 #include "zero_message.hpp"
 
@@ -52,18 +54,23 @@ void generate_faest_@PARAM_L@_tv(const uint8_t* message, size_t message_length,
                             const uint8_t* random_seed, size_t random_seed_length,
                             const zero_message& zm) {
   // clang-format on
+  std::cout << "namespace faest_@PARAM_L@ {\n";
+
   sk_t sk;
   pk_t pk;
   keygen(pk.data(), sk.data());
+  print_named_array("sk", "uint8_t", sk);
+  print_named_array("pk", "uint8_t", pk);
+
+  const auto* params = faest_get_paramset(FAEST_@PARAM@);
+  std::vector<uint8_t> witness(params->ell / 8);
+  aes_extend_witness_7(witness.data(), sk.data() + params->owf_input_size, sk.data(), params);
+  print_named_array("witness", "uint8_t", witness);
 
   std::vector<uint8_t> sig(signature_size, 0);
   size_t sig_len = sig.size();
   sign_with_randomness(sk.data(), message, message_length, random_seed, random_seed_length,
                        sig.data(), &sig_len);
-
-  std::cout << "namespace faest_@PARAM_L@ {\n";
-  print_named_array("sk", "uint8_t", sk);
-  print_named_array("pk", "uint8_t", pk);
   print_named_array("signature", "uint8_t", sig);
 
   if (zm.data()) {
@@ -72,6 +79,6 @@ void generate_faest_@PARAM_L@_tv(const uint8_t* message, size_t message_length,
     std::cout << "// Deterministic signature of 2^31 zero bytes.\n";
     print_named_array("signature_large_message", "uint8_t", sig);
   }
-  // clang-format on
+
   std::cout << "}\n\n";
 }
