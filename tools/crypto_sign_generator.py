@@ -41,8 +41,6 @@ headers = [
     )
 ]
 
-boost_program_options = dependency('boost', required: get_option('benchmarks'), modules: ['program_options'])
-
 libfaest_{param_name} = static_library('faest_{param_name}',
   sources,
   dependencies: libfaest_static_dependency,
@@ -66,17 +64,6 @@ if openssl.found()
     cpp_args: defines + cpp_flags + ['-DHAVE_RANDOMBYTES'],
     link_args: linker_flags,
     override_options: ['b_lto=false'],
-  )
-endif
-if boost_program_options.found() and get_option('benchmarks').enabled()
-  threads = dependency('threads')
-  bench_sources = files(join_paths(meson.project_source_root(), 'tools', 'bench.cpp'))
-  bench = executable('faest_{param_name}_bench', bench_sources,
-    dependencies: [libfaest_{param_name}_dependency, boost_program_options, threads],
-    include_directories: include_directories,
-    c_args: defines + c_flags,
-    cpp_args: defines + cpp_flags,
-    link_args: linker_flags
   )
 endif
 test_sources = files(join_paths(meson.project_source_root(), 'tests', 'api_test.c'))

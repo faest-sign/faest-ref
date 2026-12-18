@@ -397,10 +397,6 @@ conf_data.set(
   cc.has_header_symbol('string.h', 'timingsafe_bcmp', args: defines),
 )
 conf_data.set(
-  'HAVE_PTHREAD_SETAFFINITY_NP',
-  cc.has_header_symbol('pthread.h', 'pthread_setaffinity_np', args: defines),
-)
-conf_data.set(
   'HAVE_MEMPCPY',
   cc.has_header_symbol('string.h', 'mempcpy', args: defines),
 )
