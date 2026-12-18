@@ -317,6 +317,14 @@ static inline int aes_verify(uint8_t* a0_tilde, const uint8_t* d, const byte_mat
   }
 }
 
+int faest_validate_owf_key(const uint8_t* owf_key) {
+  // bit 0 and bit 1 may not be set at the same time
+  const uint8_t key_byte     = *owf_key & 0x03;
+  const uint8_t invalid_byte = 0x03;
+
+  return !faest_timingsafe_bcmp(&key_byte, &invalid_byte, sizeof(uint8_t));
+}
+
 // FAEST.Sign()
 int faest_sign(uint8_t* sig, const uint8_t* msg, size_t msg_len, const uint8_t* owf_key,
                const uint8_t* owf_input, const uint8_t* owf_output, const uint8_t* witness,

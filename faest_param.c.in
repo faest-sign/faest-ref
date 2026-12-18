@@ -35,21 +35,25 @@ int FAEST_CALLING_CONVENTION faest_@PARAM_L@_keygen(uint8_t* pk, uint8_t* sk) {
     return FAEST_ERROR_INVALID_PARAMS;
   }
 
-  bool done = false;
-  while (!done) {
-    const int status = rand_bytes(SK_KEY(sk), @LAMBDA@ / 8);
+  // sample OWF secret key
+  int status = 1;
+  while (status) {
+    status = rand_bytes(SK_KEY(sk), @LAMBDA@ / 8);
     if (FAEST_UNLIKELY(status)) {
       return status;
     }
-    done = (ptr_get_bit(SK_KEY(sk), 0) & ptr_get_bit(SK_KEY(sk), 1)) == 0;
-    faest_declassify(&done, sizeof(done));
+    status = faest_validate_owf_key(SK_KEY(sk));
   }
-  const int status = rand_bytes(SK_INPUT(sk), @OWF_INPUT_SIZE@);
+
+  // sample OWF input
+  status = rand_bytes(SK_INPUT(sk), @OWF_INPUT_SIZE@);
   if (FAEST_UNLIKELY(status)) {
     return status;
   }
   // declassify OWF input
   faest_declassify(SK_INPUT(sk), @OWF_INPUT_SIZE@);
+
+  // generate OWF output
   const int owf_status = faest_@PARAM_L@_owf(SK_KEY(sk), SK_INPUT(sk), PK_OUTPUT(pk));
   if (FAEST_UNLIKELY(owf_status)) {
     return owf_status;
@@ -87,7 +91,7 @@ int FAEST_CALLING_CONVENTION faest_@PARAM_L@_validate_keypair(const uint8_t* pk,
     return FAEST_ERROR_INVALID_PARAMS;
   }
 
-  if ((ptr_get_bit(SK_KEY(sk), 0) & ptr_get_bit(SK_KEY(sk), 1)) != 0) {
+  if (faest_validate_owf_key(SK_KEY(sk))) {
     return FAEST_ERROR_INVALID_PARAMS;
   }
 

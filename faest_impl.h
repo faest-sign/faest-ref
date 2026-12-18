@@ -10,6 +10,9 @@
 
 #include "instances.h"
 
+// Check if OWF secret key is valid
+int faest_validate_owf_key(const uint8_t* owf_key);
+
 int faest_sign(uint8_t* sig, const uint8_t* msg, size_t msglen, const uint8_t* owf_key,
                const uint8_t* owf_input, const uint8_t* owf_output, const uint8_t* witness,
                const uint8_t* rho, size_t rholen, const faest_paramset_t* params);
