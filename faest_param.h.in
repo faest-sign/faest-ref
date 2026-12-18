@@ -29,16 +29,6 @@ FAEST_BEGIN_C_DECL
  */
 #define FAEST_@PARAM@_SIGNATURE_SIZE @SIG_SIZE@
 
-/**
- * Unpacked private key with pre-computed OWF output and witness.
- */
-typedef struct {
-  uint8_t owf_input[@OWF_INPUT_SIZE@];
-  uint8_t owf_key[@LAMBDA@ / 8];
-  uint8_t owf_output[@OWF_OUTPUT_SIZE@];
-  uint8_t witness[@ELL@ / 8];
-} faest_@PARAM_L@_unpacked_private_key_t;
-
 /* Signature API */
 
 /**
@@ -51,17 +41,6 @@ typedef struct {
  * @return Returns 0 for success, or a nonzero value indicating an error.
  */
 FAEST_EXPORT int FAEST_CALLING_CONVENTION faest_@PARAM_L@_keygen(uint8_t* pk, uint8_t* sk);
-
-/**
- * Unpack a private key key.
- * Compute the internal witness for faster signing operations.
- *
- * @param[out] unpacked_sk  The unpacked private key.
- * @param[in] sk            The private key.
- *
- * @return Returns 0 for success, or a nonzero value indicating an error.
- */
-FAEST_EXPORT int FAEST_CALLING_CONVENTION faest_@PARAM_L@_unpack_private_key(faest_@PARAM_L@_unpacked_private_key_t* unpacked_sk, const uint8_t* sk);
 
 /**
  * Signature function.
@@ -120,62 +99,6 @@ FAEST_EXPORT int FAEST_CALLING_CONVENTION faest_@PARAM_L@_sign_with_randomness(c
 FAEST_EXPORT int FAEST_CALLING_CONVENTION faest_@PARAM_L@_sign_deterministic(const uint8_t* sk, const uint8_t* message, size_t message_len, uint8_t* signature, size_t* signature_len);
 
 /**
- * Signature function.
- * Signs a message with the given private key. Samples rho internally.
- *
- * @param[in] unpacked_sk The signer's private key.
- * @param[in] message The message to be signed.
- * @param[in] message_len The length of the message, in bytes.
- * @param[out] signature A buffer to hold the signature. The specific max number of
- * bytes required for a parameter set is given by FAEST_@PARAM@_SIGNATURE_SIZE.
- * @param[in,out] signature_len The length of the provided signature buffer.
- * On success, this is set to the number of bytes written to the signature buffer.
- *
- * @return Returns 0 for success, or a nonzero value indicating an error.
- *
- * @see faest_@PARAM_L@_verify(), faest_@PARAM_L@_keygen(), faest_@PARAM_L@_unpack_private_key()
- */
-FAEST_EXPORT int FAEST_CALLING_CONVENTION faest_@PARAM_L@_unpacked_sign(const faest_@PARAM_L@_unpacked_private_key_t* unpacked_sk, const uint8_t* message, size_t message_len, uint8_t* signature, size_t* signature_len);
-
-/**
- * Signature function (with custom randomness input).
- * Signs a message with the given private key.
- *
- * @param[in] unpacked_sk The signer's private key.
- * @param[in] message The message to be signed.
- * @param[in] message_len The length of the message, in bytes.
- * @param[in] rho     Additonal randomness; providing randomness renders the signature non-determinstic
- * @param[in] rho_len Length of rho, in bytes.
- * @param[out] signature A buffer to hold the signature. The specific max number of
- * bytes required for a parameter set is given by FAEST_@PARAM@_SIGNATURE_SIZE.
- * @param[in,out] signature_len The length of the provided signature buffer.
- * On success, this is set to the number of bytes written to the signature buffer.
- *
- * @return Returns 0 for success, or a nonzero value indicating an error.
- *
- * @see faest_@PARAM_L@_verify(), faest_@PARAM_L@_keygen(), faest_@PARAM_L@_unpack_private_key()
- */
-FAEST_EXPORT int FAEST_CALLING_CONVENTION faest_@PARAM_L@_unpacked_sign_with_randomness(const faest_@PARAM_L@_unpacked_private_key_t* unpacked_sk, const uint8_t* message, size_t message_len, const uint8_t* rho, size_t rho_len, uint8_t* signature, size_t* signature_len);
-
-/**
- * Signature function (deterministically).
- * Signs a message with the given private key. Sets rho to 0.
- *
- * @param[in] unpacked_sk The signer's private key.
- * @param[in] message The message to be signed.
- * @param[in] message_len The length of the message, in bytes.
- * @param[out] signature A buffer to hold the signature. The specific max number of
- * bytes required for a parameter set is given by FAEST_@PARAM@_SIGNATURE_SIZE.
- * @param[in,out] signature_len The length of the provided signature buffer.
- * On success, this is set to the number of bytes written to the signature buffer.
- *
- * @return Returns 0 for success, or a nonzero value indicating an error.
- *
- * @see faest_@PARAM_L@_verify(), faest_@PARAM_L@_keygen(), faest_@PARAM_L@_unpack_private_key()
- */
-FAEST_EXPORT int FAEST_CALLING_CONVENTION faest_@PARAM_L@_unpacked_sign_deterministic(const faest_@PARAM_L@_unpacked_private_key_t* unpacked_sk, const uint8_t* message, size_t message_len, uint8_t* signature, size_t* signature_len);
-
-/**
  * Verification function.
  * Verifies a signature is valid with respect to a public key and message.
  *
@@ -209,13 +132,6 @@ FAEST_EXPORT int FAEST_CALLING_CONVENTION faest_@PARAM_L@_validate_keypair(const
  * @param[out] key The private key to clear.
  */
 FAEST_EXPORT void FAEST_CALLING_CONVENTION faest_@PARAM_L@_clear_private_key(uint8_t* key);
-
-/**
- * Clear data of an unpacked private key.
- *
- * @param[out] unpacked_sk The private key to clear.
- */
-FAEST_EXPORT void FAEST_CALLING_CONVENTION faest_@PARAM_L@_clear_unpacked_private_key(faest_@PARAM_L@_unpacked_private_key_t* unpacked_sk);
 
 // clang-format on
 

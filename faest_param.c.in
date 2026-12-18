@@ -31,9 +31,9 @@
 #define PRIVATE_KEY_SIZE FAEST_@PARAM@_PRIVATE_KEY_SIZE
 #define SIGNATURE_SIZE FAEST_@PARAM@_SIGNATURE_SIZE
 #define PARAM FAEST_@PARAM@
+#define ELL_BYTES (@ELL@ / 8)
 
 #define FN_NAME(fn) faest_@PARAM_L@_##fn
-#define unpacked_private_key_t faest_@PARAM_L@_unpacked_private_key_t
 // clang-format on
 
 // memory layout of the public key: OWF input || OWF output
@@ -46,6 +46,38 @@
 
 static_assert(PK_SIZE == OWF_INPUT_SIZE + OWF_OUTPUT_SIZE, "invalid public key size");
 static_assert(SK_SIZE == OWF_INPUT_SIZE + LAMBDA_BYTES, "invalid secret key size");
+
+/**
+ * Unpacked private key with pre-computed OWF output and witness.
+ */
+typedef struct {
+  uint8_t owf_output[OWF_OUTPUT_SIZE];
+  uint8_t witness[ELL_BYTES];
+} unpacked_private_key_t;
+
+static int internal_unpack_private_key(unpacked_private_key_t* unpacked_sk, const uint8_t* sk) {
+  if (!unpacked_sk || !sk) {
+    return FAEST_ERROR_INVALID_PARAMS;
+  }
+
+  int status = faest_validate_owf_key(SK_KEY(sk));
+  faest_declassify(&status, sizeof(status));
+  if (status) {
+    return status;
+  }
+
+  status = FN_NAME(owf)(SK_KEY(sk), SK_INPUT(sk), unpacked_sk->owf_output);
+  if (FAEST_UNLIKELY(status)) {
+    return status;
+  }
+  // declassify OWF output
+  faest_declassify(unpacked_sk->owf_output, sizeof(unpacked_sk->owf_output));
+
+  const faest_paramset_t* params = faest_get_paramset(PARAM);
+  aes_extend_witness_7(unpacked_sk->witness, SK_KEY(sk), SK_INPUT(sk), params);
+
+  return 0;
+}
 
 int FAEST_CALLING_CONVENTION FN_NAME(keygen)(uint8_t* pk, uint8_t* sk) {
   if (!pk || !sk) {
@@ -82,28 +114,6 @@ int FAEST_CALLING_CONVENTION FN_NAME(keygen)(uint8_t* pk, uint8_t* sk) {
   return 0;
 }
 
-int FAEST_CALLING_CONVENTION FN_NAME(unpack_private_key)(unpacked_private_key_t* unpacked_sk,
-                                                         const uint8_t* sk) {
-  if (!unpacked_sk || !sk) {
-    return FAEST_ERROR_INVALID_PARAMS;
-  }
-
-  memcpy(unpacked_sk->owf_input, SK_INPUT(sk), sizeof(unpacked_sk->owf_input));
-  memcpy(unpacked_sk->owf_key, SK_KEY(sk), sizeof(unpacked_sk->owf_key));
-
-  const int status = FN_NAME(owf)(SK_KEY(sk), SK_INPUT(sk), unpacked_sk->owf_output);
-  if (FAEST_UNLIKELY(status)) {
-    return status;
-  }
-  // declassify OWF output
-  faest_declassify(unpacked_sk->owf_output, sizeof(unpacked_sk->owf_output));
-
-  const faest_paramset_t* params = faest_get_paramset(PARAM);
-  aes_extend_witness_7(unpacked_sk->witness, unpacked_sk->owf_key, unpacked_sk->owf_input, params);
-
-  return 0;
-}
-
 int FAEST_CALLING_CONVENTION FN_NAME(validate_keypair)(const uint8_t* pk, const uint8_t* sk) {
   if (!sk || !pk) {
     return FAEST_ERROR_INVALID_PARAMS;
@@ -135,15 +145,23 @@ int FAEST_CALLING_CONVENTION FN_NAME(sign_with_randomness)(const uint8_t* sk,
   }
 
   unpacked_private_key_t unpacked_sk;
-  int ret = FN_NAME(unpack_private_key)(&unpacked_sk, sk);
+  int ret = internal_unpack_private_key(&unpacked_sk, sk);
   if (FAEST_UNLIKELY(ret)) {
     faest_explicit_bzero(signature, SIGNATURE_SIZE);
     *signature_len = 0;
   } else {
-    ret = FN_NAME(unpacked_sign_with_randomness)(&unpacked_sk, message, message_len, rho, rho_len,
-                                                 signature, signature_len);
+    ret = faest_sign(signature, message, message_len, SK_KEY(sk), SK_INPUT(sk),
+                     unpacked_sk.owf_output, unpacked_sk.witness, rho, rho_len,
+                     faest_get_paramset(PARAM));
+    if (FAEST_UNLIKELY(ret)) {
+      faest_explicit_bzero(signature, SIGNATURE_SIZE);
+      *signature_len = 0;
+    } else {
+      *signature_len = SIGNATURE_SIZE;
+    }
   }
-  FN_NAME(clear_unpacked_private_key)(&unpacked_sk);
+
+  faest_explicit_bzero(&unpacked_sk, sizeof(unpacked_private_key_t));
   return ret;
 }
 
@@ -176,68 +194,8 @@ int FAEST_CALLING_CONVENTION FN_NAME(sign_deterministic)(const uint8_t* sk, cons
   }
 
   uint8_t rho[LAMBDA_BYTES] = {0};
-  const int ret = FN_NAME(sign_with_randomness)(sk, message, message_len, rho, sizeof(rho),
-                                                signature, signature_len);
-  faest_explicit_bzero(rho, sizeof(rho));
-  return ret;
-}
-
-int FAEST_CALLING_CONVENTION FN_NAME(unpacked_sign)(const unpacked_private_key_t* sk,
-                                                    const uint8_t* message, size_t message_len,
-                                                    uint8_t* signature, size_t* signature_len) {
-  if (!sk || !signature || !signature_len || *signature_len < SIGNATURE_SIZE ||
-      (!message && message_len)) {
-    return FAEST_ERROR_INVALID_PARAMS;
-  }
-
-  uint8_t rho[LAMBDA_BYTES];
-  const int status = rand_bytes(rho, sizeof(rho));
-  if (FAEST_UNLIKELY(status)) {
-    return status;
-  }
-
-  const int ret = FN_NAME(unpacked_sign_with_randomness)(sk, message, message_len, rho, sizeof(rho),
-                                                         signature, signature_len);
-  faest_explicit_bzero(rho, sizeof(rho));
-  return ret;
-}
-
-int FAEST_CALLING_CONVENTION FN_NAME(unpacked_sign_deterministic)(const unpacked_private_key_t* sk,
-                                                                  const uint8_t* message,
-                                                                  size_t message_len,
-                                                                  uint8_t* signature,
-                                                                  size_t* signature_len) {
-  if (!sk || !signature || !signature_len || *signature_len < SIGNATURE_SIZE ||
-      (!message && message_len)) {
-    return FAEST_ERROR_INVALID_PARAMS;
-  }
-
-  uint8_t rho[LAMBDA_BYTES] = {0};
-  const int ret = FN_NAME(unpacked_sign_with_randomness)(sk, message, message_len, rho, sizeof(rho),
-                                                         signature, signature_len);
-  faest_explicit_bzero(rho, sizeof(rho));
-  return ret;
-}
-
-int FAEST_CALLING_CONVENTION FN_NAME(unpacked_sign_with_randomness)(
-    const unpacked_private_key_t* sk, const uint8_t* message, size_t message_len,
-    const uint8_t* rho, size_t rho_len, uint8_t* signature, size_t* signature_len) {
-  if (!sk || !signature || !signature_len || *signature_len < SIGNATURE_SIZE || (!rho && rho_len) ||
-      (!message && message_len)) {
-    return FAEST_ERROR_INVALID_PARAMS;
-  }
-
-  const faest_paramset_t* params = faest_get_paramset(PARAM);
-  const int ret = faest_sign(signature, message, message_len, sk->owf_key, sk->owf_input,
-                             sk->owf_output, sk->witness, rho, rho_len, params);
-  if (FAEST_UNLIKELY(ret)) {
-    faest_explicit_bzero(signature, SIGNATURE_SIZE);
-    *signature_len = 0;
-    return ret;
-  }
-  *signature_len = SIGNATURE_SIZE;
-
-  return 0;
+  return FN_NAME(sign_with_randomness)(sk, message, message_len, rho, sizeof(rho), signature,
+                                       signature_len);
 }
 
 int FAEST_CALLING_CONVENTION FN_NAME(verify)(const uint8_t* pk, const uint8_t* message,
@@ -253,10 +211,6 @@ int FAEST_CALLING_CONVENTION FN_NAME(verify)(const uint8_t* pk, const uint8_t* m
 
 void FAEST_CALLING_CONVENTION FN_NAME(clear_private_key)(uint8_t* key) {
   faest_explicit_bzero(key, PRIVATE_KEY_SIZE);
-}
-
-void FAEST_CALLING_CONVENTION FN_NAME(clear_unpacked_private_key)(unpacked_private_key_t* key) {
-  faest_explicit_bzero(key, sizeof(*key));
 }
 
 // vim: ft=c

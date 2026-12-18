@@ -25,8 +25,6 @@ namespace {
   constexpr std::size_t lambda_bytes     = @LAMBDA@ / 8;
   constexpr std::size_t owf_input_size   = @OWF_INPUT_SIZE@;
 
-  typedef faest_@PARAM_L@_unpacked_private_key_t unpacked_sk_t;
-
   namespace tv = faest_tvs::faest_@PARAM_L@;
 
   typedef std::array<uint8_t, public_key_size> pk_t;
@@ -55,34 +53,6 @@ namespace {
                            size_t* signature_len) {
     // clang-format off
     return faest_@PARAM_L@_sign_with_randomness(sk, message, message_len, rho, rho_len, signature, signature_len);
-    // clang-format on
-  }
-
-  int unpack_private_key(unpacked_sk_t* unpacked_sk, const uint8_t* sk) {
-    // clang-format off
-    return faest_@PARAM_L@_unpack_private_key(unpacked_sk, sk);
-    // clang-format on
-  }
-
-  int unpacked_sign(const unpacked_sk_t* unpacked_sk, const uint8_t* message, size_t message_len,
-                    uint8_t* signature, size_t* signature_len) {
-    // clang-format off
-    return faest_@PARAM_L@_unpacked_sign(unpacked_sk, message, message_len, signature, signature_len);
-    // clang-format on
-  }
-
-  int unpacked_sign_deterministic(const unpacked_sk_t* unpacked_sk, const uint8_t* message,
-                                  size_t message_len, uint8_t* signature, size_t* signature_len) {
-    // clang-format off
-    return faest_@PARAM_L@_unpacked_sign_deterministic(unpacked_sk, message, message_len, signature, signature_len);
-    // clang-format on
-  }
-
-  int unpacked_sign_with_randomness(const unpacked_sk_t* unpacked_sk, const uint8_t* message,
-                                    size_t message_len, const uint8_t* rho, size_t rho_len,
-                                    uint8_t* signature, size_t* signature_len) {
-    // clang-format off
-    return faest_@PARAM_L@_unpacked_sign_with_randomness(unpacked_sk, message, message_len, rho, rho_len, signature, signature_len);
     // clang-format on
   }
 
@@ -116,12 +86,6 @@ namespace faest_basic {
     sk_t sk;
     CHECK(keygen(nullptr, sk.data()) == FAEST_ERROR_INVALID_PARAMS);
     CHECK(keygen(pk.data(), nullptr) == FAEST_ERROR_INVALID_PARAMS);
-  }
-
-  TEST_CASE("faest_@PARAM_L@/test_unpack_private_key_invalid_parameters", "[faest_@PARAM_L@]") {
-    unpacked_sk_t unpacked_sk;
-    CHECK(unpack_private_key(nullptr, tv::sk.data()) == FAEST_ERROR_INVALID_PARAMS);
-    CHECK(unpack_private_key(&unpacked_sk, nullptr) == FAEST_ERROR_INVALID_PARAMS);
   }
 
   TEST_CASE("faest_@PARAM_L@/test_validate_keypair_invalid_parameters", "[faest_@PARAM_L@]") {
@@ -205,91 +169,11 @@ namespace faest_basic {
                                &sig_size) == FAEST_ERROR_INVALID_PARAMS);
   }
 
-  TEST_CASE("faest_@PARAM_L@/test_unpacked_sign_invalid_parameters", "[faest_@PARAM_L@]") {
-    unpacked_sk_t unpacked_sk;
-    REQUIRE(unpack_private_key(&unpacked_sk, tv::sk.data()) == 0);
-    std::vector<uint8_t> sig(signature_size);
-    size_t sig_size = signature_size;
-    CHECK(unpacked_sign(nullptr, message.data(), message.size(), sig.data(), &sig_size) ==
-          FAEST_ERROR_INVALID_PARAMS);
-    CHECK(unpacked_sign(&unpacked_sk, nullptr, message.size(), sig.data(), &sig_size) ==
-          FAEST_ERROR_INVALID_PARAMS);
-    CHECK(unpacked_sign(&unpacked_sk, message.data(), message.size(), nullptr, &sig_size) ==
-          FAEST_ERROR_INVALID_PARAMS);
-    CHECK(unpacked_sign(&unpacked_sk, message.data(), message.size(), sig.data(), nullptr) ==
-          FAEST_ERROR_INVALID_PARAMS);
-    sig_size = 0;
-    CHECK(unpacked_sign(&unpacked_sk, message.data(), message.size(), sig.data(), &sig_size) ==
-          FAEST_ERROR_INVALID_PARAMS);
-    sig_size = signature_size - 1;
-    CHECK(unpacked_sign(&unpacked_sk, message.data(), message.size(), sig.data(), &sig_size) ==
-          FAEST_ERROR_INVALID_PARAMS);
-  }
-
-  TEST_CASE("faest_@PARAM_L@/test_unpacked_sign_deterministic_invalid_parameters",
-            "[faest_@PARAM_L@]") {
-    unpacked_sk_t unpacked_sk;
-    REQUIRE(unpack_private_key(&unpacked_sk, tv::sk.data()) == 0);
-    std::vector<uint8_t> sig(signature_size);
-    size_t sig_size = signature_size;
-    CHECK(unpacked_sign_deterministic(nullptr, message.data(), message.size(), sig.data(),
-                                      &sig_size) == FAEST_ERROR_INVALID_PARAMS);
-    CHECK(unpacked_sign_deterministic(&unpacked_sk, nullptr, message.size(), sig.data(),
-                                      &sig_size) == FAEST_ERROR_INVALID_PARAMS);
-    CHECK(unpacked_sign_deterministic(&unpacked_sk, message.data(), message.size(), nullptr,
-                                      &sig_size) == FAEST_ERROR_INVALID_PARAMS);
-    CHECK(unpacked_sign_deterministic(&unpacked_sk, message.data(), message.size(), sig.data(),
-                                      nullptr) == FAEST_ERROR_INVALID_PARAMS);
-    sig_size = 0;
-    CHECK(unpacked_sign_deterministic(&unpacked_sk, message.data(), message.size(), sig.data(),
-                                      &sig_size) == FAEST_ERROR_INVALID_PARAMS);
-    sig_size = signature_size - 1;
-    CHECK(unpacked_sign_deterministic(&unpacked_sk, message.data(), message.size(), sig.data(),
-                                      &sig_size) == FAEST_ERROR_INVALID_PARAMS);
-  }
-
-  TEST_CASE("faest_@PARAM_L@/test_unpacked_sign_with_randomness_invalid_parameters",
-            "[faest_@PARAM_L@]") {
-    unpacked_sk_t unpacked_sk;
-    REQUIRE(unpack_private_key(&unpacked_sk, tv::sk.data()) == 0);
-    std::vector<uint8_t> sig(signature_size);
-    size_t sig_size = signature_size;
-    CHECK(unpacked_sign_with_randomness(nullptr, message.data(), message.size(), random_seed.data(),
-                                        random_seed.size(), sig.data(),
-                                        &sig_size) == FAEST_ERROR_INVALID_PARAMS);
-    CHECK(unpacked_sign_with_randomness(&unpacked_sk, nullptr, message.size(), random_seed.data(),
-                                        random_seed.size(), sig.data(),
-                                        &sig_size) == FAEST_ERROR_INVALID_PARAMS);
-    CHECK(unpacked_sign_with_randomness(&unpacked_sk, message.data(), message.size(),
-                                        random_seed.data(), random_seed.size(), nullptr,
-                                        &sig_size) == FAEST_ERROR_INVALID_PARAMS);
-    CHECK(unpacked_sign_with_randomness(&unpacked_sk, message.data(), message.size(),
-                                        random_seed.data(), random_seed.size(), sig.data(),
-                                        nullptr) == FAEST_ERROR_INVALID_PARAMS);
-    CHECK(unpacked_sign_with_randomness(&unpacked_sk, message.data(), message.size(), nullptr,
-                                        random_seed.size(), sig.data(),
-                                        &sig_size) == FAEST_ERROR_INVALID_PARAMS);
-    sig_size = 0;
-    CHECK(unpacked_sign_with_randomness(&unpacked_sk, message.data(), message.size(),
-                                        random_seed.data(), random_seed.size(), sig.data(),
-                                        &sig_size) == FAEST_ERROR_INVALID_PARAMS);
-    sig_size = signature_size - 1;
-    CHECK(unpacked_sign_with_randomness(&unpacked_sk, message.data(), message.size(),
-                                        random_seed.data(), random_seed.size(), sig.data(),
-                                        &sig_size) == FAEST_ERROR_INVALID_PARAMS);
-  }
-
   TEST_CASE("faest_@PARAM_L@/test_sign_empty_message_without_randomness", "[faest_@PARAM_L@]") {
-    unpacked_sk_t unpacked_sk;
     std::vector<uint8_t> sig(signature_size);
     size_t sig_size = signature_size;
     REQUIRE(sign_with_randomness(tv::sk.data(), nullptr, 0, nullptr, 0, sig.data(), &sig_size) ==
             0);
-    CHECK(verify(tv::pk.data(), nullptr, 0, sig.data(), sig_size) == 0);
-
-    REQUIRE(unpack_private_key(&unpacked_sk, tv::sk.data()) == 0);
-    REQUIRE(unpacked_sign_with_randomness(&unpacked_sk, nullptr, 0, nullptr, 0, sig.data(),
-                                          &sig_size) == 0);
     CHECK(verify(tv::pk.data(), nullptr, 0, sig.data(), sig_size) == 0);
   }
 
@@ -321,26 +205,6 @@ namespace faest_basic {
     msg.resize(1024);
     rand_bytes(msg);
     CHECK(sign(sk.data(), msg.data(), msg.size(), sig.data(), &sig_size) == 0);
-    CHECK(sig_size == signature_size);
-    CHECK(verify(pk.data(), msg.data(), msg.size(), sig.data(), sig.size()) == 0);
-  }
-
-  TEST_CASE("faest_@PARAM_L@/test_unpacked_sign", "[faest_@PARAM_L@]") {
-    pk_t pk;
-    sk_t sk;
-    CHECK(keygen(pk.data(), sk.data()) == 0);
-
-    unpacked_sk_t unpacked_sk;
-    CHECK(unpack_private_key(&unpacked_sk, sk.data()) == 0);
-
-    std::vector<uint8_t> sig;
-    size_t sig_size = signature_size;
-    sig.resize(signature_size);
-
-    std::vector<uint8_t> msg;
-    msg.resize(1024);
-    rand_bytes(msg);
-    CHECK(unpacked_sign(&unpacked_sk, msg.data(), msg.size(), sig.data(), &sig_size) == 0);
     CHECK(sig_size == signature_size);
     CHECK(verify(pk.data(), msg.data(), msg.size(), sig.data(), sig.size()) == 0);
   }
@@ -425,27 +289,12 @@ namespace faest_basic {
     CHECK(verify(tv::pk.data(), msg.data(), msg.size(), expected.data(), expected.size()) == 0);
   }
 
-  TEST_CASE("faest_@PARAM_L@/test_witness_tv", "[faest_@PARAM_L@]") {
-    unpacked_sk_t unpacked_sk;
-    CHECK(unpack_private_key(&unpacked_sk, tv::sk.data()) == 0);
-
-    auto witness = decltype(tv::witness){0};
-    std::copy(unpacked_sk.witness, unpacked_sk.witness + witness.size(), witness.begin());
-    CHECK(tv::witness == witness);
-  }
-
   TEST_CASE("faest_@PARAM_L@/determinstic", "[faest_@PARAM_L@]") {
     std::vector<uint8_t> sig1(signature_size);
     std::vector<uint8_t> sig2(signature_size);
     size_t sig_size = signature_size;
     REQUIRE(sign_deterministic(tv::sk.data(), nullptr, 0, sig1.data(), &sig_size) == 0);
     REQUIRE(sign_deterministic(tv::sk.data(), nullptr, 0, sig2.data(), &sig_size) == 0);
-    CHECK(sig1 == sig2);
-
-    unpacked_sk_t unpacked_sk;
-    REQUIRE(unpack_private_key(&unpacked_sk, tv::sk.data()) == 0);
-    REQUIRE(unpacked_sign_deterministic(&unpacked_sk, nullptr, 0, sig1.data(), &sig_size) == 0);
-    REQUIRE(unpacked_sign_deterministic(&unpacked_sk, nullptr, 0, sig2.data(), &sig_size) == 0);
     CHECK(sig1 == sig2);
   }
 
@@ -458,14 +307,6 @@ namespace faest_basic {
                                deterministic_sig.data(), &sig_size) == 0);
     REQUIRE(sign_with_randomness(tv::sk.data(), message.data(), message.size(), rho.data(),
                                  rho.size(), zero_rho_sig.data(), &sig_size) == 0);
-    CHECK(deterministic_sig == zero_rho_sig);
-
-    unpacked_sk_t unpacked_sk;
-    REQUIRE(unpack_private_key(&unpacked_sk, tv::sk.data()) == 0);
-    REQUIRE(unpacked_sign_deterministic(&unpacked_sk, message.data(), message.size(),
-                                        deterministic_sig.data(), &sig_size) == 0);
-    REQUIRE(unpacked_sign_with_randomness(&unpacked_sk, message.data(), message.size(), rho.data(),
-                                          rho.size(), zero_rho_sig.data(), &sig_size) == 0);
     CHECK(deterministic_sig == zero_rho_sig);
   }
 } // namespace faest_basic
