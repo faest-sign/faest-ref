@@ -1,7 +1,7 @@
 project(
   'faest-ref',
   ['c', 'cpp'],
-  version: '3.0.4',
+  version: '3.1.0',
   meson_version: '>=1.1',
   default_options: [
     'c_std=c11',
@@ -1199,7 +1199,7 @@ libfaest = shared_library(
   c_args: defines + field_backend_defines + c_flags + visibility_define,
   link_args: linker_flags,
   install: true,
-  version: '2.0.0',
+  version: '3.0.0',
   gnu_symbol_visibility: 'hidden',
 )
 libfaest_dependency = declare_dependency(link_with: libfaest, include_directories: include_directories)

@@ -1,9 +1,18 @@
 # Changelog
 
-## Version 3.0.5 -- 2026-12-XX
+## Version 3.1.0 -- 2026-12-19
 
-* Add AVX-512F + VPCLMULQDQ fields implementation
+* Remove unpacked signing API. (#40)
+  OWF computation and witness calculation is now fast enough that this API is no
+  longer required.
+* Error out on invalid secret keys. (#41)
+* Zeroize round keys in witness computation. (#42)
+* Handle memory allocation and AES backend errors.
+* Add AVX-512F + VPCLMULQDQ fields implementation.
+  The implementation is currently not enabled on MSVC/Windows builds due to an
+  issue with the 192 bit field implementation.
 * Per default, build with runtime dispatch for field implementations.
+* Add GFNI-based matrix tranpose implementations.
 * Drop use of Boost. Catch2 is now used for unit tests.
 
 ## Version 3.0.4 -- 2026-12-10
@@ -12,7 +21,7 @@
 * Error out on large messages and sigantures on 32 bit systems. (#38)
 * Clear more buffers storing secrets.
 * Make randomness sampling more robust.
-* Some bug fixes
+* Some bug fixes.
 
 ## Version 3.0.3 -- 2026-10-22
 
