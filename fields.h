@@ -49,7 +49,8 @@ ATTR_CONST uint8_t bits_sq(uint8_t x);
 // compile-time settings.
 #if !defined(FAEST_FIELDS) && !defined(FAEST_RUNTIME_FIELDS)
 #if (defined(__x86_64__) || defined(_M_X64)) && defined(HAVE_AVX512F) &&                           \
-    defined(HAVE_VPCLMULQDQ) && defined(__AVX512F__) && defined(__VPCLMULQDQ__)
+    defined(HAVE_VPCLMULQDQ) && defined(__AVX512F__) && defined(__VPCLMULQDQ__) &&                 \
+    !defined(_MSC_VER)
 // IF AVX512/VPCLMULQDQ is supported, and we are building with both enabled, use the AVX512
 // implementation.
 #define FAEST_FIELDS FAEST_FIELDS_USE_AVX512
