@@ -3,14 +3,14 @@ name: NIST submission package
 on:
   push:
     tags:
-      - "nist-submission-.*"
+      - "nist-submission-v*"
   schedule:
   - cron: "0 0 1 * *"
 
 jobs:
   build:
     name: Build submission package
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-latest
     steps:
     - uses: actions/checkout@v7
       with:
@@ -18,7 +18,7 @@ jobs:
     - name: Install Linux dependencies
       run: |
         sudo apt-get -q update
-        sudo apt-get -q -y install meson ninja-build libssl-dev
+        sudo apt-get -q -y install meson ninja-build pkgconf libssl-dev
     - name: Build
       run: |
         mkdir build
@@ -30,4 +30,3 @@ jobs:
       with:
         name: faest-submission-package
         path: build/submission/
-
