@@ -25,11 +25,17 @@
 
 // Field representations and contexts must remain distinct across backends.
 #define bf128_t FAEST_BACKEND_SYMBOL(bf128_t)
+#define bf128_copy FAEST_BACKEND_SYMBOL(bf128_copy)
 #define bf192_t FAEST_BACKEND_SYMBOL(bf192_t)
+#define bf192_copy FAEST_BACKEND_SYMBOL(bf192_copy)
 #define bf256_t FAEST_BACKEND_SYMBOL(bf256_t)
+#define bf256_copy FAEST_BACKEND_SYMBOL(bf256_copy)
 #define bf384_t FAEST_BACKEND_SYMBOL(bf384_t)
+#define bf384_copy FAEST_BACKEND_SYMBOL(bf384_copy)
 #define bf576_t FAEST_BACKEND_SYMBOL(bf576_t)
+#define bf576_copy FAEST_BACKEND_SYMBOL(bf576_copy)
 #define bf768_t FAEST_BACKEND_SYMBOL(bf768_t)
+#define bf768_copy FAEST_BACKEND_SYMBOL(bf768_copy)
 #define zk_hash_128_ctx FAEST_BACKEND_SYMBOL(zk_hash_128_ctx)
 #define zk_hash_128_7_ctx FAEST_BACKEND_SYMBOL(zk_hash_128_7_ctx)
 #define zk_hash_192_ctx FAEST_BACKEND_SYMBOL(zk_hash_192_ctx)

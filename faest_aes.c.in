@@ -30,6 +30,7 @@
 
 #define bf_t bf@SSS@_t
 #define bf_load bf@SSS@_load
+#define bf_copy bf@SSS@_copy
 #define bf_from_bit bf@SSS@_from_bit
 #define bf_store bf@SSS@_store
 #define bf_zero bf@SSS@_zero
@@ -238,7 +239,7 @@ static void aes_sbox_eval_prover(bf_t state_deg7[][8], const uint8_t* state_bits
 
     // line 3+5: zeta is precomputed as bf_c
     for (unsigned int m = 0; m < 7; m++) {
-      state_deg7[j][m] = bf_zero();
+      bf_zero(&state_deg7[j][m]);
     }
     bf_load(&state_deg7[j][7], bf_c_bytes[8]);
 
@@ -247,10 +248,10 @@ static void aes_sbox_eval_prover(bf_t state_deg7[][8], const uint8_t* state_bits
 
     for (unsigned int i = 0; i < 2; i++) {
       for (unsigned int m = 0; m < 5; m++) {
-        p2_deg[i][m] = bf_zero();
+        bf_zero(&p2_deg[i][m]);
       }
       for (unsigned int m = 0; m < 4; m++) {
-        f2_deg[i][m] = bf_zero();
+        bf_zero(&f2_deg[i][m]);
       }
 
       // Only the current pair of quadratic and linear factors is needed.
@@ -382,7 +383,7 @@ static void aes_shiftrows_prover(bf_t out_deg[][8], const bf_t in_deg[][8], unsi
         i = 4 * ((c + r + 1) % Nst) + r;
       }
       for (unsigned int m = 0; m < 8; m++) {
-        out_deg[4 * c + r][m] = in_deg[i][m];
+        bf_copy(&out_deg[4 * c + r][m], &in_deg[i][m]);
       }
     }
   }
@@ -392,9 +393,9 @@ static void aes_shiftrows_verifier(bf_t* out_key, const bf_t* in_key, unsigned i
   for (unsigned int r = 0; r < 4; r++) {
     for (unsigned int c = 0; c < Nst; c++) {
       if ((Nst != 8) || (r <= 1)) {
-        out_key[4 * c + r] = in_key[(4 * ((c + r) % Nst) + r)];
+        bf_copy(&out_key[4 * c + r], &in_key[(4 * ((c + r) % Nst) + r)]);
       } else {
-        out_key[4 * c + r] = in_key[(4 * ((c + r + 1) % Nst) + r)];
+        bf_copy(&out_key[4 * c + r], &in_key[(4 * ((c + r + 1) % Nst) + r)]);
       }
     }
   }
@@ -538,9 +539,9 @@ static void aes_bitwise_mix_column_prover(uint8_t* out, bf_t* out_tag, const uin
       const uint8_t high_bit_mask = -(a_bits[r] >> 7);
       b_bits[r]                   = (a_bits[r] << 1) ^ (high_bit_mask & UINT8_C(0x1b));
 
-      b_bits_tag[r * 8 + 0] = a_bits_tag[r * 8 + 7];
+      bf_copy(&b_bits_tag[r * 8 + 0], &a_bits_tag[r * 8 + 7]);
       bf_add(&b_bits_tag[r * 8 + 1], &a_bits_tag[r * 8 + 0], &a_bits_tag[r * 8 + 7]);
-      b_bits_tag[r * 8 + 2] = a_bits_tag[r * 8 + 1];
+      bf_copy(&b_bits_tag[r * 8 + 2], &a_bits_tag[r * 8 + 1]);
       bf_add(&b_bits_tag[r * 8 + 3], &a_bits_tag[r * 8 + 2], &a_bits_tag[r * 8 + 7]);
       bf_add(&b_bits_tag[r * 8 + 4], &a_bits_tag[r * 8 + 3], &a_bits_tag[r * 8 + 7]);
       memcpy(&b_bits_tag[r * 8 + 5], &a_bits_tag[r * 8 + 4], 3 * sizeof(bf_t));
@@ -564,9 +565,9 @@ static void aes_bitwise_mix_column_verifier(bf_t* out_key, bf_t* s_keys_key, uns
     bf_t b_bits_key[4 * 8];
     for (unsigned int r = 0; r < 4; r++) {
       // :5
-      b_bits_key[r * 8 + 0] = a_bits_key[r * 8 + 7];
+      bf_copy(&b_bits_key[r * 8 + 0], &a_bits_key[r * 8 + 7]);
       bf_add(&b_bits_key[r * 8 + 1], &a_bits_key[r * 8 + 0], &a_bits_key[r * 8 + 7]);
-      b_bits_key[r * 8 + 2] = a_bits_key[r * 8 + 1];
+      bf_copy(&b_bits_key[r * 8 + 2], &a_bits_key[r * 8 + 1]);
       bf_add(&b_bits_key[r * 8 + 3], &a_bits_key[r * 8 + 2], &a_bits_key[r * 8 + 7]);
       bf_add(&b_bits_key[r * 8 + 4], &a_bits_key[r * 8 + 3], &a_bits_key[r * 8 + 7]);
       memcpy(&b_bits_key[r * 8 + 5], &a_bits_key[r * 8 + 4], 3 * sizeof(bf_t));
@@ -622,8 +623,8 @@ static void aes_inverse_sbox_eval_prover(bf_t b_deg[][8], const uint8_t* s_dash_
     aes_f256_f2_conjugates_byte_1(state_conj, s);
     aes_f256_f2_conjugates_byte(state_conj_tag, s_tag);
 
-    b_deg[j][0] = state_conj_tag[1];
-    b_deg[j][1] = state_conj[1];
+    bf_copy(&b_deg[j][0], &state_conj_tag[1]);
+    bf_copy(&b_deg[j][1], &state_conj[1]);
     for (unsigned int i = 2; i < 8; i++) {
       const bf_t* t = &state_conj_tag[i];
       const bf_t* v = &state_conj[i];
@@ -662,7 +663,7 @@ static void aes_inverse_sbox_eval_verifier(bf_t* b_key, const bf_t* s_dash_dash_
   for (unsigned int j = 0; j < Nstbytes; j++) {
     aes_inverse_affine_byte_verifier(s_tag, s_dash_dash_tag + j * 8, &delta_i[0]);
     aes_f256_f2_conjugates_byte(state_conj_tag, s_tag);
-    b_key[j] = state_conj_tag[1];
+    bf_copy(&b_key[j], &state_conj_tag[1]);
     for (unsigned int i = 2; i < 8; i++) {
       bf_mul_inplace(&b_key[j], &state_conj_tag[i]);
     }
@@ -1077,7 +1078,7 @@ static int aes_enc_constraints_verifier(zk_hash_ctx* hasher, const bf_t* owf_in_
     aes_inverse_shiftrows_verifier(s_dash_dash_key, s_tilde_key, Nst);
     // line 16
     for (unsigned n = 0; n < Nstbytes; n++) {
-      b_key[n] = bf_zero();
+      bf_zero(&b_key[n]);
     }
     aes_inverse_sbox_eval_verifier(b_key, s_dash_dash_key, delta_i, Nst);
 

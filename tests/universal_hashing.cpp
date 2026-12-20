@@ -68,7 +68,7 @@ namespace universal_hashing {
     bf128_t values[7];
     for (unsigned int round = 0; round != 4; ++round) {
       for (auto& value : values) {
-        value = bf128::random().as_internal();
+        bf128::random().copy_to(&value);
       }
       zk_hash_128_7_update(&combined, values);
       for (unsigned int i = 0; i != 7; ++i) {
@@ -78,7 +78,7 @@ namespace universal_hashing {
       // Raising adds zero to the first five streams and values to the last two.
       zk_hash_128_7_raise_and_update(&combined, &values[5], &values[6]);
       for (unsigned int i = 0; i != 5; ++i) {
-        values[i] = bf128::zero().as_internal();
+        bf128::zero().copy_to(&values[i]);
       }
       for (unsigned int i = 0; i != 7; ++i) {
         zk_hash_128_update(&single[i], &values[i]);
@@ -86,7 +86,7 @@ namespace universal_hashing {
     }
     bf128_t masks[7];
     for (auto& mask : masks) {
-      mask = bf128::random().as_internal();
+      bf128::random().copy_to(&mask);
     }
 
     std::array<uint8_t, BF128_NUM_BYTES> a0;
@@ -118,7 +118,7 @@ namespace universal_hashing {
     bf192_t values[7];
     for (unsigned int round = 0; round != 4; ++round) {
       for (auto& value : values) {
-        value = bf192::random().as_internal();
+        bf192::random().copy_to(&value);
       }
       zk_hash_192_7_update(&combined, values);
       for (unsigned int i = 0; i != 7; ++i) {
@@ -128,7 +128,7 @@ namespace universal_hashing {
       // Raising adds zero to the first five streams and values to the last two.
       zk_hash_192_7_raise_and_update(&combined, &values[5], &values[6]);
       for (unsigned int i = 0; i != 5; ++i) {
-        values[i] = bf192::zero().as_internal();
+        bf192::zero().copy_to(&values[i]);
       }
       for (unsigned int i = 0; i != 7; ++i) {
         zk_hash_192_update(&single[i], &values[i]);
@@ -136,7 +136,7 @@ namespace universal_hashing {
     }
     bf192_t masks[7];
     for (auto& mask : masks) {
-      mask = bf192::random().as_internal();
+      bf192::random().copy_to(&mask);
     }
 
     std::array<uint8_t, BF192_NUM_BYTES> a0;
@@ -168,7 +168,7 @@ namespace universal_hashing {
     bf256_t values[7];
     for (unsigned int round = 0; round != 4; ++round) {
       for (auto& value : values) {
-        value = bf256::random().as_internal();
+        bf256::random().copy_to(&value);
       }
       zk_hash_256_7_update(&combined, values);
       for (unsigned int i = 0; i != 7; ++i) {
@@ -178,7 +178,7 @@ namespace universal_hashing {
       // Raising adds zero to the first five streams and values to the last two.
       zk_hash_256_7_raise_and_update(&combined, &values[5], &values[6]);
       for (unsigned int i = 0; i != 5; ++i) {
-        values[i] = bf256::zero().as_internal();
+        bf256::zero().copy_to(&values[i]);
       }
       for (unsigned int i = 0; i != 7; ++i) {
         zk_hash_256_update(&single[i], &values[i]);
@@ -186,7 +186,7 @@ namespace universal_hashing {
     }
     bf256_t masks[7];
     for (auto& mask : masks) {
-      mask = bf256::random().as_internal();
+      bf256::random().copy_to(&mask);
     }
 
     std::array<uint8_t, BF256_NUM_BYTES> a0;
@@ -210,7 +210,7 @@ namespace universal_hashing {
 
     bf128_t x[tv::xs + 1];
     for (unsigned int i = 0; i != std::size(x); ++i) {
-      x[i] = bf128::random().as_internal();
+      bf128::random().copy_to(&x[i]);
     }
 
     std::array<uint8_t, 128 / 8> digest{};
@@ -224,7 +224,7 @@ namespace universal_hashing {
 
     bf192_t x[tv::xs + 1];
     for (unsigned int i = 0; i != std::size(x); ++i) {
-      x[i] = bf192::random().as_internal();
+      bf192::random().copy_to(&x[i]);
     }
 
     std::array<uint8_t, 192 / 8> digest{};
@@ -238,7 +238,7 @@ namespace universal_hashing {
 
     bf256_t x[tv::xs + 1];
     for (unsigned int i = 0; i != std::size(x); ++i) {
-      x[i] = bf256::random().as_internal();
+      bf256::random().copy_to(&x[i]);
     }
 
     std::array<uint8_t, 256 / 8> digest{};
@@ -256,7 +256,7 @@ namespace universal_hashing {
                 tv::zk_hash_128_xs.data() + i * (tv::xs * sizeof(bf128::bytes)) +
                     (j + 1) * sizeof(bf128::bytes),
                 tmp.begin());
-      x[j] = bf128{tmp}.as_internal();
+      bf128{tmp}.copy_to(&x[j]);
     }
 
     std::array<uint8_t, sizeof(bf128::bytes)> digest{}, expected_digest;
@@ -279,7 +279,7 @@ namespace universal_hashing {
                 tv::zk_hash_192_xs.data() + i * (tv::xs * sizeof(bf192::bytes)) +
                     (j + 1) * sizeof(bf192::bytes),
                 tmp.begin());
-      x[j] = bf192{tmp}.as_internal();
+      bf192{tmp}.copy_to(&x[j]);
     }
 
     std::array<uint8_t, sizeof(bf192::bytes)> digest{}, expected_digest;
@@ -302,7 +302,7 @@ namespace universal_hashing {
                 tv::zk_hash_256_xs.data() + i * (tv::xs * sizeof(bf256::bytes)) +
                     (j + 1) * sizeof(bf256::bytes),
                 tmp.begin());
-      x[j] = bf256{tmp}.as_internal();
+      bf256{tmp}.copy_to(&x[j]);
     }
 
     std::array<uint8_t, sizeof(bf256::bytes)> digest{}, expected_digest;

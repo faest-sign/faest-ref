@@ -76,18 +76,27 @@ ATTR_ALWAYS_INLINE ATTR_ARTIFICIAL static inline void bf128_and_64(bf128_t* dst,
 }
 
 #if __has_builtin(__builtin_shufflevector)
-#define bf128_shift_right_64(v1) __builtin_shufflevector((v1), bf128_zero(), 2, 0)
+ATTR_ALWAYS_INLINE ATTR_ARTIFICIAL static inline void bf128_shift_right_64(bf128_t* dst,
+                                                                           const bf128_t* value) {
+  const bf128_t zero = {0};
+  *dst               = __builtin_shufflevector(*value, zero, 2, 0);
+}
 #else
-ATTR_CONST ATTR_ALWAYS_INLINE ATTR_ARTIFICIAL static inline bf128_t
-bf128_shift_right_64(bf128_t v1) {
-  bf128_t ret;
-  ret[0] = 0;
-  ret[1] = v1[0];
-  return ret;
+ATTR_ALWAYS_INLINE ATTR_ARTIFICIAL static inline void bf128_shift_right_64(bf128_t* dst,
+                                                                           const bf128_t* src) {
+  bf128_t v1;
+  bf128_copy(&v1, src);
+  (*dst)[0] = 0;
+  (*dst)[1] = v1[0];
 }
 #endif
 
-#define bf128_shift_left_1(value) ((value << 1) | bf128_shift_right_64(value >> 63))
+ATTR_ALWAYS_INLINE ATTR_ARTIFICIAL static inline void bf128_shift_left_1(bf128_t* value) {
+  const bf128_t high = *value >> 63;
+  bf128_t carry;
+  bf128_shift_right_64(&carry, &high);
+  *value = (*value << 1) | carry;
+}
 
 ATTR_PURE ATTR_ALWAYS_INLINE ATTR_ARTIFICIAL static inline uint64_t
 bf128_bit_to_uint64_mask(const bf128_t* value, unsigned int bit) {
@@ -98,18 +107,20 @@ bf128_bit_to_uint64_mask(const bf128_t* value, unsigned int bit) {
 }
 
 void bf128_mul_bit_8(bf128_t* dst, const bf128_t* lhs, uint8_t rhs) {
-  const bf128_t value = *lhs;
+  bf128_t value;
+  bf128_copy(&value, lhs);
   for (unsigned int i = 0; i != 8; ++i) {
     bf128_mul_bit(&dst[i], &value, rhs >> i);
   }
 }
 
 void bf128_mul(bf128_t* dst, const bf128_t* lhs, const bf128_t* rhs) {
-  bf128_t tmp = *lhs;
+  bf128_t tmp;
+  bf128_copy(&tmp, lhs);
   bf128_and_64(dst, lhs, bf128_bit_to_uint64_mask(rhs, 0));
   for (unsigned int idx = 1; idx != 128; ++idx) {
     const uint64_t mask = bf128_bit_to_uint64_mask(&tmp, 128 - 1);
-    tmp                 = bf128_shift_left_1(tmp);
+    bf128_shift_left_1(&tmp);
     tmp[0] ^= (mask & BF128_MODULUS);
 
     bf128_t tmp1;
@@ -130,11 +141,12 @@ void bf128_square(bf128_t* dst, const bf128_t* lhs) {
 }
 
 void bf128_mul_inplace(bf128_t* lhs, const bf128_t* rhs) {
-  bf128_t tmp = *lhs;
+  bf128_t tmp;
+  bf128_copy(&tmp, lhs);
   bf128_and_64(lhs, lhs, bf128_bit_to_uint64_mask(rhs, 0));
   for (unsigned int idx = 1; idx != 128; ++idx) {
     const uint64_t mask = bf128_bit_to_uint64_mask(&tmp, 128 - 1);
-    tmp                 = bf128_shift_left_1(tmp);
+    bf128_shift_left_1(&tmp);
     tmp[0] ^= (mask & BF128_MODULUS);
 
     bf128_t tmp1;
@@ -144,11 +156,12 @@ void bf128_mul_inplace(bf128_t* lhs, const bf128_t* rhs) {
 }
 
 void bf128_mul_64_inplace(bf128_t* lhs, bf64_t rhs) {
-  bf128_t tmp = *lhs;
+  bf128_t tmp;
+  bf128_copy(&tmp, lhs);
   bf128_and_64(lhs, lhs, bf64_bit_to_mask(rhs, 0));
   for (unsigned int idx = 1; idx != 64; ++idx) {
     const uint64_t mask = bf128_bit_to_uint64_mask(&tmp, 128 - 1);
-    tmp                 = bf128_shift_left_1(tmp);
+    bf128_shift_left_1(&tmp);
     tmp[0] ^= (mask & BF128_MODULUS);
 
     bf128_t tmp1;
@@ -160,12 +173,12 @@ void bf128_mul_64_inplace(bf128_t* lhs, bf64_t rhs) {
 #if defined(FAEST_TESTS)
 static inline void bf128_dbl_inplace(bf128_t* lhs) {
   uint64_t mask = bf128_bit_to_uint64_mask(lhs, 128 - 1);
-  *lhs          = bf128_shift_left_1(*lhs);
+  bf128_shift_left_1(lhs);
   (*lhs)[0] ^= (mask & BF128_MODULUS);
 }
 
 void bf128_sum_poly(bf128_t* dst, const bf128_t* xs) {
-  *dst = xs[128 - 1];
+  bf128_copy(dst, &xs[128 - 1]);
   for (size_t i = 1; i < 128; ++i) {
     bf128_dbl_inplace(dst);
     bf128_add_inplace(dst, &xs[128 - 1 - i]);
@@ -178,27 +191,32 @@ ATTR_ALWAYS_INLINE ATTR_ARTIFICIAL static inline void bf192_and_64(bf192_t* dst,
 }
 
 #if __has_builtin(__builtin_shufflevector)
-#define bf192_shift_right_64(v1) __builtin_shufflevector((v1), bf192_zero(), 4, 0, 1, 5)
+ATTR_ALWAYS_INLINE ATTR_ARTIFICIAL static inline void bf192_shift_right_64(bf192_t* dst,
+                                                                           const bf192_t* value) {
+  const bf192_t zero = {0};
+  *dst               = __builtin_shufflevector(*value, zero, 4, 0, 1, 5);
+}
 #else
-ATTR_CONST ATTR_ALWAYS_INLINE static inline bf192_t bf192_shift_right_64(bf192_t v1) {
-  bf192_t ret;
-  ret[0] = 0;
-  ret[1] = v1[0];
-  ret[2] = v1[1];
-  ret[3] = 0;
-  return ret;
+ATTR_ALWAYS_INLINE static inline void bf192_shift_right_64(bf192_t* dst, const bf192_t* src) {
+  bf192_t v1;
+  bf192_copy(&v1, src);
+  (*dst)[0] = 0;
+  (*dst)[1] = v1[0];
+  (*dst)[2] = v1[1];
+  (*dst)[3] = 0;
 }
 #endif
 
-ATTR_CONST
-static inline bf192_t bf192_shift_left_1(bf192_t value) {
+static inline void bf192_shift_left_1(bf192_t* value) {
   static const uint8_t mask_bytes[BF192_NUM_BYTES] = {
       0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff,
       0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff};
   bf192_t mask;
   bf192_load(&mask, mask_bytes);
-  return ((value << 1) | bf192_shift_right_64(value >> 63)) & mask;
-  return value;
+  const bf192_t high = *value >> 63;
+  bf192_t carry;
+  bf192_shift_right_64(&carry, &high);
+  *value = ((*value << 1) | carry) & mask;
 }
 
 ATTR_PURE ATTR_ALWAYS_INLINE ATTR_ARTIFICIAL static inline uint64_t
@@ -210,18 +228,20 @@ bf192_bit_to_uint64_mask(const bf192_t* value, unsigned int bit) {
 }
 
 void bf192_mul_bit_8(bf192_t* dst, const bf192_t* lhs, uint8_t rhs) {
-  const bf192_t value = *lhs;
+  bf192_t value;
+  bf192_copy(&value, lhs);
   for (unsigned int i = 0; i != 8; ++i) {
     bf192_mul_bit(&dst[i], &value, rhs >> i);
   }
 }
 
 void bf192_mul(bf192_t* dst, const bf192_t* lhs, const bf192_t* rhs) {
-  bf192_t tmp = *lhs;
+  bf192_t tmp;
+  bf192_copy(&tmp, lhs);
   bf192_and_64(dst, lhs, bf192_bit_to_uint64_mask(rhs, 0));
   for (unsigned int idx = 1; idx != 192; ++idx) {
     const uint64_t mask = bf192_bit_to_uint64_mask(&tmp, 192 - 1);
-    tmp                 = bf192_shift_left_1(tmp);
+    bf192_shift_left_1(&tmp);
     tmp[0] ^= (mask & BF192_MODULUS);
 
     bf192_t tmp1;
@@ -244,11 +264,12 @@ void bf192_square(bf192_t* dst, const bf192_t* lhs) {
 }
 
 void bf192_mul_inplace(bf192_t* lhs, const bf192_t* rhs) {
-  bf192_t tmp = *lhs;
+  bf192_t tmp;
+  bf192_copy(&tmp, lhs);
   bf192_and_64(lhs, lhs, bf192_bit_to_uint64_mask(rhs, 0));
   for (unsigned int idx = 1; idx != 192; ++idx) {
     const uint64_t mask = bf192_bit_to_uint64_mask(&tmp, 192 - 1);
-    tmp                 = bf192_shift_left_1(tmp);
+    bf192_shift_left_1(&tmp);
     tmp[0] ^= (mask & BF192_MODULUS);
 
     bf192_t tmp1;
@@ -258,11 +279,12 @@ void bf192_mul_inplace(bf192_t* lhs, const bf192_t* rhs) {
 }
 
 void bf192_mul_64_inplace(bf192_t* lhs, bf64_t rhs) {
-  bf192_t tmp = *lhs;
+  bf192_t tmp;
+  bf192_copy(&tmp, lhs);
   bf192_and_64(lhs, lhs, bf64_bit_to_mask(rhs, 0));
   for (unsigned int idx = 1; idx != 64; ++idx) {
     const uint64_t mask = bf192_bit_to_uint64_mask(&tmp, 192 - 1);
-    tmp                 = bf192_shift_left_1(tmp);
+    bf192_shift_left_1(&tmp);
     tmp[0] ^= (mask & BF192_MODULUS);
 
     bf192_t tmp1;
@@ -274,12 +296,12 @@ void bf192_mul_64_inplace(bf192_t* lhs, bf64_t rhs) {
 #if defined(FAEST_TESTS)
 static inline void bf192_dbl_inplace(bf192_t* lhs) {
   uint64_t mask = bf192_bit_to_uint64_mask(lhs, 192 - 1);
-  *lhs          = bf192_shift_left_1(*lhs);
+  bf192_shift_left_1(lhs);
   (*lhs)[0] ^= (mask & BF192_MODULUS);
 }
 
 void bf192_sum_poly(bf192_t* dst, const bf192_t* xs) {
-  *dst = xs[192 - 1];
+  bf192_copy(dst, &xs[192 - 1]);
   for (size_t i = 1; i < 192; ++i) {
     bf192_dbl_inplace(dst);
     bf192_add_inplace(dst, &xs[192 - 1 - i]);
@@ -292,19 +314,28 @@ ATTR_ALWAYS_INLINE ATTR_ARTIFICIAL static inline void bf256_and_64(bf256_t* dst,
 }
 
 #if __has_builtin(__builtin_shufflevector)
-#define bf256_shift_right_64(v1) __builtin_shufflevector((v1), bf256_zero(), 4, 0, 1, 2)
+ATTR_ALWAYS_INLINE ATTR_ARTIFICIAL static inline void bf256_shift_right_64(bf256_t* dst,
+                                                                           const bf256_t* value) {
+  const bf256_t zero = {0};
+  *dst               = __builtin_shufflevector(*value, zero, 4, 0, 1, 2);
+}
 #else
-ATTR_CONST ATTR_ALWAYS_INLINE static inline bf256_t bf256_shift_right_64(bf256_t v1) {
-  bf256_t ret;
-  ret[0] = 0;
-  ret[1] = v1[0];
-  ret[2] = v1[1];
-  ret[3] = v1[2];
-  return ret;
+ATTR_ALWAYS_INLINE static inline void bf256_shift_right_64(bf256_t* dst, const bf256_t* src) {
+  bf256_t v1;
+  bf256_copy(&v1, src);
+  (*dst)[0] = 0;
+  (*dst)[1] = v1[0];
+  (*dst)[2] = v1[1];
+  (*dst)[3] = v1[2];
 }
 #endif
 
-#define bf256_shift_left_1(value) ((value << 1) | bf256_shift_right_64(value >> 63))
+ATTR_ALWAYS_INLINE ATTR_ARTIFICIAL static inline void bf256_shift_left_1(bf256_t* value) {
+  const bf256_t high = *value >> 63;
+  bf256_t carry;
+  bf256_shift_right_64(&carry, &high);
+  *value = (*value << 1) | carry;
+}
 
 ATTR_PURE ATTR_ALWAYS_INLINE ATTR_ARTIFICIAL static inline uint64_t
 bf256_bit_to_uint64_mask(const bf256_t* value, unsigned int bit) {
@@ -315,7 +346,8 @@ bf256_bit_to_uint64_mask(const bf256_t* value, unsigned int bit) {
 }
 
 void bf256_mul_bit_8(bf256_t* dst, const bf256_t* lhs, uint8_t rhs) {
-  const bf256_t value = *lhs;
+  bf256_t value;
+  bf256_copy(&value, lhs);
   for (unsigned int i = 0; i != 8; ++i) {
     bf256_mul_bit(&dst[i], &value, rhs >> i);
   }
@@ -324,11 +356,12 @@ void bf256_mul_bit_8(bf256_t* dst, const bf256_t* lhs, uint8_t rhs) {
 void bf256_mul(bf256_t* dst, const bf256_t* lhs, const bf256_t* rhs) {
   bf256_t mod;
   bf256_load(&mod, bf256_modulus_bytes);
-  bf256_t tmp = *lhs;
+  bf256_t tmp;
+  bf256_copy(&tmp, lhs);
   bf256_and_64(dst, lhs, bf256_bit_to_uint64_mask(rhs, 0));
   for (unsigned int idx = 1; idx != 256; ++idx) {
     const uint64_t mask = bf256_bit_to_uint64_mask(&tmp, 256 - 1);
-    tmp                 = bf256_shift_left_1(tmp);
+    bf256_shift_left_1(&tmp);
     tmp ^= mod & mask;
 
     bf256_t tmp1;
@@ -353,12 +386,13 @@ void bf256_square(bf256_t* dst, const bf256_t* lhs) {
 void bf256_mul_inplace(bf256_t* lhs, const bf256_t* rhs) {
   bf256_t mod;
   bf256_load(&mod, bf256_modulus_bytes);
-  bf256_t tmp = *lhs;
+  bf256_t tmp;
+  bf256_copy(&tmp, lhs);
 
   bf256_and_64(lhs, lhs, bf256_bit_to_uint64_mask(rhs, 0));
   for (unsigned int idx = 1; idx != 256; ++idx) {
     const uint64_t mask = bf256_bit_to_uint64_mask(&tmp, 256 - 1);
-    tmp                 = bf256_shift_left_1(tmp);
+    bf256_shift_left_1(&tmp);
     tmp ^= mod & mask;
 
     bf256_t tmp1;
@@ -370,11 +404,12 @@ void bf256_mul_inplace(bf256_t* lhs, const bf256_t* rhs) {
 void bf256_mul_64_inplace(bf256_t* lhs, bf64_t rhs) {
   bf256_t mod;
   bf256_load(&mod, bf256_modulus_bytes);
-  bf256_t tmp = *lhs;
+  bf256_t tmp;
+  bf256_copy(&tmp, lhs);
   bf256_and_64(lhs, lhs, bf64_bit_to_mask(rhs, 0));
   for (unsigned int idx = 1; idx != 64; ++idx) {
     const uint64_t mask = bf256_bit_to_uint64_mask(&tmp, 256 - 1);
-    tmp                 = bf256_shift_left_1(tmp);
+    bf256_shift_left_1(&tmp);
     tmp ^= mod & mask;
 
     bf256_t tmp1;
@@ -386,14 +421,14 @@ void bf256_mul_64_inplace(bf256_t* lhs, bf64_t rhs) {
 #if defined(FAEST_TESTS)
 static inline void bf256_dbl_inplace(bf256_t* lhs) {
   uint64_t mask = bf256_bit_to_uint64_mask(lhs, 256 - 1);
-  *lhs          = bf256_shift_left_1(*lhs);
+  bf256_shift_left_1(lhs);
   bf256_t mod;
   bf256_load(&mod, bf256_modulus_bytes);
   *lhs ^= mod & mask;
 }
 
 void bf256_sum_poly(bf256_t* dst, const bf256_t* xs) {
-  *dst = xs[256 - 1];
+  bf256_copy(dst, &xs[256 - 1]);
   for (size_t i = 1; i < 256; ++i) {
     bf256_dbl_inplace(dst);
     bf256_add_inplace(dst, &xs[256 - 1 - i]);
@@ -409,36 +444,36 @@ ATTR_ALWAYS_INLINE ATTR_ARTIFICIAL static inline void bf384_and_64(bf384_t* dst,
 }
 
 #if __has_builtin(__builtin_shufflevector)
-ATTR_CONST ATTR_ALWAYS_INLINE ATTR_ARTIFICIAL static inline bf384_t
-bf384_shift_right_64(bf384_t v1) {
-  bf384_t ret;
-  ret.inner[0] = __builtin_shufflevector(v1.inner[0], bf128_zero(), 2, 0);
-  ret.inner[1] = __builtin_shufflevector(v1.inner[1], bf128_zero(), 2, 0) |
-                 __builtin_shufflevector(v1.inner[0], bf128_zero(), 1, 3);
-  ret.inner[2] = __builtin_shufflevector(v1.inner[2], bf128_zero(), 2, 0) |
-                 __builtin_shufflevector(v1.inner[1], bf128_zero(), 1, 3);
-  return ret;
+ATTR_ALWAYS_INLINE ATTR_ARTIFICIAL static inline void bf384_shift_right_64(bf384_t* dst,
+                                                                           const bf384_t* src) {
+  bf384_t v1;
+  bf384_copy(&v1, src);
+  const bf128_t zero = {0};
+  dst->inner[0]      = __builtin_shufflevector(v1.inner[0], zero, 2, 0);
+  dst->inner[1]      = __builtin_shufflevector(v1.inner[1], zero, 2, 0) |
+                  __builtin_shufflevector(v1.inner[0], zero, 1, 3);
+  dst->inner[2] = __builtin_shufflevector(v1.inner[2], zero, 2, 0) |
+                  __builtin_shufflevector(v1.inner[1], zero, 1, 3);
 }
 #else
-ATTR_CONST ATTR_ALWAYS_INLINE static inline bf384_t bf384_shift_right_64(bf384_t v1) {
-  bf384_t ret;
-  ret.inner[0][0] = 0;
-  ret.inner[0][1] = v1.inner[0][0];
-  ret.inner[1][0] = v1.inner[0][1];
-  ret.inner[1][1] = v1.inner[1][0];
-  ret.inner[2][0] = v1.inner[1][1];
-  ret.inner[2][1] = v1.inner[2][0];
-  return ret;
+ATTR_ALWAYS_INLINE static inline void bf384_shift_right_64(bf384_t* dst, const bf384_t* src) {
+  bf384_t v1;
+  bf384_copy(&v1, src);
+  dst->inner[0][0] = 0;
+  dst->inner[0][1] = v1.inner[0][0];
+  dst->inner[1][0] = v1.inner[0][1];
+  dst->inner[1][1] = v1.inner[1][0];
+  dst->inner[2][0] = v1.inner[1][1];
+  dst->inner[2][1] = v1.inner[2][0];
 }
 #endif
 
-ATTR_CONST
-static inline bf384_t bf384_shift_left_1(bf384_t value) {
-  const bf384_t rhs = bf384_shift_right_64(value);
-  for (unsigned int i = 0; i != ARRAY_SIZE(value.inner); ++i) {
-    value.inner[i] = (value.inner[i] << 1) | (rhs.inner[i] >> 63);
+static inline void bf384_shift_left_1(bf384_t* value) {
+  bf384_t rhs;
+  bf384_shift_right_64(&rhs, value);
+  for (unsigned int i = 0; i != ARRAY_SIZE(value->inner); ++i) {
+    value->inner[i] = (value->inner[i] << 1) | (rhs.inner[i] >> 63);
   }
-  return value;
 }
 
 ATTR_PURE ATTR_ALWAYS_INLINE ATTR_ARTIFICIAL static inline uint64_t
@@ -454,11 +489,12 @@ bf384_bit_to_uint64_mask(const bf384_t* value, unsigned int bit) {
 void bf384_mul_128_inplace(bf384_t* lhs, const bf128_t* rhs) {
   bf128_t mod;
   bf128_load(&mod, bf384_modulus_bytes);
-  bf384_t tmp = *lhs;
+  bf384_t tmp;
+  bf384_copy(&tmp, lhs);
   bf384_and_64(lhs, lhs, bf128_bit_to_uint64_mask(rhs, 0));
   for (unsigned int idx = 1; idx != 128; ++idx) {
     const uint64_t mask = bf384_bit_to_uint64_mask(&tmp, 384 - 1);
-    tmp                 = bf384_shift_left_1(tmp);
+    bf384_shift_left_1(&tmp);
     tmp.inner[0] ^= mod & mask;
 
     bf384_t tmp1;
@@ -477,43 +513,43 @@ ATTR_ALWAYS_INLINE ATTR_ARTIFICIAL static inline void bf576_and_64(bf576_t* dst,
 }
 
 #if __has_builtin(__builtin_shufflevector)
-ATTR_CONST ATTR_ALWAYS_INLINE ATTR_ARTIFICIAL static inline bf576_t
-bf576_shift_right_64(bf576_t v1) {
-  bf576_t ret;
-  ret.inner[0] = __builtin_shufflevector(v1.inner[0], bf256_zero(), 4, 0, 1, 7);
-  ret.inner[1] = __builtin_shufflevector(v1.inner[1], bf256_zero(), 4, 0, 1, 7) |
-                 __builtin_shufflevector(v1.inner[0], bf256_zero(), 2, 5, 6, 7);
-  ret.inner[2] = __builtin_shufflevector(v1.inner[2], bf256_zero(), 4, 0, 1, 7) |
-                 __builtin_shufflevector(v1.inner[1], bf256_zero(), 2, 5, 6, 7);
-  return ret;
+ATTR_ALWAYS_INLINE ATTR_ARTIFICIAL static inline void bf576_shift_right_64(bf576_t* dst,
+                                                                           const bf576_t* src) {
+  bf576_t v1;
+  bf576_copy(&v1, src);
+  const bf256_t zero = {0};
+  dst->inner[0]      = __builtin_shufflevector(v1.inner[0], zero, 4, 0, 1, 7);
+  dst->inner[1]      = __builtin_shufflevector(v1.inner[1], zero, 4, 0, 1, 7) |
+                  __builtin_shufflevector(v1.inner[0], zero, 2, 5, 6, 7);
+  dst->inner[2] = __builtin_shufflevector(v1.inner[2], zero, 4, 0, 1, 7) |
+                  __builtin_shufflevector(v1.inner[1], zero, 2, 5, 6, 7);
 }
 #else
-ATTR_CONST ATTR_ALWAYS_INLINE ATTR_ARTIFICIAL static inline bf576_t
-bf576_shift_right_64(bf576_t v1) {
-  bf576_t ret;
-  ret.inner[0][0] = 0;
-  ret.inner[0][1] = v1.inner[0][0];
-  ret.inner[0][2] = v1.inner[0][1];
-  ret.inner[0][3] = 0;
-  ret.inner[1][0] = v1.inner[0][2];
-  ret.inner[1][1] = v1.inner[1][0];
-  ret.inner[1][2] = v1.inner[1][1];
-  ret.inner[1][3] = 0;
-  ret.inner[2][0] = v1.inner[1][2];
-  ret.inner[2][1] = v1.inner[2][0];
-  ret.inner[2][2] = v1.inner[2][1];
-  ret.inner[2][3] = 0;
-  return ret;
+ATTR_ALWAYS_INLINE ATTR_ARTIFICIAL static inline void bf576_shift_right_64(bf576_t* dst,
+                                                                           const bf576_t* src) {
+  bf576_t v1;
+  bf576_copy(&v1, src);
+  dst->inner[0][0] = 0;
+  dst->inner[0][1] = v1.inner[0][0];
+  dst->inner[0][2] = v1.inner[0][1];
+  dst->inner[0][3] = 0;
+  dst->inner[1][0] = v1.inner[0][2];
+  dst->inner[1][1] = v1.inner[1][0];
+  dst->inner[1][2] = v1.inner[1][1];
+  dst->inner[1][3] = 0;
+  dst->inner[2][0] = v1.inner[1][2];
+  dst->inner[2][1] = v1.inner[2][0];
+  dst->inner[2][2] = v1.inner[2][1];
+  dst->inner[2][3] = 0;
 }
 #endif
 
-ATTR_CONST
-static inline bf576_t bf576_shift_left_1(bf576_t value) {
-  const bf576_t rhs = bf576_shift_right_64(value);
-  for (unsigned int i = 0; i != ARRAY_SIZE(value.inner); ++i) {
-    value.inner[i] = (value.inner[i] << 1) | (rhs.inner[i] >> 63);
+static inline void bf576_shift_left_1(bf576_t* value) {
+  bf576_t rhs;
+  bf576_shift_right_64(&rhs, value);
+  for (unsigned int i = 0; i != ARRAY_SIZE(value->inner); ++i) {
+    value->inner[i] = (value->inner[i] << 1) | (rhs.inner[i] >> 63);
   }
-  return value;
 }
 
 ATTR_PURE ATTR_ALWAYS_INLINE static inline uint64_t bf576_bit_to_uint64_mask(const bf576_t* value,
@@ -529,11 +565,12 @@ ATTR_PURE ATTR_ALWAYS_INLINE static inline uint64_t bf576_bit_to_uint64_mask(con
 void bf576_mul_192_inplace(bf576_t* lhs, const bf192_t* rhs) {
   bf192_t mod;
   bf192_load(&mod, bf576_modulus_bytes);
-  bf576_t tmp = *lhs;
+  bf576_t tmp;
+  bf576_copy(&tmp, lhs);
   bf576_and_64(lhs, lhs, bf192_bit_to_uint64_mask(rhs, 0));
   for (unsigned int idx = 1; idx != 192; ++idx) {
     const uint64_t mask = bf576_bit_to_uint64_mask(&tmp, 576 - 1);
-    tmp                 = bf576_shift_left_1(tmp);
+    bf576_shift_left_1(&tmp);
     tmp.inner[0] ^= mod & mask;
 
     bf576_t tmp1;
@@ -551,42 +588,42 @@ ATTR_ALWAYS_INLINE static inline void bf768_and_64(bf768_t* dst, const bf768_t* 
 }
 
 #if __has_builtin(__builtin_shufflevector)
-ATTR_CONST ATTR_ALWAYS_INLINE ATTR_ARTIFICIAL static inline bf768_t
-bf768_shift_right_64(bf768_t v1) {
-  bf768_t ret;
-  ret.inner[0] = __builtin_shufflevector(v1.inner[0], bf256_zero(), 4, 0, 1, 2);
-  ret.inner[1] = __builtin_shufflevector(v1.inner[1], bf256_zero(), 4, 0, 1, 2) |
-                 __builtin_shufflevector(v1.inner[0], bf256_zero(), 3, 5, 6, 7);
-  ret.inner[2] = __builtin_shufflevector(v1.inner[2], bf256_zero(), 4, 0, 1, 2) |
-                 __builtin_shufflevector(v1.inner[1], bf256_zero(), 3, 5, 6, 7);
-  return ret;
+ATTR_ALWAYS_INLINE ATTR_ARTIFICIAL static inline void bf768_shift_right_64(bf768_t* dst,
+                                                                           const bf768_t* src) {
+  bf768_t v1;
+  bf768_copy(&v1, src);
+  const bf256_t zero = {0};
+  dst->inner[0]      = __builtin_shufflevector(v1.inner[0], zero, 4, 0, 1, 2);
+  dst->inner[1]      = __builtin_shufflevector(v1.inner[1], zero, 4, 0, 1, 2) |
+                  __builtin_shufflevector(v1.inner[0], zero, 3, 5, 6, 7);
+  dst->inner[2] = __builtin_shufflevector(v1.inner[2], zero, 4, 0, 1, 2) |
+                  __builtin_shufflevector(v1.inner[1], zero, 3, 5, 6, 7);
 }
 #else
-ATTR_CONST ATTR_ALWAYS_INLINE static inline bf768_t bf768_shift_right_64(bf768_t v1) {
-  bf768_t ret;
-  ret.inner[0][0] = 0;
-  ret.inner[0][1] = v1.inner[0][0];
-  ret.inner[0][2] = v1.inner[0][1];
-  ret.inner[0][3] = v1.inner[0][2];
-  ret.inner[1][0] = v1.inner[0][3];
-  ret.inner[1][1] = v1.inner[1][0];
-  ret.inner[1][2] = v1.inner[1][1];
-  ret.inner[1][3] = v1.inner[1][2];
-  ret.inner[2][0] = v1.inner[1][3];
-  ret.inner[2][1] = v1.inner[2][0];
-  ret.inner[2][2] = v1.inner[2][1];
-  ret.inner[2][3] = v1.inner[2][2];
-  return ret;
+ATTR_ALWAYS_INLINE static inline void bf768_shift_right_64(bf768_t* dst, const bf768_t* src) {
+  bf768_t v1;
+  bf768_copy(&v1, src);
+  dst->inner[0][0] = 0;
+  dst->inner[0][1] = v1.inner[0][0];
+  dst->inner[0][2] = v1.inner[0][1];
+  dst->inner[0][3] = v1.inner[0][2];
+  dst->inner[1][0] = v1.inner[0][3];
+  dst->inner[1][1] = v1.inner[1][0];
+  dst->inner[1][2] = v1.inner[1][1];
+  dst->inner[1][3] = v1.inner[1][2];
+  dst->inner[2][0] = v1.inner[1][3];
+  dst->inner[2][1] = v1.inner[2][0];
+  dst->inner[2][2] = v1.inner[2][1];
+  dst->inner[2][3] = v1.inner[2][2];
 }
 #endif
 
-ATTR_CONST
-static inline bf768_t bf768_shift_left_1(bf768_t value) {
-  bf768_t rhs = bf768_shift_right_64(value);
-  for (unsigned int i = 0; i != ARRAY_SIZE(value.inner); ++i) {
-    value.inner[i] = (value.inner[i] << 1) | (rhs.inner[i] >> 63);
+static inline void bf768_shift_left_1(bf768_t* value) {
+  bf768_t rhs;
+  bf768_shift_right_64(&rhs, value);
+  for (unsigned int i = 0; i != ARRAY_SIZE(value->inner); ++i) {
+    value->inner[i] = (value->inner[i] << 1) | (rhs.inner[i] >> 63);
   }
-  return value;
 }
 
 ATTR_PURE ATTR_ALWAYS_INLINE ATTR_ARTIFICIAL static inline uint64_t
@@ -602,11 +639,12 @@ bf768_bit_to_uint64_mask(const bf768_t* value, unsigned int bit) {
 void bf768_mul_256_inplace(bf768_t* lhs, const bf256_t* rhs) {
   bf256_t mod;
   bf256_load(&mod, bf768_modulus_bytes);
-  bf768_t tmp = *lhs;
+  bf768_t tmp;
+  bf768_copy(&tmp, lhs);
   bf768_and_64(lhs, lhs, bf256_bit_to_uint64_mask(rhs, 0));
   for (unsigned int idx = 1; idx != 256; ++idx) {
     const uint64_t mask = bf768_bit_to_uint64_mask(&tmp, 768 - 1);
-    tmp                 = bf768_shift_left_1(tmp);
+    bf768_shift_left_1(&tmp);
     tmp.inner[0] ^= mod & mask;
 
     bf768_t tmp1;

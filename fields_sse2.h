@@ -53,25 +53,24 @@ bf128_store(uint8_t* dst, const bf128_t* src) {
   _mm_storeu_si128((__m128i_u*)(dst + 0), src->values[0]);
 }
 
-ATTR_TARGET_SSE2 ATTR_CONST ATTR_ALWAYS_INLINE ATTR_ARTIFICIAL static inline bf128_t
-bf128_zero(void) {
-  bf128_t ret;
-  ret.values[0] = _mm_setzero_si128();
-  return ret;
+ATTR_TARGET_SSE2 ATTR_ALWAYS_INLINE ATTR_ARTIFICIAL static inline void
+bf128_copy(bf128_t* dst, const bf128_t* src) {
+  for (unsigned int i = 0; i != sizeof(dst->values) / sizeof(dst->values[0]); ++i) {
+    dst->values[i] = src->values[i];
+  }
 }
 
-ATTR_TARGET_SSE2 ATTR_CONST ATTR_ALWAYS_INLINE ATTR_ARTIFICIAL static inline bf128_t
-bf128_from_bit(uint8_t bit) {
-  bf128_t ret;
-  ret.values[0] = _mm_set_epi64x(0, bit & 1u);
-  return ret;
+ATTR_TARGET_SSE2 ATTR_ALWAYS_INLINE ATTR_ARTIFICIAL static inline void bf128_zero(bf128_t* dst) {
+  dst->values[0] = _mm_setzero_si128();
 }
 
-ATTR_TARGET_SSE2 ATTR_CONST ATTR_ALWAYS_INLINE ATTR_ARTIFICIAL static inline bf128_t
-bf128_one(void) {
-  bf128_t ret;
-  ret.values[0] = _mm_set_epi64x(0, 1);
-  return ret;
+ATTR_TARGET_SSE2 ATTR_ALWAYS_INLINE ATTR_ARTIFICIAL static inline void bf128_from_bit(bf128_t* dst,
+                                                                                      uint8_t bit) {
+  dst->values[0] = _mm_set_epi64x(0, bit & 1u);
+}
+
+ATTR_TARGET_SSE2 ATTR_ALWAYS_INLINE ATTR_ARTIFICIAL static inline void bf128_one(bf128_t* dst) {
+  dst->values[0] = _mm_set_epi64x(0, 1);
 }
 
 ATTR_TARGET_SSE2 ATTR_ALWAYS_INLINE ATTR_ARTIFICIAL static inline void
@@ -111,25 +110,27 @@ bf192_store(uint8_t* dst, const bf192_t* src) {
   _mm_storel_epi64((__m128i_u*)(dst + 16), src->values[1]);
 }
 
-ATTR_TARGET_SSE2 ATTR_CONST ATTR_ALWAYS_INLINE ATTR_ARTIFICIAL static inline bf192_t
-bf192_zero(void) {
-  bf192_t ret;
-  for (unsigned int i = 0; i != 2; ++i) {
-    ret.values[i] = _mm_setzero_si128();
+ATTR_TARGET_SSE2 ATTR_ALWAYS_INLINE ATTR_ARTIFICIAL static inline void
+bf192_copy(bf192_t* dst, const bf192_t* src) {
+  for (unsigned int i = 0; i != sizeof(dst->values) / sizeof(dst->values[0]); ++i) {
+    dst->values[i] = src->values[i];
   }
-  return ret;
 }
 
-ATTR_TARGET_SSE2 ATTR_CONST ATTR_ALWAYS_INLINE ATTR_ARTIFICIAL static inline bf192_t
-bf192_from_bit(uint8_t bit) {
-  bf192_t ret   = bf192_zero();
-  ret.values[0] = _mm_set_epi64x(0, bit & 1u);
-  return ret;
+ATTR_TARGET_SSE2 ATTR_ALWAYS_INLINE ATTR_ARTIFICIAL static inline void bf192_zero(bf192_t* dst) {
+  for (unsigned int i = 0; i != 2; ++i) {
+    dst->values[i] = _mm_setzero_si128();
+  }
 }
 
-ATTR_TARGET_SSE2 ATTR_CONST ATTR_ALWAYS_INLINE ATTR_ARTIFICIAL static inline bf192_t
-bf192_one(void) {
-  return bf192_from_bit(1);
+ATTR_TARGET_SSE2 ATTR_ALWAYS_INLINE ATTR_ARTIFICIAL static inline void bf192_from_bit(bf192_t* dst,
+                                                                                      uint8_t bit) {
+  bf192_zero(dst);
+  dst->values[0] = _mm_set_epi64x(0, bit & 1u);
+}
+
+ATTR_TARGET_SSE2 ATTR_ALWAYS_INLINE ATTR_ARTIFICIAL static inline void bf192_one(bf192_t* dst) {
+  bf192_from_bit(dst, 1);
 }
 
 ATTR_TARGET_SSE2 ATTR_ALWAYS_INLINE ATTR_ARTIFICIAL static inline void
@@ -173,26 +174,27 @@ bf256_store(uint8_t* dst, const bf256_t* src) {
   _mm_storeu_si128((__m128i_u*)(dst + 16), src->values[1]);
 }
 
-ATTR_TARGET_SSE2 ATTR_CONST ATTR_ALWAYS_INLINE ATTR_ARTIFICIAL static inline bf256_t
-bf256_zero(void) {
-  bf256_t ret;
-  for (unsigned int i = 0; i != 2; ++i) {
-    ret.values[i] = _mm_setzero_si128();
+ATTR_TARGET_SSE2 ATTR_ALWAYS_INLINE ATTR_ARTIFICIAL static inline void
+bf256_copy(bf256_t* dst, const bf256_t* src) {
+  for (unsigned int i = 0; i != sizeof(dst->values) / sizeof(dst->values[0]); ++i) {
+    dst->values[i] = src->values[i];
   }
-  return ret;
 }
 
-ATTR_TARGET_SSE2 ATTR_CONST ATTR_ALWAYS_INLINE ATTR_ARTIFICIAL static inline bf256_t
-bf256_from_bit(uint8_t bit) {
-  bf256_t ret;
-  ret.values[0] = _mm_set_epi64x(0, bit & 1u);
-  ret.values[1] = _mm_setzero_si128();
-  return ret;
+ATTR_TARGET_SSE2 ATTR_ALWAYS_INLINE ATTR_ARTIFICIAL static inline void bf256_zero(bf256_t* dst) {
+  for (unsigned int i = 0; i != 2; ++i) {
+    dst->values[i] = _mm_setzero_si128();
+  }
 }
 
-ATTR_TARGET_SSE2 ATTR_CONST ATTR_ALWAYS_INLINE ATTR_ARTIFICIAL static inline bf256_t
-bf256_one(void) {
-  return bf256_from_bit(1);
+ATTR_TARGET_SSE2 ATTR_ALWAYS_INLINE ATTR_ARTIFICIAL static inline void bf256_from_bit(bf256_t* dst,
+                                                                                      uint8_t bit) {
+  dst->values[0] = _mm_set_epi64x(0, bit & 1u);
+  dst->values[1] = _mm_setzero_si128();
+}
+
+ATTR_TARGET_SSE2 ATTR_ALWAYS_INLINE ATTR_ARTIFICIAL static inline void bf256_one(bf256_t* dst) {
+  bf256_from_bit(dst, 1);
 }
 
 ATTR_TARGET_SSE2 ATTR_ALWAYS_INLINE ATTR_ARTIFICIAL static inline void
@@ -238,13 +240,17 @@ bf384_store(uint8_t* dst, const bf384_t* src) {
   _mm_storeu_si128((__m128i_u*)(dst + 32), src->values[2]);
 }
 
-ATTR_TARGET_SSE2 ATTR_CONST ATTR_ALWAYS_INLINE ATTR_ARTIFICIAL static inline bf384_t
-bf384_zero(void) {
-  bf384_t ret;
-  for (unsigned int i = 0; i != 3; ++i) {
-    ret.values[i] = _mm_setzero_si128();
+ATTR_TARGET_SSE2 ATTR_ALWAYS_INLINE ATTR_ARTIFICIAL static inline void
+bf384_copy(bf384_t* dst, const bf384_t* src) {
+  for (unsigned int i = 0; i != sizeof(dst->values) / sizeof(dst->values[0]); ++i) {
+    dst->values[i] = src->values[i];
   }
-  return ret;
+}
+
+ATTR_TARGET_SSE2 ATTR_ALWAYS_INLINE ATTR_ARTIFICIAL static inline void bf384_zero(bf384_t* dst) {
+  for (unsigned int i = 0; i != 3; ++i) {
+    dst->values[i] = _mm_setzero_si128();
+  }
 }
 
 ATTR_TARGET_SSE2 ATTR_ALWAYS_INLINE ATTR_ARTIFICIAL static inline void
@@ -279,13 +285,17 @@ bf576_store(uint8_t* dst, const bf576_t* src) {
   _mm_storel_epi64((__m128i_u*)(dst + 64), src->values[4]);
 }
 
-ATTR_TARGET_SSE2 ATTR_CONST ATTR_ALWAYS_INLINE ATTR_ARTIFICIAL static inline bf576_t
-bf576_zero(void) {
-  bf576_t ret;
-  for (unsigned int i = 0; i != 5; ++i) {
-    ret.values[i] = _mm_setzero_si128();
+ATTR_TARGET_SSE2 ATTR_ALWAYS_INLINE ATTR_ARTIFICIAL static inline void
+bf576_copy(bf576_t* dst, const bf576_t* src) {
+  for (unsigned int i = 0; i != sizeof(dst->values) / sizeof(dst->values[0]); ++i) {
+    dst->values[i] = src->values[i];
   }
-  return ret;
+}
+
+ATTR_TARGET_SSE2 ATTR_ALWAYS_INLINE ATTR_ARTIFICIAL static inline void bf576_zero(bf576_t* dst) {
+  for (unsigned int i = 0; i != 5; ++i) {
+    dst->values[i] = _mm_setzero_si128();
+  }
 }
 
 ATTR_TARGET_SSE2 ATTR_ALWAYS_INLINE ATTR_ARTIFICIAL static inline void
@@ -322,13 +332,17 @@ bf768_store(uint8_t* dst, const bf768_t* src) {
   _mm_storeu_si128((__m128i_u*)(dst + 80), src->values[5]);
 }
 
-ATTR_TARGET_SSE2 ATTR_CONST ATTR_ALWAYS_INLINE ATTR_ARTIFICIAL static inline bf768_t
-bf768_zero(void) {
-  bf768_t ret;
-  for (unsigned int i = 0; i != 6; ++i) {
-    ret.values[i] = _mm_setzero_si128();
+ATTR_TARGET_SSE2 ATTR_ALWAYS_INLINE ATTR_ARTIFICIAL static inline void
+bf768_copy(bf768_t* dst, const bf768_t* src) {
+  for (unsigned int i = 0; i != sizeof(dst->values) / sizeof(dst->values[0]); ++i) {
+    dst->values[i] = src->values[i];
   }
-  return ret;
+}
+
+ATTR_TARGET_SSE2 ATTR_ALWAYS_INLINE ATTR_ARTIFICIAL static inline void bf768_zero(bf768_t* dst) {
+  for (unsigned int i = 0; i != 6; ++i) {
+    dst->values[i] = _mm_setzero_si128();
+  }
 }
 
 ATTR_TARGET_SSE2 ATTR_ALWAYS_INLINE ATTR_ARTIFICIAL static inline void

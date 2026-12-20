@@ -220,7 +220,7 @@ TARGET void bf128_square(bf128_t* dst, const bf128_t* lhs) {
 
 #if defined(FAEST_TESTS)
 TARGET void bf128_sum_poly(bf128_t* dst, const bf128_t* xs) {
-  *dst = xs[128 - 1];
+  bf128_copy(dst, &xs[128 - 1]);
   for (unsigned int i = 1; i != 128; ++i) {
     const __m128i value     = dst->values[0];
     const uint64_t overflow = bf_word128(value, 1) >> 63;
@@ -308,7 +308,7 @@ TARGET void bf192_square(bf192_t* dst, const bf192_t* lhs) {
 
 #if defined(FAEST_TESTS)
 TARGET void bf192_sum_poly(bf192_t* dst, const bf192_t* xs) {
-  *dst = xs[192 - 1];
+  bf192_copy(dst, &xs[192 - 1]);
   for (unsigned int i = 1; i != 192; ++i) {
     bf_shift_reduce(dst->values, 3, BF192_MODULUS, 1);
     bf192_add_inplace(dst, &xs[192 - 1 - i]);
@@ -385,7 +385,7 @@ TARGET void bf256_square(bf256_t* dst, const bf256_t* lhs) {
 
 #if defined(FAEST_TESTS)
 TARGET void bf256_sum_poly(bf256_t* dst, const bf256_t* xs) {
-  *dst = xs[256 - 1];
+  bf256_copy(dst, &xs[256 - 1]);
   for (unsigned int i = 1; i != 256; ++i) {
     bf_shift_reduce(dst->values, 4, BF256_MODULUS, 1);
     bf256_add_inplace(dst, &xs[256 - 1 - i]);

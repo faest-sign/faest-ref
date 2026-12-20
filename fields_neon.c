@@ -49,12 +49,10 @@ static inline uint64x2_t bf_square_spread(uint64x2_t value) {
 }
 
 // Expand each 64-bit polynomial limb into one 128-bit register.
-static inline bf256_t bf_square_expand(uint64x2_t value) {
+static inline void bf_square_expand(bf256_t* dst, uint64x2_t value) {
   const uint64x2_t upper = vshrq_n_u64(value, 32);
-  bf256_t square;
-  square.values[0] = bf_square_spread(vcombine_u64(vget_low_u64(value), vget_low_u64(upper)));
-  square.values[1] = bf_square_spread(vcombine_u64(vget_high_u64(value), vget_high_u64(upper)));
-  return square;
+  dst->values[0]         = bf_square_spread(vcombine_u64(vget_low_u64(value), vget_low_u64(upper)));
+  dst->values[1] = bf_square_spread(vcombine_u64(vget_high_u64(value), vget_high_u64(upper)));
 }
 
 static inline uint64x2_t bf_square_fold_7_2_1(uint64x2_t high) {
@@ -219,13 +217,14 @@ void bf128_mul_64_inplace(bf128_t* lhs, bf64_t rhs) {
 }
 
 void bf128_square(bf128_t* dst, const bf128_t* lhs) {
-  const bf256_t square = bf_square_expand(lhs->values[0]);
+  bf256_t square;
+  bf_square_expand(&square, lhs->values[0]);
   bf128_reduce(dst, square.values[0], square.values[1]);
 }
 
 #if defined(FAEST_TESTS)
 void bf128_sum_poly(bf128_t* dst, const bf128_t* xs) {
-  *dst = xs[128 - 1];
+  bf128_copy(dst, &xs[128 - 1]);
   for (unsigned int i = 1; i != 128; ++i) {
     bf_dbl(dst->values, 2, BF128_MODULUS);
     bf128_add_inplace(dst, &xs[128 - 1 - i]);
@@ -340,14 +339,16 @@ void bf192_mul_64_inplace(bf192_t* lhs, bf64_t rhs) {
 }
 
 void bf192_square(bf192_t* dst, const bf192_t* lhs) {
-  const bf256_t square0 = bf_square_expand(lhs->values[0]);
-  const bf256_t square1 = bf_square_expand(lhs->values[1]);
+  bf256_t square0;
+  bf_square_expand(&square0, lhs->values[0]);
+  bf256_t square1;
+  bf_square_expand(&square1, lhs->values[1]);
   bf192_reduce(dst, square0.values[0], square0.values[1], square1.values[0]);
 }
 
 #if defined(FAEST_TESTS)
 void bf192_sum_poly(bf192_t* dst, const bf192_t* xs) {
-  *dst = xs[192 - 1];
+  bf192_copy(dst, &xs[192 - 1]);
   for (unsigned int i = 1; i != 192; ++i) {
     bf_dbl(dst->values, 3, BF192_MODULUS);
     bf192_add_inplace(dst, &xs[192 - 1 - i]);
@@ -458,14 +459,16 @@ void bf256_mul_64_inplace(bf256_t* lhs, bf64_t rhs) {
 }
 
 void bf256_square(bf256_t* dst, const bf256_t* lhs) {
-  const bf256_t square0 = bf_square_expand(lhs->values[0]);
-  const bf256_t square1 = bf_square_expand(lhs->values[1]);
+  bf256_t square0;
+  bf_square_expand(&square0, lhs->values[0]);
+  bf256_t square1;
+  bf_square_expand(&square1, lhs->values[1]);
   bf256_reduce(dst, square0.values[0], square0.values[1], square1.values[0], square1.values[1]);
 }
 
 #if defined(FAEST_TESTS)
 void bf256_sum_poly(bf256_t* dst, const bf256_t* xs) {
-  *dst = xs[256 - 1];
+  bf256_copy(dst, &xs[256 - 1]);
   for (unsigned int i = 1; i != 256; ++i) {
     bf_dbl(dst->values, 4, BF256_MODULUS);
     bf256_add_inplace(dst, &xs[256 - 1 - i]);

@@ -13,8 +13,8 @@ void zk_hash_128_init(zk_hash_128_ctx* ctx, const uint8_t* sd) {
   const uint8_t* s = sd + 2 * BF128_NUM_BYTES;
   const uint8_t* t = sd + 3 * BF128_NUM_BYTES;
 
-  ctx->h0 = bf128_zero();
-  ctx->h1 = bf128_zero();
+  bf128_zero(&ctx->h0);
+  bf128_zero(&ctx->h1);
   bf128_load(&ctx->s, s);
   ctx->t  = bf64_load(t);
   ctx->sd = sd;
@@ -45,21 +45,21 @@ void zk_hash_128_7_init(zk_hash_128_7_ctx* ctx, const uint8_t* sd) {
   const uint8_t* s = sd + 2 * BF128_NUM_BYTES;
   const uint8_t* t = sd + 3 * BF128_NUM_BYTES;
 
-  ctx->h0[0] = bf128_zero();
-  ctx->h0[1] = bf128_zero();
-  ctx->h0[2] = bf128_zero();
-  ctx->h0[3] = bf128_zero();
-  ctx->h0[4] = bf128_zero();
-  ctx->h0[5] = bf128_zero();
-  ctx->h0[6] = bf128_zero();
+  bf128_zero(&ctx->h0[0]);
+  bf128_zero(&ctx->h0[1]);
+  bf128_zero(&ctx->h0[2]);
+  bf128_zero(&ctx->h0[3]);
+  bf128_zero(&ctx->h0[4]);
+  bf128_zero(&ctx->h0[5]);
+  bf128_zero(&ctx->h0[6]);
 
-  ctx->h1[0] = bf128_zero();
-  ctx->h1[1] = bf128_zero();
-  ctx->h1[2] = bf128_zero();
-  ctx->h1[3] = bf128_zero();
-  ctx->h1[4] = bf128_zero();
-  ctx->h1[5] = bf128_zero();
-  ctx->h1[6] = bf128_zero();
+  bf128_zero(&ctx->h1[0]);
+  bf128_zero(&ctx->h1[1]);
+  bf128_zero(&ctx->h1[2]);
+  bf128_zero(&ctx->h1[3]);
+  bf128_zero(&ctx->h1[4]);
+  bf128_zero(&ctx->h1[5]);
+  bf128_zero(&ctx->h1[6]);
 
   bf128_load(&ctx->s, s);
   ctx->t  = bf64_load(t);
@@ -117,8 +117,8 @@ void zk_hash_192_init(zk_hash_192_ctx* ctx, const uint8_t* sd) {
   const uint8_t* s = sd + 2 * BF192_NUM_BYTES;
   const uint8_t* t = sd + 3 * BF192_NUM_BYTES;
 
-  ctx->h0 = bf192_zero();
-  ctx->h1 = bf192_zero();
+  bf192_zero(&ctx->h0);
+  bf192_zero(&ctx->h1);
   bf192_load(&ctx->s, s);
   ctx->t  = bf64_load(t);
   ctx->sd = sd;
@@ -149,21 +149,21 @@ void zk_hash_192_7_init(zk_hash_192_7_ctx* ctx, const uint8_t* sd) {
   const uint8_t* s = sd + 2 * BF192_NUM_BYTES;
   const uint8_t* t = sd + 3 * BF192_NUM_BYTES;
 
-  ctx->h0[0] = bf192_zero();
-  ctx->h0[1] = bf192_zero();
-  ctx->h0[2] = bf192_zero();
-  ctx->h0[3] = bf192_zero();
-  ctx->h0[4] = bf192_zero();
-  ctx->h0[5] = bf192_zero();
-  ctx->h0[6] = bf192_zero();
+  bf192_zero(&ctx->h0[0]);
+  bf192_zero(&ctx->h0[1]);
+  bf192_zero(&ctx->h0[2]);
+  bf192_zero(&ctx->h0[3]);
+  bf192_zero(&ctx->h0[4]);
+  bf192_zero(&ctx->h0[5]);
+  bf192_zero(&ctx->h0[6]);
 
-  ctx->h1[0] = bf192_zero();
-  ctx->h1[1] = bf192_zero();
-  ctx->h1[2] = bf192_zero();
-  ctx->h1[3] = bf192_zero();
-  ctx->h1[4] = bf192_zero();
-  ctx->h1[5] = bf192_zero();
-  ctx->h1[6] = bf192_zero();
+  bf192_zero(&ctx->h1[0]);
+  bf192_zero(&ctx->h1[1]);
+  bf192_zero(&ctx->h1[2]);
+  bf192_zero(&ctx->h1[3]);
+  bf192_zero(&ctx->h1[4]);
+  bf192_zero(&ctx->h1[5]);
+  bf192_zero(&ctx->h1[6]);
 
   bf192_load(&ctx->s, s);
   ctx->t  = bf64_load(t);
@@ -221,8 +221,8 @@ void zk_hash_256_init(zk_hash_256_ctx* ctx, const uint8_t* sd) {
   const uint8_t* s = sd + 2 * BF256_NUM_BYTES;
   const uint8_t* t = sd + 3 * BF256_NUM_BYTES;
 
-  ctx->h0 = bf256_zero();
-  ctx->h1 = bf256_zero();
+  bf256_zero(&ctx->h0);
+  bf256_zero(&ctx->h1);
   bf256_load(&ctx->s, s);
   ctx->t  = bf64_load(t);
   ctx->sd = sd;
@@ -253,21 +253,21 @@ void zk_hash_256_7_init(zk_hash_256_7_ctx* ctx, const uint8_t* sd) {
   const uint8_t* s = sd + 2 * BF256_NUM_BYTES;
   const uint8_t* t = sd + 3 * BF256_NUM_BYTES;
 
-  ctx->h0[0] = bf256_zero();
-  ctx->h0[1] = bf256_zero();
-  ctx->h0[2] = bf256_zero();
-  ctx->h0[3] = bf256_zero();
-  ctx->h0[4] = bf256_zero();
-  ctx->h0[5] = bf256_zero();
-  ctx->h0[6] = bf256_zero();
+  bf256_zero(&ctx->h0[0]);
+  bf256_zero(&ctx->h0[1]);
+  bf256_zero(&ctx->h0[2]);
+  bf256_zero(&ctx->h0[3]);
+  bf256_zero(&ctx->h0[4]);
+  bf256_zero(&ctx->h0[5]);
+  bf256_zero(&ctx->h0[6]);
 
-  ctx->h1[0] = bf256_zero();
-  ctx->h1[1] = bf256_zero();
-  ctx->h1[2] = bf256_zero();
-  ctx->h1[3] = bf256_zero();
-  ctx->h1[4] = bf256_zero();
-  ctx->h1[5] = bf256_zero();
-  ctx->h1[6] = bf256_zero();
+  bf256_zero(&ctx->h1[0]);
+  bf256_zero(&ctx->h1[1]);
+  bf256_zero(&ctx->h1[2]);
+  bf256_zero(&ctx->h1[3]);
+  bf256_zero(&ctx->h1[4]);
+  bf256_zero(&ctx->h1[5]);
+  bf256_zero(&ctx->h1[6]);
 
   bf256_load(&ctx->s, s);
   ctx->t  = bf64_load(t);

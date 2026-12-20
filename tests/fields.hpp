@@ -47,58 +47,71 @@ namespace {
   public:
     typedef std::array<uint8_t, BF128_NUM_BYTES> bytes;
 
-    TARGET bf128() : value{0} {}
-    TARGET bf128(const bf128_t& v) : value{v} {}
+    TARGET bf128() {
+      bf128_zero(&value);
+    }
+    TARGET bf128(const bf128_t& v) {
+      bf128_copy(&value, &v);
+    }
     TARGET bf128(const bytes& b) {
       bf128_load(&value, b.data());
     }
-    TARGET bf128(const bf128& other) : value(other.value) {}
+    TARGET bf128(const bf128& other) {
+      bf128_copy(&value, &other.value);
+    }
 
-    TARGET bf128& operator=(const bf128&) = default;
+    TARGET bf128& operator=(const bf128& other) {
+      bf128_copy(&value, &other.value);
+      return *this;
+    }
 
-    TARGET bf128& operator+=(bf128 other) {
+    TARGET bf128& operator+=(const bf128& other) {
       bf128_add_inplace(&value, &other.value);
       return *this;
     }
 
-    TARGET bf128& operator-=(bf128 other) {
+    TARGET bf128& operator-=(const bf128& other) {
       return *this += other;
     }
 
-    TARGET bf128& operator*=(bf128 other) {
-      bf128_mul_inplace(&value, &other.value);
+    TARGET bf128& operator*=(const bf128& other) {
+      if (this == &other) {
+        bf128_square(&value, &value);
+      } else {
+        bf128_mul_inplace(&value, &other.value);
+      }
       return *this;
     }
 
-    TARGET bf128 operator+(bf128 other) const {
-      bf128_t v;
-      bf128_add(&v, &value, &other.value);
-      return {v};
+    TARGET bf128 operator+(const bf128& other) const {
+      bf128 ret;
+      bf128_add(&ret.value, &value, &other.value);
+      return ret;
     }
 
-    TARGET bf128 operator-(bf128 other) const {
+    TARGET bf128 operator-(const bf128& other) const {
       return *this + other;
     }
 
-    TARGET bf128 operator*(bf128 other) const {
-      bf128_t v;
-      bf128_mul(&v, &value, &other.value);
-      return {v};
+    TARGET bf128 operator*(const bf128& other) const {
+      bf128 ret;
+      bf128_mul(&ret.value, &value, &other.value);
+      return ret;
     }
 
     TARGET bf128 operator*(bf64 other) const {
-      auto ret = value;
-      bf128_mul_64_inplace(&ret, other.as_internal());
-      return {ret};
+      bf128 ret(*this);
+      bf128_mul_64_inplace(&ret.value, other.as_internal());
+      return ret;
     }
 
     TARGET bf128 operator*(uint8_t bit) const {
-      bf128_t v;
-      bf128_mul_bit(&v, &value, bit);
-      return {v};
+      bf128 ret;
+      bf128_mul_bit(&ret.value, &value, bit);
+      return ret;
     }
 
-    TARGET bool operator==(bf128 other) const {
+    TARGET bool operator==(const bf128& other) const {
       return as_uint8() == other.as_uint8();
     }
 
@@ -117,6 +130,10 @@ namespace {
 
     TARGET const bf128_t& as_internal() const {
       return value;
+    }
+
+    TARGET void copy_to(bf128_t* dst) const {
+      bf128_copy(dst, &value);
     }
 
     TARGET bytes as_uint8() const {
@@ -144,15 +161,21 @@ namespace {
     }
 
     TARGET static bf128 zero() {
-      return bf128_zero();
+      bf128 r;
+      bf128_zero(&r.value);
+      return r;
     }
 
     TARGET static bf128 from_bit(uint8_t bit) {
-      return bf128_from_bit(bit);
+      bf128 r;
+      bf128_from_bit(&r.value, bit);
+      return r;
     }
 
     TARGET static bf128 one() {
-      return bf128_one();
+      bf128 r;
+      bf128_one(&r.value);
+      return r;
     }
 
     TARGET static bf128 byte_combine(const bf128_t* x) {
@@ -186,7 +209,7 @@ namespace {
     }
   };
 
-  TARGET static inline std::ostream& operator<<(std::ostream& stream, bf128 v) {
+  TARGET static inline std::ostream& operator<<(std::ostream& stream, const bf128& v) {
     const auto data = v.as_uint8();
     std::ostringstream formatted;
     formatted << std::hex << std::setfill('0');
@@ -203,58 +226,71 @@ namespace {
   public:
     typedef std::array<uint8_t, BF192_NUM_BYTES> bytes;
 
-    TARGET bf192() : value{0} {}
-    TARGET bf192(const bf192_t& v) : value{v} {}
+    TARGET bf192() {
+      bf192_zero(&value);
+    }
+    TARGET bf192(const bf192_t& v) {
+      bf192_copy(&value, &v);
+    }
     TARGET bf192(const bytes& b) {
       bf192_load(&value, b.data());
     }
-    TARGET bf192(const bf192& other) : value(other.value) {}
+    TARGET bf192(const bf192& other) {
+      bf192_copy(&value, &other.value);
+    }
 
-    TARGET bf192& operator=(const bf192&) = default;
+    TARGET bf192& operator=(const bf192& other) {
+      bf192_copy(&value, &other.value);
+      return *this;
+    }
 
-    TARGET bf192& operator+=(bf192 other) {
+    TARGET bf192& operator+=(const bf192& other) {
       bf192_add_inplace(&value, &other.value);
       return *this;
     }
 
-    TARGET bf192& operator-=(bf192 other) {
+    TARGET bf192& operator-=(const bf192& other) {
       return *this += other;
     }
 
-    TARGET bf192& operator*=(bf192 other) {
-      bf192_mul_inplace(&value, &other.value);
+    TARGET bf192& operator*=(const bf192& other) {
+      if (this == &other) {
+        bf192_square(&value, &value);
+      } else {
+        bf192_mul_inplace(&value, &other.value);
+      }
       return *this;
     }
 
-    TARGET bf192 operator+(bf192 other) const {
-      bf192_t v;
-      bf192_add(&v, &value, &other.value);
-      return {v};
+    TARGET bf192 operator+(const bf192& other) const {
+      bf192 ret;
+      bf192_add(&ret.value, &value, &other.value);
+      return ret;
     }
 
-    TARGET bf192 operator-(bf192 other) const {
+    TARGET bf192 operator-(const bf192& other) const {
       return *this + other;
     }
 
-    TARGET bf192 operator*(bf192 other) const {
-      bf192_t v;
-      bf192_mul(&v, &value, &other.value);
-      return {v};
+    TARGET bf192 operator*(const bf192& other) const {
+      bf192 ret;
+      bf192_mul(&ret.value, &value, &other.value);
+      return ret;
     }
 
     TARGET bf192 operator*(bf64 other) const {
-      auto ret = value;
-      bf192_mul_64_inplace(&ret, other.as_internal());
-      return {ret};
+      bf192 ret(*this);
+      bf192_mul_64_inplace(&ret.value, other.as_internal());
+      return ret;
     }
 
     TARGET bf192 operator*(uint8_t bit) const {
-      bf192_t v;
-      bf192_mul_bit(&v, &value, bit);
-      return {v};
+      bf192 ret;
+      bf192_mul_bit(&ret.value, &value, bit);
+      return ret;
     }
 
-    TARGET bool operator==(bf192 other) const {
+    TARGET bool operator==(const bf192& other) const {
       return as_uint8() == other.as_uint8();
     }
 
@@ -273,6 +309,10 @@ namespace {
 
     TARGET const bf192_t& as_internal() const {
       return value;
+    }
+
+    TARGET void copy_to(bf192_t* dst) const {
+      bf192_copy(dst, &value);
     }
 
     TARGET bytes as_uint8() const {
@@ -300,15 +340,21 @@ namespace {
     }
 
     TARGET static bf192 zero() {
-      return bf192_zero();
+      bf192 r;
+      bf192_zero(&r.value);
+      return r;
     }
 
     TARGET static bf192 from_bit(uint8_t bit) {
-      return bf192_from_bit(bit);
+      bf192 r;
+      bf192_from_bit(&r.value, bit);
+      return r;
     }
 
     TARGET static bf192 one() {
-      return bf192_one();
+      bf192 r;
+      bf192_one(&r.value);
+      return r;
     }
 
     TARGET static bf192 byte_combine(const bf192_t* x) {
@@ -342,7 +388,7 @@ namespace {
     }
   };
 
-  TARGET static inline std::ostream& operator<<(std::ostream& stream, bf192 v) {
+  TARGET static inline std::ostream& operator<<(std::ostream& stream, const bf192& v) {
     const auto data = v.as_uint8();
     std::ostringstream formatted;
     formatted << std::hex << std::setfill('0');
@@ -359,58 +405,71 @@ namespace {
   public:
     typedef std::array<uint8_t, BF256_NUM_BYTES> bytes;
 
-    TARGET bf256() : value{0} {}
-    TARGET bf256(const bf256_t& v) : value{v} {}
+    TARGET bf256() {
+      bf256_zero(&value);
+    }
+    TARGET bf256(const bf256_t& v) {
+      bf256_copy(&value, &v);
+    }
     TARGET bf256(const bytes& b) {
       bf256_load(&value, b.data());
     }
-    TARGET bf256(const bf256& other) : value(other.value) {}
+    TARGET bf256(const bf256& other) {
+      bf256_copy(&value, &other.value);
+    }
 
-    TARGET bf256& operator=(const bf256&) = default;
+    TARGET bf256& operator=(const bf256& other) {
+      bf256_copy(&value, &other.value);
+      return *this;
+    }
 
-    TARGET bf256& operator+=(bf256 other) {
+    TARGET bf256& operator+=(const bf256& other) {
       bf256_add_inplace(&value, &other.value);
       return *this;
     }
 
-    TARGET bf256& operator-=(bf256 other) {
+    TARGET bf256& operator-=(const bf256& other) {
       return *this += other;
     }
 
-    TARGET bf256& operator*=(bf256 other) {
-      bf256_mul_inplace(&value, &other.value);
+    TARGET bf256& operator*=(const bf256& other) {
+      if (this == &other) {
+        bf256_square(&value, &value);
+      } else {
+        bf256_mul_inplace(&value, &other.value);
+      }
       return *this;
     }
 
-    TARGET bf256 operator+(bf256 other) const {
-      bf256_t v;
-      bf256_add(&v, &value, &other.value);
-      return {v};
+    TARGET bf256 operator+(const bf256& other) const {
+      bf256 ret;
+      bf256_add(&ret.value, &value, &other.value);
+      return ret;
     }
 
-    TARGET bf256 operator-(bf256 other) const {
+    TARGET bf256 operator-(const bf256& other) const {
       return *this + other;
     }
 
-    TARGET bf256 operator*(bf256 other) const {
-      bf256_t v;
-      bf256_mul(&v, &value, &other.value);
-      return {v};
+    TARGET bf256 operator*(const bf256& other) const {
+      bf256 ret;
+      bf256_mul(&ret.value, &value, &other.value);
+      return ret;
     }
 
     TARGET bf256 operator*(bf64 other) const {
-      auto ret = value;
-      bf256_mul_64_inplace(&ret, other.as_internal());
-      return {ret};
+      bf256 ret(*this);
+      bf256_mul_64_inplace(&ret.value, other.as_internal());
+      return ret;
     }
 
     TARGET bf256 operator*(uint8_t bit) const {
-      bf256_t v;
-      bf256_mul_bit(&v, &value, bit);
-      return {v};
+      bf256 ret;
+      bf256_mul_bit(&ret.value, &value, bit);
+      return ret;
     }
 
-    TARGET bool operator==(bf256 other) const {
+    TARGET bool operator==(const bf256& other) const {
       return as_uint8() == other.as_uint8();
     }
 
@@ -429,6 +488,10 @@ namespace {
 
     TARGET const bf256_t& as_internal() const {
       return value;
+    }
+
+    TARGET void copy_to(bf256_t* dst) const {
+      bf256_copy(dst, &value);
     }
 
     TARGET bytes as_uint8() const {
@@ -456,15 +519,21 @@ namespace {
     }
 
     TARGET static bf256 zero() {
-      return bf256_zero();
+      bf256 r;
+      bf256_zero(&r.value);
+      return r;
     }
 
     TARGET static bf256 from_bit(uint8_t bit) {
-      return bf256_from_bit(bit);
+      bf256 r;
+      bf256_from_bit(&r.value, bit);
+      return r;
     }
 
     TARGET static bf256 one() {
-      return bf256_one();
+      bf256 r;
+      bf256_one(&r.value);
+      return r;
     }
 
     TARGET static bf256 byte_combine(const bf256_t* x) {
@@ -498,7 +567,7 @@ namespace {
     }
   };
 
-  TARGET static inline std::ostream& operator<<(std::ostream& stream, bf256 v) {
+  TARGET static inline std::ostream& operator<<(std::ostream& stream, const bf256& v) {
     const auto data = v.as_uint8();
     std::ostringstream formatted;
     formatted << std::hex << std::setfill('0');

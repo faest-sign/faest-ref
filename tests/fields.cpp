@@ -242,7 +242,7 @@ namespace fields {
 
     bf128_t all_zeroes[8];
     for (auto& x : all_zeroes) {
-      x = bf128::zero().as_internal();
+      bf128::zero().copy_to(&x);
     }
     CHECK(bf128::byte_combine(all_zeroes) == bf128::zero());
   }
@@ -266,7 +266,7 @@ namespace fields {
 
     bf192_t all_zeroes[8];
     for (auto& x : all_zeroes) {
-      x = bf192::zero().as_internal();
+      bf192::zero().copy_to(&x);
     }
     CHECK(bf192::byte_combine(all_zeroes) == bf192::zero());
   }
@@ -290,7 +290,7 @@ namespace fields {
 
     bf256_t all_zeroes[8];
     for (auto& x : all_zeroes) {
-      x = bf256::zero().as_internal();
+      bf256::zero().copy_to(&x);
     }
     CHECK(bf256::byte_combine(all_zeroes) == bf256::zero());
   }
@@ -318,7 +318,7 @@ namespace fields {
         bf128::bytes tmp;
         std::copy(inputs.data() + (index * 8 + bit) * 16,
                   inputs.data() + (index * 8 + bit + 1) * 16, tmp.begin());
-        polys[bit] = bf128(tmp).as_internal();
+        bf128(tmp).copy_to(&polys[bit]);
       }
 
       bf128::bytes out;
@@ -339,7 +339,7 @@ namespace fields {
         bf192::bytes tmp;
         std::copy(inputs.data() + (index * 8 + bit) * 24,
                   inputs.data() + (index * 8 + bit + 1) * 24, tmp.begin());
-        polys[bit] = bf192(tmp).as_internal();
+        bf192(tmp).copy_to(&polys[bit]);
       }
 
       bf192::bytes out;
@@ -360,7 +360,7 @@ namespace fields {
         bf256::bytes tmp;
         std::copy(inputs.data() + (index * 8 + bit) * 32,
                   inputs.data() + (index * 8 + bit + 1) * 32, tmp.begin());
-        polys[bit] = bf256(tmp).as_internal();
+        bf256(tmp).copy_to(&polys[bit]);
       }
 
       bf256::bytes out;
@@ -374,14 +374,14 @@ namespace fields {
   FAEST_FIELD_TEST_CASE("fields/test_bf128_sum_poly_invariants", "fields") {
     bf128_t polys[128];
     for (size_t bit = 0; bit < 128; ++bit) {
-      polys[bit] = bf128::zero().as_internal();
+      bf128::zero().copy_to(&polys[bit]);
     }
 
     bf128 sum = bf128::sum_poly(polys);
     CHECK(sum == bf128::zero());
 
     for (size_t bit = 0; bit < 128; ++bit) {
-      polys[bit] = bf128::one().as_internal();
+      bf128::one().copy_to(&polys[bit]);
     }
 
     bf128::bytes all_ones;
@@ -394,14 +394,14 @@ namespace fields {
   FAEST_FIELD_TEST_CASE("fields/test_bf192_sum_poly_invariants", "fields") {
     bf192_t polys[192];
     for (size_t bit = 0; bit < 192; ++bit) {
-      polys[bit] = bf192::zero().as_internal();
+      bf192::zero().copy_to(&polys[bit]);
     }
 
     bf192 sum = bf192::sum_poly(polys);
     CHECK(sum == bf192::zero());
 
     for (size_t bit = 0; bit < 192; ++bit) {
-      polys[bit] = bf192::one().as_internal();
+      bf192::one().copy_to(&polys[bit]);
     }
 
     bf192::bytes all_ones;
@@ -414,14 +414,14 @@ namespace fields {
   FAEST_FIELD_TEST_CASE("fields/test_bf256_sum_poly_invariants", "fields") {
     bf256_t polys[256];
     for (size_t bit = 0; bit < 256; ++bit) {
-      polys[bit] = bf256::zero().as_internal();
+      bf256::zero().copy_to(&polys[bit]);
     }
 
     bf256 sum = bf256::sum_poly(polys);
     CHECK(sum == bf256::zero());
 
     for (size_t bit = 0; bit < 256; ++bit) {
-      polys[bit] = bf256::one().as_internal();
+      bf256::one().copy_to(&polys[bit]);
     }
 
     bf256::bytes all_ones;
@@ -439,7 +439,7 @@ namespace fields {
     for (size_t bit = 0; bit < 128; ++bit) {
       bf128::bytes tmp;
       std::copy(inputs.data() + bit * 16, inputs.data() + (bit + 1) * 16, tmp.begin());
-      polys[bit] = bf128(tmp).as_internal();
+      bf128(tmp).copy_to(&polys[bit]);
     }
 
     bf128 sum = bf128::sum_poly(polys);
@@ -452,7 +452,7 @@ namespace fields {
 
     bf128_t bf_bits[sizeof(bf128::bytes) * 8];
     for (unsigned int i = 0; i != sizeof(bf128::bytes) * 8; ++i) {
-      bf_bits[i] = bf128::from_bit(ptr_get_bit(bits.data(), i)).as_internal();
+      bf128::from_bit(ptr_get_bit(bits.data(), i)).copy_to(&bf_bits[i]);
     }
 
     bf128 sum   = bf128::sum_poly_bits(bits.data());
@@ -471,7 +471,7 @@ namespace fields {
       bf192::bytes tmp;
       std::copy(inputs.data() + reduced_bit * 24, inputs.data() + (reduced_bit + 1) * 24,
                 tmp.begin());
-      polys[bit] = bf192(tmp).as_internal();
+      bf192(tmp).copy_to(&polys[bit]);
     }
 
     bf192 sum = bf192::sum_poly(polys);
@@ -484,7 +484,7 @@ namespace fields {
 
     bf192_t bf_bits[sizeof(bf192::bytes) * 8];
     for (unsigned int i = 0; i != sizeof(bf192::bytes) * 8; ++i) {
-      bf_bits[i] = bf192::from_bit(ptr_get_bit(bits.data(), i)).as_internal();
+      bf192::from_bit(ptr_get_bit(bits.data(), i)).copy_to(&bf_bits[i]);
     }
 
     bf192 sum   = bf192::sum_poly_bits(bits.data());
@@ -503,7 +503,7 @@ namespace fields {
       bf256::bytes tmp;
       std::copy(inputs.data() + reduced_bit * 32, inputs.data() + (reduced_bit + 1) * 32,
                 tmp.begin());
-      polys[bit] = bf256(tmp).as_internal();
+      bf256(tmp).copy_to(&polys[bit]);
     }
 
     bf256 sum = bf256::sum_poly(polys);
@@ -516,7 +516,7 @@ namespace fields {
 
     bf256_t bf_bits[sizeof(bf256::bytes) * 8];
     for (unsigned int i = 0; i != sizeof(bf256::bytes) * 8; ++i) {
-      bf_bits[i] = bf256::from_bit(ptr_get_bit(bits.data(), i)).as_internal();
+      bf256::from_bit(ptr_get_bit(bits.data(), i)).copy_to(&bf_bits[i]);
     }
 
     bf256 sum   = bf256::sum_poly_bits(bits.data());
@@ -527,7 +527,7 @@ namespace fields {
   FAEST_FIELD_TEST_CASE("fields/test_bf128_sq_bit", "fields") {
     bf128_t in[8], out[8];
     for (auto& v : in) {
-      v = bf128::random().as_internal();
+      bf128::random().copy_to(&v);
     }
 
     bf128_sq_bit(out, in);
@@ -545,7 +545,7 @@ namespace fields {
   FAEST_FIELD_TEST_CASE("fields/test_bf192_sq_bit", "fields") {
     bf192_t in[8], out[8];
     for (auto& v : in) {
-      v = bf192::random().as_internal();
+      bf192::random().copy_to(&v);
     }
 
     bf192_sq_bit(out, in);
@@ -563,7 +563,7 @@ namespace fields {
   FAEST_FIELD_TEST_CASE("fields/test_bf256_sq_bit", "fields") {
     bf256_t in[8], out[8];
     for (auto& v : in) {
-      v = bf256::random().as_internal();
+      bf256::random().copy_to(&v);
     }
 
     bf256_sq_bit(out, in);

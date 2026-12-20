@@ -268,8 +268,8 @@ namespace test_aes_prove {
       bf256_t* bf_u_bits = (bf256_t*)malloc(2 * lambda * sizeof(bf256_t));
 
       for (unsigned int bit_i = 0; bit_i < 2 * lambda; bit_i++) {
-        u_bits[bit_i]    = (u[(ell + bit_i) / 8] >> (ell + bit_i) % 8) & 1;
-        bf_u_bits[bit_i] = bf256_from_bit(u_bits[bit_i]);
+        u_bits[bit_i] = (u[(ell + bit_i) / 8] >> (ell + bit_i) % 8) & 1;
+        bf256_from_bit(&bf_u_bits[bit_i], u_bits[bit_i]);
       }
       bf256_t q_star_0    = bf256_sum_poly(q + ell);
       bf256_t bf_u_star_0 = bf256_sum_poly(bf_u_bits);
@@ -417,8 +417,8 @@ namespace test_aes_prove {
       bf192_t* bf_u_bits = (bf192_t*)malloc(2 * lambda * sizeof(bf192_t));
 
       for (unsigned int bit_i = 0; bit_i < 2 * lambda; bit_i++) {
-        u_bits[bit_i]    = (u[(ell + bit_i) / 8] >> (ell + bit_i) % 8) & 1;
-        bf_u_bits[bit_i] = bf192_from_bit(u_bits[bit_i]);
+        u_bits[bit_i] = (u[(ell + bit_i) / 8] >> (ell + bit_i) % 8) & 1;
+        bf192_from_bit(&bf_u_bits[bit_i], u_bits[bit_i]);
       }
       bf192_t q_star_0    = bf192_sum_poly(q + ell);
       bf192_t bf_u_star_0 = bf192_sum_poly(bf_u_bits);
@@ -613,8 +613,8 @@ namespace test_aes_prove {
       bf128_t* bf_u_bits = (bf128_t*)malloc(2 * lambda * sizeof(bf128_t));
 
       for (unsigned int bit_i = 0; bit_i < 2 * lambda; bit_i++) {
-        u_bits[bit_i]    = (u[(ell + bit_i) / 8] >> (ell + bit_i) % 8) & 1;
-        bf_u_bits[bit_i] = bf128_from_bit(u_bits[bit_i]);
+        u_bits[bit_i] = (u[(ell + bit_i) / 8] >> (ell + bit_i) % 8) & 1;
+        bf128_from_bit(&bf_u_bits[bit_i], u_bits[bit_i]);
       }
       // verifier Delta, q_star
       // printf("delta\n");

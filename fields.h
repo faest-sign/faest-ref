@@ -94,7 +94,7 @@ ATTR_CONST uint8_t bits_sq(uint8_t x);
 // GF(2^128) implementation
 
 #if defined(FAEST_TESTS)
-ATTR_PURE bf128_t bf128_get_alpha(unsigned int idx);
+void bf128_get_alpha(bf128_t* dst, unsigned int idx);
 #endif
 void bf128_byte_combine(bf128_t* dst, const bf128_t* x);
 void bf128_byte_combine_bits(bf128_t* dst, uint8_t x);
@@ -110,7 +110,7 @@ void bf128_sum_poly_bits(bf128_t* dst, const uint8_t* xs);
 // GF(2^192) implemenation
 
 #if defined(FAEST_TESTS)
-ATTR_PURE bf192_t bf192_get_alpha(unsigned int idx);
+void bf192_get_alpha(bf192_t* dst, unsigned int idx);
 #endif
 void bf192_byte_combine(bf192_t* dst, const bf192_t* x);
 void bf192_byte_combine_bits(bf192_t* dst, uint8_t x);
@@ -126,7 +126,7 @@ void bf192_sum_poly_bits(bf192_t* dst, const uint8_t* xs);
 // GF(2^256) implementation
 
 #if defined(FAEST_TESTS)
-ATTR_PURE bf256_t bf256_get_alpha(unsigned int idx);
+void bf256_get_alpha(bf256_t* dst, unsigned int idx);
 #endif
 void bf256_byte_combine(bf256_t* dst, const bf256_t* x);
 void bf256_byte_combine_bits(bf256_t* dst, uint8_t x);

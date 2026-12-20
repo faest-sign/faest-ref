@@ -65,25 +65,23 @@ ATTR_ALWAYS_INLINE ATTR_ARTIFICIAL static inline void bf128_store(uint8_t* dst,
 #endif
 }
 
-ATTR_CONST ATTR_ALWAYS_INLINE ATTR_ARTIFICIAL static inline bf128_t bf128_from_bit(uint8_t bit) {
+ATTR_ALWAYS_INLINE ATTR_ARTIFICIAL static inline void bf128_copy(bf128_t* dst, const bf128_t* src) {
+  *dst = *src;
+}
+
+ATTR_ALWAYS_INLINE ATTR_ARTIFICIAL static inline void bf128_from_bit(bf128_t* dst, uint8_t bit) {
   const uint8_t bytes[BF128_NUM_BYTES] = {(uint8_t)(bit & 1u)};
-  bf128_t ret;
-  bf128_load(&ret, bytes);
-  return ret;
+  bf128_load(dst, bytes);
 }
 
-ATTR_CONST ATTR_ALWAYS_INLINE ATTR_ARTIFICIAL static inline bf128_t bf128_zero(void) {
+ATTR_ALWAYS_INLINE ATTR_ARTIFICIAL static inline void bf128_zero(bf128_t* dst) {
   static const uint8_t bytes[BF128_NUM_BYTES] = {0};
-  bf128_t ret;
-  bf128_load(&ret, bytes);
-  return ret;
+  bf128_load(dst, bytes);
 }
 
-ATTR_CONST ATTR_ALWAYS_INLINE ATTR_ARTIFICIAL static inline bf128_t bf128_one(void) {
+ATTR_ALWAYS_INLINE ATTR_ARTIFICIAL static inline void bf128_one(bf128_t* dst) {
   static const uint8_t bytes[BF128_NUM_BYTES] = {1};
-  bf128_t ret;
-  bf128_load(&ret, bytes);
-  return ret;
+  bf128_load(dst, bytes);
 }
 
 ATTR_ALWAYS_INLINE ATTR_ARTIFICIAL static inline void bf128_add(bf128_t* dst, const bf128_t* lhs,
@@ -133,25 +131,23 @@ ATTR_ALWAYS_INLINE ATTR_ARTIFICIAL static inline void bf192_store(uint8_t* dst,
 #endif
 }
 
-ATTR_CONST ATTR_ALWAYS_INLINE ATTR_ARTIFICIAL static inline bf192_t bf192_from_bit(uint8_t bit) {
+ATTR_ALWAYS_INLINE ATTR_ARTIFICIAL static inline void bf192_copy(bf192_t* dst, const bf192_t* src) {
+  *dst = *src;
+}
+
+ATTR_ALWAYS_INLINE ATTR_ARTIFICIAL static inline void bf192_from_bit(bf192_t* dst, uint8_t bit) {
   const uint8_t bytes[BF192_NUM_BYTES] = {(uint8_t)(bit & 1u)};
-  bf192_t ret;
-  bf192_load(&ret, bytes);
-  return ret;
+  bf192_load(dst, bytes);
 }
 
-ATTR_CONST ATTR_ALWAYS_INLINE ATTR_ARTIFICIAL static inline bf192_t bf192_zero(void) {
+ATTR_ALWAYS_INLINE ATTR_ARTIFICIAL static inline void bf192_zero(bf192_t* dst) {
   static const uint8_t bytes[BF192_NUM_BYTES] = {0};
-  bf192_t ret;
-  bf192_load(&ret, bytes);
-  return ret;
+  bf192_load(dst, bytes);
 }
 
-ATTR_CONST ATTR_ALWAYS_INLINE ATTR_ARTIFICIAL static inline bf192_t bf192_one(void) {
+ATTR_ALWAYS_INLINE ATTR_ARTIFICIAL static inline void bf192_one(bf192_t* dst) {
   static const uint8_t bytes[BF192_NUM_BYTES] = {1};
-  bf192_t ret;
-  bf192_load(&ret, bytes);
-  return ret;
+  bf192_load(dst, bytes);
 }
 
 ATTR_ALWAYS_INLINE ATTR_ARTIFICIAL static inline void bf192_add(bf192_t* dst, const bf192_t* lhs,
@@ -201,25 +197,23 @@ ATTR_ALWAYS_INLINE ATTR_ARTIFICIAL static inline void bf256_store(uint8_t* dst,
 #endif
 }
 
-ATTR_CONST ATTR_ALWAYS_INLINE ATTR_ARTIFICIAL static inline bf256_t bf256_from_bit(uint8_t bit) {
+ATTR_ALWAYS_INLINE ATTR_ARTIFICIAL static inline void bf256_copy(bf256_t* dst, const bf256_t* src) {
+  *dst = *src;
+}
+
+ATTR_ALWAYS_INLINE ATTR_ARTIFICIAL static inline void bf256_from_bit(bf256_t* dst, uint8_t bit) {
   const uint8_t bytes[BF256_NUM_BYTES] = {(uint8_t)(bit & 1u)};
-  bf256_t ret;
-  bf256_load(&ret, bytes);
-  return ret;
+  bf256_load(dst, bytes);
 }
 
-ATTR_CONST ATTR_ALWAYS_INLINE ATTR_ARTIFICIAL static inline bf256_t bf256_zero(void) {
+ATTR_ALWAYS_INLINE ATTR_ARTIFICIAL static inline void bf256_zero(bf256_t* dst) {
   static const uint8_t bytes[BF256_NUM_BYTES] = {0};
-  bf256_t ret;
-  bf256_load(&ret, bytes);
-  return ret;
+  bf256_load(dst, bytes);
 }
 
-ATTR_CONST ATTR_ALWAYS_INLINE ATTR_ARTIFICIAL static inline bf256_t bf256_one(void) {
+ATTR_ALWAYS_INLINE ATTR_ARTIFICIAL static inline void bf256_one(bf256_t* dst) {
   static const uint8_t bytes[BF256_NUM_BYTES] = {1};
-  bf256_t ret;
-  bf256_load(&ret, bytes);
-  return ret;
+  bf256_load(dst, bytes);
 }
 
 ATTR_ALWAYS_INLINE ATTR_ARTIFICIAL static inline void bf256_add(bf256_t* dst, const bf256_t* lhs,
@@ -269,11 +263,13 @@ ATTR_ALWAYS_INLINE ATTR_ARTIFICIAL static inline void bf384_store(uint8_t* dst,
 #endif
 }
 
-ATTR_CONST ATTR_ALWAYS_INLINE ATTR_ARTIFICIAL static inline bf384_t bf384_zero(void) {
+ATTR_ALWAYS_INLINE ATTR_ARTIFICIAL static inline void bf384_copy(bf384_t* dst, const bf384_t* src) {
+  *dst = *src;
+}
+
+ATTR_ALWAYS_INLINE ATTR_ARTIFICIAL static inline void bf384_zero(bf384_t* dst) {
   static const uint8_t bytes[BF384_NUM_BYTES] = {0};
-  bf384_t ret;
-  bf384_load(&ret, bytes);
-  return ret;
+  bf384_load(dst, bytes);
 }
 
 ATTR_ALWAYS_INLINE ATTR_ARTIFICIAL static inline void bf384_add(bf384_t* dst, const bf384_t* lhs,
@@ -315,11 +311,13 @@ ATTR_ALWAYS_INLINE ATTR_ARTIFICIAL static inline void bf576_store(uint8_t* dst,
 #endif
 }
 
-ATTR_CONST ATTR_ALWAYS_INLINE ATTR_ARTIFICIAL static inline bf576_t bf576_zero(void) {
+ATTR_ALWAYS_INLINE ATTR_ARTIFICIAL static inline void bf576_copy(bf576_t* dst, const bf576_t* src) {
+  *dst = *src;
+}
+
+ATTR_ALWAYS_INLINE ATTR_ARTIFICIAL static inline void bf576_zero(bf576_t* dst) {
   static const uint8_t bytes[BF576_NUM_BYTES] = {0};
-  bf576_t ret;
-  bf576_load(&ret, bytes);
-  return ret;
+  bf576_load(dst, bytes);
 }
 
 ATTR_ALWAYS_INLINE ATTR_ARTIFICIAL static inline void bf576_add(bf576_t* dst, const bf576_t* lhs,
@@ -361,11 +359,13 @@ ATTR_ALWAYS_INLINE ATTR_ARTIFICIAL static inline void bf768_store(uint8_t* dst,
 #endif
 }
 
-ATTR_CONST ATTR_ALWAYS_INLINE ATTR_ARTIFICIAL static inline bf768_t bf768_zero(void) {
+ATTR_ALWAYS_INLINE ATTR_ARTIFICIAL static inline void bf768_copy(bf768_t* dst, const bf768_t* src) {
+  *dst = *src;
+}
+
+ATTR_ALWAYS_INLINE ATTR_ARTIFICIAL static inline void bf768_zero(bf768_t* dst) {
   static const uint8_t bytes[BF768_NUM_BYTES] = {0};
-  bf768_t ret;
-  bf768_load(&ret, bytes);
-  return ret;
+  bf768_load(dst, bytes);
 }
 
 ATTR_ALWAYS_INLINE ATTR_ARTIFICIAL static inline void bf768_add(bf768_t* dst, const bf768_t* lhs,

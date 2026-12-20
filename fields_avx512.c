@@ -299,7 +299,8 @@ TARGET void bf192_square(bf192_t* dst, const bf192_t* lhs) {
 
 #if defined(FAEST_TESTS)
 TARGET void bf192_sum_poly(bf192_t* dst, const bf192_t* xs) {
-  bf192_t acc = xs[192 - 1];
+  bf192_t acc;
+  bf192_copy(&acc, &xs[192 - 1]);
   for (unsigned int i = 1; i != 192; ++i) {
     const __m512i value   = _mm512_zextsi256_si512(acc.values[0]);
     const __m512i carries = _mm512_maskz_permutexvar_epi64(
@@ -311,7 +312,7 @@ TARGET void bf192_sum_poly(bf192_t* dst, const bf192_t* xs) {
         0x07, _mm512_xor_si512(_mm512_or_si512(_mm512_slli_epi64(value, 1), carries), folded)));
     bf192_add_inplace(&acc, &xs[192 - 1 - i]);
   }
-  *dst = acc;
+  bf192_copy(dst, &acc);
 }
 #endif
 
@@ -388,7 +389,8 @@ TARGET void bf256_square(bf256_t* dst, const bf256_t* lhs) {
 
 #if defined(FAEST_TESTS)
 TARGET void bf256_sum_poly(bf256_t* dst, const bf256_t* xs) {
-  bf256_t acc = xs[256 - 1];
+  bf256_t acc;
+  bf256_copy(&acc, &xs[256 - 1]);
   for (unsigned int i = 1; i != 256; ++i) {
     const __m512i value   = _mm512_zextsi256_si512(acc.values[0]);
     const __m512i carries = _mm512_maskz_permutexvar_epi64(
@@ -400,7 +402,7 @@ TARGET void bf256_sum_poly(bf256_t* dst, const bf256_t* xs) {
         0x0f, _mm512_xor_si512(_mm512_or_si512(_mm512_slli_epi64(value, 1), carries), folded)));
     bf256_add_inplace(&acc, &xs[256 - 1 - i]);
   }
-  *dst = acc;
+  bf256_copy(dst, &acc);
 }
 #endif
 
