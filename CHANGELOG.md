@@ -2,7 +2,7 @@
 
 ## Version 3.1.1 -- 2026-12-21
 
-* Require AVX-512VL for AVX512 fields implemention.
+* Require AVX-512VL for AVX512 fields implementation.
 * Fix AVX512 field implementation on MSVC/Windows.
 
 ## Version 3.1.0 -- 2026-12-19
