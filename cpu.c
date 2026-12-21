@@ -82,6 +82,9 @@ static unsigned int x86_leaf7_caps(unsigned int ebx, unsigned int ecx, unsigned 
       if (ebx & (1u << 30)) {
         caps |= CPU_CAP_AVX512BW;
       }
+      if (ebx & (1u << 31)) {
+        caps |= CPU_CAP_AVX512VL;
+      }
     }
   }
   return caps;

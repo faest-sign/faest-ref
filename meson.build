@@ -152,25 +152,26 @@ int main() {
 )
 conf_data.set('HAVE_AVX2', supports_avx2)
 
-# check if compiler supports AVX-512F
-avx512f_flag = cc.get_supported_arguments('-mavx512f') + avx2_flag
-supports_avx512f = cc.links(
+# check if compiler supports AVX-512VL
+avx512vl_flag = cc.get_supported_arguments(['-mavx512vl', '-mavx512f']) + avx2_flag
+supports_avx512vl = cc.links(
   '''
 #include <immintrin.h>
 
 int main() {
   __m512i value = _mm512_set1_epi64(1);
   value = _mm512_xor_si512(value, value);
-  return _mm_cvtsi128_si32(_mm512_castsi512_si128(value));
+  __m128i low = _mm512_castsi512_si128(value);
+  return _mm_cvtsi128_si32(_mm_rol_epi32(low, 1));
 }
 ''',
-  name: 'compiler supports AVX-512F',
-  args: [avx512f_flag],
+  name: 'compiler supports AVX-512VL',
+  args: [avx512vl_flag],
 )
-conf_data.set('HAVE_AVX512F', supports_avx512f)
+conf_data.set('HAVE_AVX512VL', supports_avx512vl)
 
 # check if compiler supports AVX-512BW
-avx512bw_flag = cc.get_supported_arguments('-mavx512bw') + avx512f_flag
+avx512bw_flag = cc.get_supported_arguments('-mavx512bw') + avx512vl_flag
 supports_avx512bw = cc.links(
   '''
   #include <immintrin.h>
@@ -985,7 +986,7 @@ field_backend_flags = {
   'vector': [],
   'sse2': sse2_flag,
   'avx2': avx2_flag + pclmul_flag,
-  'avx512': avx512f_flag + vpclmulqdq_flag,
+  'avx512': avx512vl_flag + vpclmulqdq_flag,
   'neon': neon_flag,
 }
 
@@ -998,9 +999,9 @@ if fields_impl == 'avx512'
   if cc.get_id() == 'msvc'
     error('MSVC and the avx512 backend currently suffer from an unknown bug.')
   endif
-  if not supports_avx512f or not supports_vpclmulqdq
+  if not supports_avx512vl or not supports_vpclmulqdq
     error(
-      'avx512 selected as fields implementation, but AVX-512F or VPCLMULQDQ is not supported.',
+      'avx512 selected as fields implementation, but AVX-512VL or VPCLMULQDQ is not supported.',
     )
   endif
   defines += ['-DFAEST_FIELDS=FAEST_FIELDS_USE_AVX512']
@@ -1061,7 +1062,7 @@ if fields_impl == 'auto'
     if supports_avx2 and supports_pclmul
       field_platform_backends += ['avx2']
     endif
-    if size_of_voidp >= 8 and supports_avx512f and supports_vpclmulqdq and cc.get_id() != 'msvc'
+    if size_of_voidp >= 8 and supports_avx512vl and supports_vpclmulqdq and cc.get_id() != 'msvc'
       field_platform_backends += ['avx512']
     endif
   elif host_machine.cpu_family() in ['arm', 'aarch64'] and supports_neon

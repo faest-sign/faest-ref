@@ -10,7 +10,7 @@
 #include "fields_bf64.h"
 
 #if FAEST_FIELDS == FAEST_FIELDS_USE_AVX512
-#define TARGET ATTR_TARGET_AVX512F ATTR_TARGET_VPCLMULQDQ
+#define TARGET ATTR_TARGET_AVX512VL ATTR_TARGET_VPCLMULQDQ
 
 #if defined(FAEST_TESTS)
 TARGET ATTR_CONST ATTR_ALWAYS_INLINE ATTR_ARTIFICIAL static inline uint64_t
@@ -306,7 +306,7 @@ TARGET void bf192_sum_poly(bf192_t* dst, const bf192_t* xs) {
     const __m512i carries = _mm512_maskz_permutexvar_epi64(
         0xfe, _mm512_setr_epi64(0, 0, 1, 2, 3, 4, 5, 6), _mm512_srli_epi64(value, 63));
     const uint64_t overflow = bf_word(value, 2) >> 63;
-    const __m512i folded    = _mm512_maskz_set1_epi64(0x01, (long long)(BF192_MODULUS & -overflow));
+    const __m512i folded    = _mm512_maskz_set1_epi64(overflow, (long long)BF192_MODULUS);
 
     acc.values[0] = _mm512_castsi512_si256(_mm512_maskz_mov_epi64(
         0x07, _mm512_xor_si512(_mm512_or_si512(_mm512_slli_epi64(value, 1), carries), folded)));
@@ -396,7 +396,7 @@ TARGET void bf256_sum_poly(bf256_t* dst, const bf256_t* xs) {
     const __m512i carries = _mm512_maskz_permutexvar_epi64(
         0xfe, _mm512_setr_epi64(0, 0, 1, 2, 3, 4, 5, 6), _mm512_srli_epi64(value, 63));
     const uint64_t overflow = bf_word(value, 3) >> 63;
-    const __m512i folded    = _mm512_maskz_set1_epi64(0x01, (long long)(BF256_MODULUS & -overflow));
+    const __m512i folded    = _mm512_maskz_set1_epi64(overflow, (long long)BF256_MODULUS);
 
     acc.values[0] = _mm512_castsi512_si256(_mm512_maskz_mov_epi64(
         0x0f, _mm512_xor_si512(_mm512_or_si512(_mm512_slli_epi64(value, 1), carries), folded)));

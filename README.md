@@ -78,7 +78,7 @@ is the recommended implementation on x86-64.
 Multiple implementations of finite field arithmetic are included in the
 reference implementations:
 
-* `avx512`: Uses AVX-512F and VPCLMULQDQ instructions (note that under MSVC this
+* `avx512`: Uses AVX-512VL and VPCLMULQDQ instructions (note that under MSVC this
   backend is currently not available)
 * `avx2`: Uses AVX2 and PCLMUL instructions (all hardware supporting AVX2 also
   supports PCLMUL, but in virtual environments this may not be the case)

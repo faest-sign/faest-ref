@@ -39,7 +39,7 @@ bool faest_is_field_backend_supported(const char* name) {
 #endif
 #if defined(FAEST_HAVE_BACKEND_AVX512)
   if (!strcmp(name, faest_backend_avx512.name)) {
-    return CPU_SUPPORTS_AVX512F && CPU_SUPPORTS_VPCLMULQDQ && CPU_SUPPORTS_AVX2 &&
+    return CPU_SUPPORTS_AVX512VL && CPU_SUPPORTS_VPCLMULQDQ && CPU_SUPPORTS_AVX2 &&
            CPU_SUPPORTS_PCLMUL;
   }
 #endif
@@ -54,7 +54,8 @@ bool faest_is_field_backend_supported(const char* name) {
 
 const faest_field_backend_t* faest_select_field_backend(void) {
 #if defined(FAEST_HAVE_BACKEND_AVX512)
-  if (CPU_SUPPORTS_AVX512F && CPU_SUPPORTS_VPCLMULQDQ && CPU_SUPPORTS_AVX2 && CPU_SUPPORTS_PCLMUL) {
+  if (CPU_SUPPORTS_AVX512VL && CPU_SUPPORTS_VPCLMULQDQ && CPU_SUPPORTS_AVX2 &&
+      CPU_SUPPORTS_PCLMUL) {
     return &faest_backend_avx512;
   }
 #endif

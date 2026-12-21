@@ -9,7 +9,7 @@
 #include "utils.h"
 
 #include "cpu.h"
-#if defined(HAVE_AVX512F) || defined(HAVE_AVX2)
+#if defined(HAVE_AVX512VL) || defined(HAVE_AVX2)
 #include <immintrin.h>
 #elif defined(HAVE_SSE2)
 #include <emmintrin.h>
@@ -76,9 +76,9 @@ int decode_all_chall_3(uint16_t* decoded_chall, const uint8_t* chall,
   return 0;
 }
 
-#if defined(HAVE_AVX512F)
-ATTR_TARGET_AVX512F static inline void xor_u8_array_512(uint8_t* out, const uint8_t* a,
-                                                        const uint8_t* b, size_t len) {
+#if defined(HAVE_AVX512VL)
+ATTR_TARGET_AVX512VL static inline void xor_u8_array_512(uint8_t* out, const uint8_t* a,
+                                                         const uint8_t* b, size_t len) {
   const size_t blocks = len / sizeof(__m512i);
   for (size_t idx = 0; idx != blocks;
        ++idx, a += sizeof(__m512i), b += sizeof(__m512i), out += sizeof(__m512i)) {
@@ -92,8 +92,8 @@ ATTR_TARGET_AVX512F static inline void xor_u8_array_512(uint8_t* out, const uint
   xor_small_u8_array(out, a, b, len - blocks * sizeof(__m512i));
 }
 
-ATTR_TARGET_AVX512F static inline void xor_u8_array_inplace_512(uint8_t* out, const uint8_t* a,
-                                                                size_t len) {
+ATTR_TARGET_AVX512VL static inline void xor_u8_array_inplace_512(uint8_t* out, const uint8_t* a,
+                                                                 size_t len) {
   const size_t blocks = len / sizeof(__m512i);
   for (size_t idx = 0; idx != blocks; ++idx, a += sizeof(__m512i), out += sizeof(__m512i)) {
     const __m512i_u* pa = (const __m512i_u*)a;
@@ -216,10 +216,10 @@ static inline void xor_u8_array_inplace_64(uint8_t* out, const uint8_t* a, size_
   xor_small_u8_array_inplace(out, a, len - blocks * sizeof(uint64_t));
 }
 
-#if defined(HAVE_AVX512F)
-ATTR_TARGET_AVX512F static inline void masked_xor_u8_array_512(uint8_t* out, const uint8_t* a,
-                                                               const uint8_t* b, uint8_t mask_bit,
-                                                               size_t len) {
+#if defined(HAVE_AVX512VL)
+ATTR_TARGET_AVX512VL static inline void masked_xor_u8_array_512(uint8_t* out, const uint8_t* a,
+                                                                const uint8_t* b, uint8_t mask_bit,
+                                                                size_t len) {
   const size_t blocks = len / sizeof(__m512i);
   const __mmask8 mask = -(__mmask8)mask_bit;
   for (size_t idx = 0; idx != blocks;
@@ -307,8 +307,8 @@ static inline void masked_xor_u8_array_64(uint8_t* out, const uint8_t* a, const 
 }
 
 void xor_u8_array(uint8_t* out, const uint8_t* a, const uint8_t* b, size_t len) {
-#if defined(HAVE_AVX512F)
-  if (CPU_SUPPORTS_AVX512F) {
+#if defined(HAVE_AVX512VL)
+  if (CPU_SUPPORTS_AVX512VL) {
     xor_u8_array_512(out, a, b, len);
     return;
   }
@@ -344,8 +344,8 @@ void xor_u8_array(uint8_t* out, const uint8_t* a, const uint8_t* b, size_t len) 
 }
 
 void xor_u8_array_inplace(uint8_t* out, const uint8_t* a, size_t len) {
-#if defined(HAVE_AVX512F)
-  if (CPU_SUPPORTS_AVX512F) {
+#if defined(HAVE_AVX512VL)
+  if (CPU_SUPPORTS_AVX512VL) {
     xor_u8_array_inplace_512(out, a, len);
     return;
   }
@@ -384,8 +384,8 @@ void masked_xor_u8_array(uint8_t* out, const uint8_t* a, const uint8_t* b, uint8
                          size_t len) {
   mask_bit &= 1u;
 
-#if defined(HAVE_AVX512F)
-  if (CPU_SUPPORTS_AVX512F) {
+#if defined(HAVE_AVX512VL)
+  if (CPU_SUPPORTS_AVX512VL) {
     masked_xor_u8_array_512(out, a, b, mask_bit, len);
     return;
   }
@@ -682,7 +682,7 @@ ATTR_TARGET_AVX2_GFNI static void transpose_64x256_gfni(const byte_matrix_t* v,
 #endif
 #endif
 
-#if defined(HAVE_AVX512F)
+#if defined(HAVE_AVX512VL)
 // Apply one stage of a 64x64 mask-and-swap transpose in all eight 64-bit lanes.
 #define TRANSPOSE_AVX512_64X64_STAGE(value, shift, mask_value)                                     \
   do {                                                                                             \
@@ -695,9 +695,9 @@ ATTR_TARGET_AVX2_GFNI static void transpose_64x256_gfni(const byte_matrix_t* v,
     }                                                                                              \
   } while (0)
 
-ATTR_TARGET_AVX512F static void transpose_64x512(const byte_matrix_t* v,
-                                                 const byte_matrix_t* v_row_maj, unsigned int row,
-                                                 unsigned int col) {
+ATTR_TARGET_AVX512VL static void transpose_64x512(const byte_matrix_t* v,
+                                                  const byte_matrix_t* v_row_maj, unsigned int row,
+                                                  unsigned int col) {
   const unsigned int dst_byte = row / 8;
   const unsigned int src_byte = col / 8;
 
@@ -798,7 +798,7 @@ void transpose_matrix(const byte_matrix_t* v, const byte_matrix_t* v_row_maj,
 
   // All SIMD tiles cover 64 rows, leaving the same row boundary as the scalar
   // 64x64 transpose. Smaller kernels handle the remaining columns.
-#if defined(HAVE_AVX512F)
+#if defined(HAVE_AVX512VL)
 #if defined(HAVE_AVX512BW) && defined(HAVE_GFNI)
   if (CPU_SUPPORTS_AVX512BW && CPU_SUPPORTS_GFNI) {
     const unsigned int full_cols = v_col_bits_len & ~511;
@@ -811,7 +811,7 @@ void transpose_matrix(const byte_matrix_t* v, const byte_matrix_t* v_row_maj,
   }
 #endif
 
-  if (CPU_SUPPORTS_AVX512F) {
+  if (CPU_SUPPORTS_AVX512VL) {
     const unsigned int full_cols = v_col_bits_len & ~511;
     for (unsigned int row = 0; row < full_rows_64; row += 64) {
       for (unsigned int col = simd_cols; col < full_cols; col += 512) {

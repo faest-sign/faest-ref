@@ -38,6 +38,8 @@
 #define CPU_CAP_GFNI 0x00000100
 /* CPU supports AVX-512BW */
 #define CPU_CAP_AVX512BW 0x00000200
+/* CPU supports AVX-512VL */
+#define CPU_CAP_AVX512VL 0x00000400
 
 /**
  * Helper function in case __builtin_cpu_supports is not available or not usable.
@@ -77,13 +79,13 @@ bool cpu_supports(unsigned int caps);
 
 #if defined(__x86_64__) || (defined(_M_X64) && !defined(_M_ARM64) && !defined(_M_ARM64EC)) ||      \
     defined(__i386__) || defined(_M_IX86)
-#if defined(__AVX512F__)
-// building with -mavx512f
-#define CPU_SUPPORTS_AVX512F 1
+#if defined(__AVX512F__) && defined(__AVX512VL__)
+// building with -mavx512vl -mavx512f
+#define CPU_SUPPORTS_AVX512VL 1
 #elif defined(BUILTIN_CPU_SUPPORTED)
-#define CPU_SUPPORTS_AVX512F __builtin_cpu_supports("avx512f")
+#define CPU_SUPPORTS_AVX512VL (__builtin_cpu_supports("avx512vl") && __builtin_cpu_supports("avx512f"))
 #else
-#define CPU_SUPPORTS_AVX512F cpu_supports(CPU_CAP_AVX512F)
+#define CPU_SUPPORTS_AVX512VL cpu_supports(CPU_CAP_AVX512VL | CPU_CAP_AVX512F)
 #endif
 #endif
 
@@ -119,15 +121,15 @@ bool cpu_supports(unsigned int caps);
 #if defined(__VAES__)
 // building with -mvaes
 #define CPU_SUPPORTS_VAES_256 CPU_SUPPORTS_AESNI_AVX2
-#define CPU_SUPPORTS_VAES_512 (CPU_SUPPORTS_AESNI_AVX2 && CPU_SUPPORTS_AVX512F)
+#define CPU_SUPPORTS_VAES_512 (CPU_SUPPORTS_AESNI_AVX2 && CPU_SUPPORTS_AVX512VL)
 #elif defined(BUILTIN_CPU_SUPPORTED) && (CLANG_CHECK(19, 1) || GNUC_CHECK(11, 1))
 #define CPU_SUPPORTS_VAES_256 (CPU_SUPPORTS_AESNI_AVX2 && __builtin_cpu_supports("vaes"))
 #define CPU_SUPPORTS_VAES_512                                                                      \
-  (CPU_SUPPORTS_AESNI_AVX2 && CPU_SUPPORTS_AVX512F && __builtin_cpu_supports("vaes"))
+  (CPU_SUPPORTS_AESNI_AVX2 && CPU_SUPPORTS_AVX512VL && __builtin_cpu_supports("vaes"))
 #else
 #define CPU_SUPPORTS_VAES_256 cpu_supports(CPU_CAP_VAES | CPU_CAP_AVX2 | CPU_CAP_AESNI)
 #define CPU_SUPPORTS_VAES_512                                                                      \
-  cpu_supports(CPU_CAP_VAES | CPU_CAP_AVX2 | CPU_CAP_AESNI | CPU_CAP_AVX512F)
+  cpu_supports(CPU_CAP_VAES | CPU_CAP_AVX2 | CPU_CAP_AESNI | CPU_CAP_AVX512VL | CPU_CAP_AVX512F)
 #endif
 #endif
 
@@ -206,11 +208,11 @@ bool cpu_supports(unsigned int caps);
 
 #if defined(__x86_64__) || (defined(_M_X64) && !defined(_M_ARM64) && !defined(_M_ARM64EC)) ||      \
     defined(__i386__) || defined(_M_IX86)
-#if defined(__AVX512F__)
-// building with -mavx512f
-#define CPU_SUPPORTS_AVX512F 1
+#if defined(__AVX512VL__) && defined(__AVX512F__)
+// building with -mavx512f -mavx512vl
+#define CPU_SUPPORTS_AVX512VL 1
 #else
-#define CPU_SUPPORTS_AVX512F OQS_CPU_has_extension(OQS_CPU_EXT_AVX512F)
+#define CPU_SUPPORTS_AVX512VL OQS_CPU_has_extension(OQS_CPU_EXT_AVX512VL)
 #endif
 #endif
 
@@ -231,7 +233,7 @@ bool cpu_supports(unsigned int caps);
 #if defined(__VAES__)
 // building with -mvaes
 #define CPU_SUPPORTS_VAES_256 CPU_SUPPORTS_AESNI_AVX2
-#define CPU_SUPPORTS_VAES_512 (CPU_SUPPORTS_AESNI_AVX2 && CPU_SUPPORTS_AVX512F)
+#define CPU_SUPPORTS_VAES_512 (CPU_SUPPORTS_AESNI_AVX2 && CPU_SUPPORTS_AVX512VL)
 #else
 // FIXME: OQS currently does not detect VAES
 // #define CPU_SUPPORTS_VAES_256 cpu_supports(CPU_CAP_VAES | CPU_CAP_AVX2 | CPU_CAP_AESNI)
@@ -282,8 +284,8 @@ bool cpu_supports(unsigned int caps);
 #if !defined(CPU_SUPPORTS_AVX2)
 #define CPU_SUPPORTS_AVX2 0
 #endif
-#if !defined(CPU_SUPPORTS_AVX512F)
-#define CPU_SUPPORTS_AVX512F 0
+#if !defined(CPU_SUPPORTS_AVX512VL)
+#define CPU_SUPPORTS_AVX512VL 0
 #endif
 #if !defined(CPU_SUPPORTS_AVX512BW)
 #define CPU_SUPPORTS_AVX512BW 0

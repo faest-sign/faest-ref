@@ -793,9 +793,9 @@ ATTR_TARGET_VAES_AVX2 static void prg_vaes_256(const uint8_t* key, const uint8_t
   prg_vaes_256_blocks(rk, rounds, _mm_load_si128((const __m128i*)iv), out, outlen);
 }
 
-ATTR_TARGET_VAES_AVX512F static void prg_vaes_512(const uint8_t* key, const uint8_t* iv,
-                                                  uint8_t* out, unsigned int seclvl,
-                                                  size_t outlen) {
+ATTR_TARGET_VAES_AVX512VL static void prg_vaes_512(const uint8_t* key, const uint8_t* iv,
+                                                   uint8_t* out, unsigned int seclvl,
+                                                   size_t outlen) {
   __m128i rk[AES_ROUNDS_256 + 1];
   const unsigned int rounds = expand_prg_key_vaes(rk, key, seclvl);
 

@@ -67,8 +67,8 @@
 
 #if __has_include(<immintrin.h>)
 #define HAVE_AVX2
-#if __has_include(<avx512fintrin.h>)
-#define HAVE_AVX512F
+#if __has_include(<avx512fintrin.h>)&& __has_include(<avx512vlintrin.h>)
+#define HAVE_AVX512VL
 #if __has_include(<avx512bwintrin.h>)
 #define HAVE_AVX512BW
 #endif
@@ -362,7 +362,7 @@ ATTR_CONST ATTR_ARTIFICIAL static inline uint32_t ceil_log2(uint32_t x) {
 #endif /* _MSC_VER */
 #endif /* HAVE_AVX2 */
 
-#if defined(HAVE_AVX512F)
+#if defined(HAVE_AVX512VL)
 #if defined(_MSC_VER)
 // workarounds for MSVC
 #define __m512i_u __m512i

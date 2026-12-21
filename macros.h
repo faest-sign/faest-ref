@@ -183,12 +183,13 @@
 #define ATTR_TARGET_AESNI ATTR_TARGET("sse2,aes")
 #define ATTR_TARGET_AESNI_AVX2 ATTR_TARGET("avx2,sse2,aes")
 #define ATTR_TARGET_VAES_AVX2 ATTR_TARGET("avx2,sse2,vaes,aes")
-#define ATTR_TARGET_VAES_AVX512F ATTR_TARGET("avx512f,avx2,sse2,vaes,aes" FAEST_TARGET_EVEX512)
+#define ATTR_TARGET_VAES_AVX512VL                                                                  \
+  ATTR_TARGET("avx512vl,avx512f,avx2,sse2,vaes,aes" FAEST_TARGET_EVEX512)
 #define ATTR_TARGET_PCLMUL ATTR_TARGET("pclmul")
-#define ATTR_TARGET_AVX512F ATTR_TARGET("avx512f,avx2,sse2" FAEST_TARGET_EVEX512)
-#define ATTR_TARGET_AVX512BW ATTR_TARGET("avx512bw,avx512f,avx2,sse2" FAEST_TARGET_EVEX512)
+#define ATTR_TARGET_AVX512VL ATTR_TARGET("avx512vl,avx2,sse2" FAEST_TARGET_EVEX512)
+#define ATTR_TARGET_AVX512BW ATTR_TARGET("avx512bw,avx512vl,avx512f,avx2,sse2" FAEST_TARGET_EVEX512)
 #define ATTR_TARGET_AVX512BW_GFNI                                                                  \
-  ATTR_TARGET("avx512bw,avx512f,avx2,sse2,gfni" FAEST_TARGET_EVEX512)
+  ATTR_TARGET("avx512bw,avx512vl,avx512f,avx2,sse2,gfni" FAEST_TARGET_EVEX512)
 #define ATTR_TARGET_VPCLMULQDQ ATTR_TARGET("vpclmulqdq,pclmul")
 #define ATTR_TARGET_GFNI ATTR_TARGET("gfni")
 #if !defined(__aarch64__) && !defined(_M_ARM64) && !defined(_M_ARM64EC)
@@ -206,9 +207,9 @@
 #define ATTR_TARGET_AESNI
 #define ATTR_TARGET_AESNI_AVX2
 #define ATTR_TARGET_VAES_AVX2
-#define ATTR_TARGET_VAES_AVX512F
+#define ATTR_TARGET_VAES_AVX512VL
 #define ATTR_TARGET_PCLMUL
-#define ATTR_TARGET_AVX512F
+#define ATTR_TARGET_AVX512VL
 #define ATTR_TARGET_AVX512BW
 #define ATTR_TARGET_AVX512BW_GFNI
 #define ATTR_TARGET_VPCLMULQDQ
