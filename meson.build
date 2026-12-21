@@ -996,9 +996,6 @@ if fields_impl == 'avx512'
   if size_of_voidp < 8
     error('The AVX-512 field implementation requires a 64-bit target.')
   endif
-  if cc.get_id() == 'msvc'
-    error('MSVC and the avx512 backend currently suffer from an unknown bug.')
-  endif
   if not supports_avx512vl or not supports_vpclmulqdq
     error(
       'avx512 selected as fields implementation, but AVX-512VL or VPCLMULQDQ is not supported.',
@@ -1062,7 +1059,7 @@ if fields_impl == 'auto'
     if supports_avx2 and supports_pclmul
       field_platform_backends += ['avx2']
     endif
-    if size_of_voidp >= 8 and supports_avx512vl and supports_vpclmulqdq and cc.get_id() != 'msvc'
+    if size_of_voidp >= 8 and supports_avx512vl and supports_vpclmulqdq
       field_platform_backends += ['avx512']
     endif
   elif host_machine.cpu_family() in ['arm', 'aarch64'] and supports_neon
