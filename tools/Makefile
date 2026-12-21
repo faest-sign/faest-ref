@@ -42,8 +42,8 @@ probe_backend = $(shell \
 		-fsyntax-only field_dispatch.c >/dev/null 2>&1 && printf yes)
 
 SSE2_FLAGS=-msse2
-AVX2_FLAGS=$(SSE2_FLAGS) -mavx2 -mpclmul
-AVX512_FLAGS=$(AVX2_FLAGS) -mavx512f -mvpclmulqdq
+AVX2_FLAGS=-mavx2 -mpclmul $(SSE2_FLAGS)
+AVX512_FLAGS=-mavx512vl -mavx512f -mvpclmulqdq $(AVX2_FLAGS)
 
 BACKENDS=U64
 ifeq ($(call probe_backend,vector,VECTOR),yes)
