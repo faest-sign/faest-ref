@@ -1,5 +1,5 @@
 CC?=gcc
-CFLAGS+=-g -O3 -std=gnu11 -Wno-psabi {CFLAGS}
+CFLAGS+=-g -O3 -std=gnu11 {CFLAGS}
 CPPFLAGS+=-I. -Isha3 -DNDEBUG -DHAVE_OPENSSL -DFAEST_EXPORT= {CPPFLAGS}
 
 SOURCES=$(filter-out randomness.c,$(wildcard *.c)) $(wildcard sha3/*.c)
