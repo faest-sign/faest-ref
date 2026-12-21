@@ -12,14 +12,6 @@
 #if FAEST_FIELDS == FAEST_FIELDS_USE_AVX512
 #define TARGET ATTR_TARGET_AVX512VL ATTR_TARGET_VPCLMULQDQ
 
-#if defined(FAEST_TESTS)
-TARGET ATTR_CONST ATTR_ALWAYS_INLINE ATTR_ARTIFICIAL static inline uint64_t
-bf_word(__m512i value, unsigned int lane) {
-  return (uint64_t)_mm_cvtsi128_si64(
-      _mm512_castsi512_si128(_mm512_permutexvar_epi64(_mm512_set1_epi64(lane), value)));
-}
-#endif
-
 // Multiply each limb by the same 64-bit polynomial, keeping low and high halves separate.
 TARGET static inline void bf_limb_products(__m512i* low, __m512i* high, __m512i lhs, __m512i rhs) {
   const __m512i even = _mm512_clmulepi64_epi128(lhs, rhs, 0x00);
@@ -61,26 +53,30 @@ TARGET static inline __m512i bf_high_4(__m512i value) {
   return _mm512_maskz_permutexvar_epi64(0x0f, _mm512_setr_epi64(4, 5, 6, 7, 0, 0, 0, 0), value);
 }
 
-TARGET static inline __m512i bf_fold_7_2_1(__m512i high) {
-  return _mm512_xor_si512(_mm512_xor_si512(high, _mm512_slli_epi64(high, 7)),
-                          _mm512_xor_si512(_mm512_slli_epi64(high, 2), _mm512_slli_epi64(high, 1)));
+TARGET static inline __m256i bf_shift_1_256(__m256i value) {
+  return _mm256_alignr_epi64(value, _mm256_setzero_si256(), 3);
 }
 
-TARGET static inline __m512i bf_carry_7_2_1(__m512i high) {
-  return _mm512_xor_si512(
-      _mm512_srli_epi64(high, 57),
-      _mm512_xor_si512(_mm512_srli_epi64(high, 62), _mm512_srli_epi64(high, 63)));
+TARGET static inline __m256i bf_fold_7_2_1(__m256i high) {
+  return _mm256_xor_si256(_mm256_xor_si256(high, _mm256_slli_epi64(high, 7)),
+                          _mm256_xor_si256(_mm256_slli_epi64(high, 2), _mm256_slli_epi64(high, 1)));
 }
 
-TARGET static inline __m512i bf_fold_10_5_2(__m512i high) {
-  return _mm512_xor_si512(_mm512_xor_si512(high, _mm512_slli_epi64(high, 10)),
-                          _mm512_xor_si512(_mm512_slli_epi64(high, 5), _mm512_slli_epi64(high, 2)));
+TARGET static inline __m256i bf_carry_7_2_1(__m256i high) {
+  return _mm256_xor_si256(
+      _mm256_srli_epi64(high, 57),
+      _mm256_xor_si256(_mm256_srli_epi64(high, 62), _mm256_srli_epi64(high, 63)));
 }
 
-TARGET static inline __m512i bf_carry_10_5_2(__m512i high) {
-  return _mm512_xor_si512(
-      _mm512_srli_epi64(high, 54),
-      _mm512_xor_si512(_mm512_srli_epi64(high, 59), _mm512_srli_epi64(high, 62)));
+TARGET static inline __m256i bf_fold_10_5_2(__m256i high) {
+  return _mm256_xor_si256(_mm256_xor_si256(high, _mm256_slli_epi64(high, 10)),
+                          _mm256_xor_si256(_mm256_slli_epi64(high, 5), _mm256_slli_epi64(high, 2)));
+}
+
+TARGET static inline __m256i bf_carry_10_5_2(__m256i high) {
+  return _mm256_xor_si256(
+      _mm256_srli_epi64(high, 54),
+      _mm256_xor_si256(_mm256_srli_epi64(high, 59), _mm256_srli_epi64(high, 62)));
 }
 
 TARGET static inline __m128i bf128_reduce(__m128i low, __m128i high) {
@@ -93,27 +89,27 @@ TARGET static inline __m128i bf128_reduce(__m128i low, __m128i high) {
 }
 
 TARGET static inline void bf192_reduce(bf192_t* dst, __m512i product) {
-  const __m512i high =
-      _mm512_maskz_permutexvar_epi64(0x07, _mm512_setr_epi64(3, 4, 5, 0, 0, 0, 0, 0), product);
-  const __m512i carry    = bf_carry_7_2_1(high);
-  const __m512i overflow = _mm512_maskz_permutexvar_epi64(0x01, _mm512_set1_epi64(2), carry);
+  const __m256i low      = _mm512_castsi512_si256(product);
+  const __m256i high     = _mm512_castsi512_si256(_mm512_alignr_epi64(product, product, 3));
+  const __m256i carry    = bf_carry_7_2_1(high);
+  const __m256i overflow = _mm256_maskz_alignr_epi64(0x01, carry, carry, 2);
 
-  __m512i result = _mm512_xor_si512(product, bf_fold_7_2_1(high));
-  result         = _mm512_xor_si512(result, bf_shift_1(carry));
-  result         = _mm512_xor_si512(result, bf_fold_7_2_1(overflow));
-  dst->values[0] = _mm512_castsi512_si256(_mm512_maskz_mov_epi64(0x07, result));
+  __m256i result = _mm256_xor_si256(low, bf_fold_7_2_1(high));
+  result         = _mm256_xor_si256(result, bf_shift_1_256(carry));
+  result         = _mm256_xor_si256(result, bf_fold_7_2_1(overflow));
+  dst->values[0] = _mm256_maskz_mov_epi64(0x07, result);
 }
 
 TARGET static inline void bf256_reduce(bf256_t* dst, __m512i product) {
-  const __m512i high =
-      _mm512_maskz_permutexvar_epi64(0x0f, _mm512_setr_epi64(4, 5, 6, 7, 0, 0, 0, 0), product);
-  const __m512i carry    = bf_carry_10_5_2(high);
-  const __m512i overflow = _mm512_maskz_permutexvar_epi64(0x01, _mm512_set1_epi64(3), carry);
+  const __m256i low      = _mm512_castsi512_si256(product);
+  const __m256i high     = _mm512_extracti64x4_epi64(product, 1);
+  const __m256i carry    = bf_carry_10_5_2(high);
+  const __m256i overflow = _mm256_maskz_alignr_epi64(0x01, carry, carry, 3);
 
-  __m512i result = _mm512_xor_si512(product, bf_fold_10_5_2(high));
-  result         = _mm512_xor_si512(result, bf_shift_1(carry));
-  result         = _mm512_xor_si512(result, bf_fold_10_5_2(overflow));
-  dst->values[0] = _mm512_castsi512_si256(_mm512_maskz_mov_epi64(0x0f, result));
+  __m256i result = _mm256_xor_si256(low, bf_fold_10_5_2(high));
+  result         = _mm256_xor_si256(result, bf_shift_1_256(carry));
+  result         = _mm256_xor_si256(result, bf_fold_10_5_2(overflow));
+  dst->values[0] = result;
 }
 
 TARGET static inline void bf384_reduce(bf384_t* dst, __m512i product) {
@@ -219,9 +215,9 @@ TARGET void bf128_square(bf128_t* dst, const bf128_t* lhs) {
 TARGET void bf128_sum_poly(bf128_t* dst, const bf128_t* xs) {
   __m128i acc = xs[128 - 1].values[0];
   for (unsigned int i = 128 - 1; i != 0; --i) {
-    const __m128i carry    = _mm_slli_si128(_mm_srli_epi64(acc, 63), 8);
-    const __m128i overflow = _mm_srai_epi32(_mm_shuffle_epi32(acc, 0xff), 31);
-    const __m128i fold     = _mm_and_si128(overflow, _mm_cvtsi64_si128(BF128_MODULUS));
+    const __m128i carry     = _mm_slli_si128(_mm_srli_epi64(acc, 63), 8);
+    const __mmask8 overflow = _mm_cmplt_epi64_mask(acc, _mm_setzero_si128()) >> 1;
+    const __m128i fold      = _mm_maskz_set1_epi64(overflow, BF128_MODULUS);
 
     acc = _mm_xor_si128(_mm_xor_si128(_mm_add_epi64(acc, acc), carry),
                         _mm_xor_si128(fold, xs[i - 1].values[0]));
@@ -246,10 +242,9 @@ TARGET void bf128_sq_bit(bf128_t* out_tag, const bf128_t* in_tag) {
 // GF(2^192) implementation
 
 TARGET void bf192_mul_bit_8(bf192_t* dst, const bf192_t* lhs, uint8_t rhs) {
-  const __m512i value = _mm512_zextsi256_si512(lhs->values[0]);
+  const __m256i value = lhs->values[0];
   for (unsigned int i = 0; i != 8; ++i) {
-    dst[i].values[0] =
-        _mm512_castsi512_si256(_mm512_maskz_mov_epi64(-(__mmask8)((rhs >> i) & 1u), value));
+    dst[i].values[0] = _mm256_maskz_mov_epi64(-(__mmask8)((rhs >> i) & 1u), value);
   }
 }
 
@@ -299,20 +294,15 @@ TARGET void bf192_square(bf192_t* dst, const bf192_t* lhs) {
 
 #if defined(FAEST_TESTS)
 TARGET void bf192_sum_poly(bf192_t* dst, const bf192_t* xs) {
-  bf192_t acc;
-  bf192_copy(&acc, &xs[192 - 1]);
-  for (unsigned int i = 1; i != 192; ++i) {
-    const __m512i value   = _mm512_zextsi256_si512(acc.values[0]);
-    const __m512i carries = _mm512_maskz_permutexvar_epi64(
-        0xfe, _mm512_setr_epi64(0, 0, 1, 2, 3, 4, 5, 6), _mm512_srli_epi64(value, 63));
-    const uint64_t overflow = bf_word(value, 2) >> 63;
-    const __m512i folded    = _mm512_maskz_set1_epi64(overflow, (long long)BF192_MODULUS);
-
-    acc.values[0] = _mm512_castsi512_si256(_mm512_maskz_mov_epi64(
-        0x07, _mm512_xor_si512(_mm512_or_si512(_mm512_slli_epi64(value, 1), carries), folded)));
-    bf192_add_inplace(&acc, &xs[192 - 1 - i]);
+  __m256i acc = xs[192 - 1].values[0];
+  for (unsigned int i = 192 - 1; i != 0; --i) {
+    const __m256i carry     = bf_shift_1_256(_mm256_srli_epi64(acc, 63));
+    const __mmask8 overflow = (_mm256_cmplt_epi64_mask(acc, _mm256_setzero_si256()) >> 2) & 1u;
+    const __m256i fold      = _mm256_maskz_set1_epi64(overflow, BF192_MODULUS);
+    const __m256i shifted   = _mm256_or_si256(_mm256_slli_epi64(acc, 1), carry);
+    acc = _mm256_maskz_xor_epi64(0x07, _mm256_xor_si256(shifted, fold), xs[i - 1].values[0]);
   }
-  bf192_copy(dst, &acc);
+  dst->values[0] = acc;
 }
 #endif
 
@@ -332,10 +322,9 @@ TARGET void bf192_sq_bit(bf192_t* out_tag, const bf192_t* in_tag) {
 // GF(2^256) implementation
 
 TARGET void bf256_mul_bit_8(bf256_t* dst, const bf256_t* lhs, uint8_t rhs) {
-  const __m512i value = _mm512_zextsi256_si512(lhs->values[0]);
+  const __m256i value = lhs->values[0];
   for (unsigned int i = 0; i != 8; ++i) {
-    dst[i].values[0] =
-        _mm512_castsi512_si256(_mm512_maskz_mov_epi64(-(__mmask8)((rhs >> i) & 1u), value));
+    dst[i].values[0] = _mm256_maskz_mov_epi64(-(__mmask8)((rhs >> i) & 1u), value);
   }
 }
 
@@ -389,20 +378,15 @@ TARGET void bf256_square(bf256_t* dst, const bf256_t* lhs) {
 
 #if defined(FAEST_TESTS)
 TARGET void bf256_sum_poly(bf256_t* dst, const bf256_t* xs) {
-  bf256_t acc;
-  bf256_copy(&acc, &xs[256 - 1]);
-  for (unsigned int i = 1; i != 256; ++i) {
-    const __m512i value   = _mm512_zextsi256_si512(acc.values[0]);
-    const __m512i carries = _mm512_maskz_permutexvar_epi64(
-        0xfe, _mm512_setr_epi64(0, 0, 1, 2, 3, 4, 5, 6), _mm512_srli_epi64(value, 63));
-    const uint64_t overflow = bf_word(value, 3) >> 63;
-    const __m512i folded    = _mm512_maskz_set1_epi64(overflow, (long long)BF256_MODULUS);
-
-    acc.values[0] = _mm512_castsi512_si256(_mm512_maskz_mov_epi64(
-        0x0f, _mm512_xor_si512(_mm512_or_si512(_mm512_slli_epi64(value, 1), carries), folded)));
-    bf256_add_inplace(&acc, &xs[256 - 1 - i]);
+  __m256i acc = xs[256 - 1].values[0];
+  for (unsigned int i = 256 - 1; i != 0; --i) {
+    const __m256i carry     = bf_shift_1_256(_mm256_srli_epi64(acc, 63));
+    const __mmask8 overflow = _mm256_cmplt_epi64_mask(acc, _mm256_setzero_si256()) >> 3;
+    const __m256i fold      = _mm256_maskz_set1_epi64(overflow, BF256_MODULUS);
+    const __m256i shifted   = _mm256_or_si256(_mm256_slli_epi64(acc, 1), carry);
+    acc = _mm256_xor_si256(_mm256_xor_si256(shifted, fold), xs[i - 1].values[0]);
   }
-  bf256_copy(dst, &acc);
+  dst->values[0] = acc;
 }
 #endif
 

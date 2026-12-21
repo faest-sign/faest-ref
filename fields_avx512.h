@@ -85,8 +85,7 @@ bf128_add_inplace(bf128_t* lhs, const bf128_t* rhs) {
 
 ATTR_TARGET_AVX512VL ATTR_ALWAYS_INLINE ATTR_ARTIFICIAL static inline void
 bf128_mul_bit(bf128_t* dst, const bf128_t* lhs, uint8_t rhs) {
-  const __m128i mask = _mm_set1_epi32(-(int)(rhs & 1u));
-  dst->values[0]     = _mm_and_si128(lhs->values[0], mask);
+  dst->values[0] = _mm_maskz_mov_epi64(-(__mmask8)(rhs & 1u), lhs->values[0]);
 }
 
 // Multiply lhs by each bit of rhs, from least to most significant.
@@ -100,15 +99,12 @@ void bf128_mul_64_inplace(bf128_t* lhs, bf64_t rhs);
 
 ATTR_TARGET_AVX512VL ATTR_ALWAYS_INLINE ATTR_ARTIFICIAL static inline void
 bf192_load(bf192_t* dst, const uint8_t* src) {
-  dst->values[0] =
-      _mm256_inserti128_si256(_mm256_castsi128_si256(_mm_loadu_si128((const __m128i_u*)src)),
-                              _mm_loadl_epi64((const __m128i_u*)(src + 16)), 1);
+  dst->values[0] = _mm256_maskz_loadu_epi64(0x07, src);
 }
 
 ATTR_TARGET_AVX512VL ATTR_ALWAYS_INLINE ATTR_ARTIFICIAL static inline void
 bf192_store(uint8_t* dst, const bf192_t* src) {
-  _mm_storeu_si128((__m128i_u*)dst, _mm256_castsi256_si128(src->values[0]));
-  _mm_storel_epi64((__m128i_u*)(dst + 16), _mm256_extracti128_si256(src->values[0], 1));
+  _mm256_mask_storeu_epi64(dst, 0x07, src->values[0]);
 }
 
 ATTR_TARGET_AVX512VL ATTR_ALWAYS_INLINE ATTR_ARTIFICIAL static inline void
@@ -144,8 +140,7 @@ bf192_add_inplace(bf192_t* lhs, const bf192_t* rhs) {
 
 ATTR_TARGET_AVX512VL ATTR_ALWAYS_INLINE ATTR_ARTIFICIAL static inline void
 bf192_mul_bit(bf192_t* dst, const bf192_t* lhs, uint8_t rhs) {
-  const __m256i mask = _mm256_set1_epi32(-(int)(rhs & 1u));
-  dst->values[0]     = _mm256_and_si256(lhs->values[0], mask);
+  dst->values[0] = _mm256_maskz_mov_epi64(-(__mmask8)(rhs & 1u), lhs->values[0]);
 }
 
 // Multiply lhs by each bit of rhs, from least to most significant.
@@ -200,8 +195,7 @@ bf256_add_inplace(bf256_t* lhs, const bf256_t* rhs) {
 
 ATTR_TARGET_AVX512VL ATTR_ALWAYS_INLINE ATTR_ARTIFICIAL static inline void
 bf256_mul_bit(bf256_t* dst, const bf256_t* lhs, uint8_t rhs) {
-  const __m256i mask = _mm256_set1_epi32(-(int)(rhs & 1u));
-  dst->values[0]     = _mm256_and_si256(lhs->values[0], mask);
+  dst->values[0] = _mm256_maskz_mov_epi64(-(__mmask8)(rhs & 1u), lhs->values[0]);
 }
 
 // Multiply lhs by each bit of rhs, from least to most significant.
@@ -215,12 +209,12 @@ void bf256_mul_64_inplace(bf256_t* lhs, bf64_t rhs);
 
 ATTR_TARGET_AVX512VL ATTR_ALWAYS_INLINE ATTR_ARTIFICIAL static inline void
 bf384_load(bf384_t* dst, const uint8_t* src) {
-  dst->values[0] = _mm512_maskz_loadu_epi64(0x3f, src + 0);
+  dst->values[0] = _mm512_maskz_loadu_epi64(0x3f, src);
 }
 
 ATTR_TARGET_AVX512VL ATTR_ALWAYS_INLINE ATTR_ARTIFICIAL static inline void
 bf384_store(uint8_t* dst, const bf384_t* src) {
-  _mm512_mask_storeu_epi64(dst + 0, 0x3f, src->values[0]);
+  _mm512_mask_storeu_epi64(dst, 0x3f, src->values[0]);
 }
 
 ATTR_TARGET_AVX512VL ATTR_ALWAYS_INLINE ATTR_ARTIFICIAL static inline void
@@ -249,13 +243,13 @@ bf384_add_inplace(bf384_t* lhs, const bf384_t* rhs) {
 
 ATTR_TARGET_AVX512VL ATTR_ALWAYS_INLINE ATTR_ARTIFICIAL static inline void
 bf576_load(bf576_t* dst, const uint8_t* src) {
-  dst->values[0] = _mm512_maskz_loadu_epi64(0xff, src + 0);
+  dst->values[0] = _mm512_loadu_si512(src);
   dst->values[1] = _mm512_maskz_loadu_epi64(0x01, src + 64);
 }
 
 ATTR_TARGET_AVX512VL ATTR_ALWAYS_INLINE ATTR_ARTIFICIAL static inline void
 bf576_store(uint8_t* dst, const bf576_t* src) {
-  _mm512_mask_storeu_epi64(dst + 0, 0xff, src->values[0]);
+  _mm512_storeu_si512(dst, src->values[0]);
   _mm512_mask_storeu_epi64(dst + 64, 0x01, src->values[1]);
 }
 
@@ -287,13 +281,13 @@ bf576_add_inplace(bf576_t* lhs, const bf576_t* rhs) {
 
 ATTR_TARGET_AVX512VL ATTR_ALWAYS_INLINE ATTR_ARTIFICIAL static inline void
 bf768_load(bf768_t* dst, const uint8_t* src) {
-  dst->values[0] = _mm512_maskz_loadu_epi64(0xff, src + 0);
+  dst->values[0] = _mm512_loadu_si512(src);
   dst->values[1] = _mm512_maskz_loadu_epi64(0x0f, src + 64);
 }
 
 ATTR_TARGET_AVX512VL ATTR_ALWAYS_INLINE ATTR_ARTIFICIAL static inline void
 bf768_store(uint8_t* dst, const bf768_t* src) {
-  _mm512_mask_storeu_epi64(dst + 0, 0xff, src->values[0]);
+  _mm512_storeu_si512(dst, src->values[0]);
   _mm512_mask_storeu_epi64(dst + 64, 0x0f, src->values[1]);
 }
 
