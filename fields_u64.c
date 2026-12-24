@@ -383,14 +383,6 @@ static inline void bf256_shift_left_1(bf256_t* value) {
   value->values[0] = value->values[0] << 1;
 }
 
-ATTR_PURE ATTR_ALWAYS_INLINE ATTR_ARTIFICIAL static inline uint64_t
-bf256_bit_to_uint64_mask(const bf256_t* value, unsigned int bit) {
-  const unsigned int byte_idx = bit / 64;
-  const unsigned int bit_idx  = bit % 64;
-
-  return -((value->values[byte_idx] >> bit_idx) & 1);
-}
-
 ATTR_PURE ATTR_ALWAYS_INLINE ATTR_ARTIFICIAL static inline uint32_t
 bf256_get_bit(const bf256_t* value, unsigned int bit) {
   const unsigned int byte_idx = bit / 64;
@@ -447,9 +439,9 @@ void bf256_mul_64_inplace(bf256_t* lhs, bf64_t rhs) {
   bf256_copy(&tmp, lhs);
   bf256_select_if(lhs, lhs, bf64_get_bit(rhs, 0));
   for (unsigned int idx = 1; idx != 64; ++idx) {
-    const uint64_t mask = bf256_bit_to_uint64_mask(&tmp, 256 - 1);
+    const uint64_t selection_bit = bf256_get_bit(&tmp, 256 - 1);
     bf256_shift_left_1(&tmp);
-    tmp.values[0] ^= (mask & BF256_MODULUS);
+    tmp.values[0] ^= ct_select_if_u64(BF256_MODULUS, selection_bit);
 
     bf256_t tmp1;
     bf256_select_if(&tmp1, &tmp, bf64_get_bit(rhs, idx));
@@ -470,6 +462,14 @@ void bf256_mul_bit_8(bf256_t* dst, const bf256_t* lhs, uint8_t rhs) {
 }
 
 #if defined(FAEST_TESTS)
+ATTR_PURE ATTR_ALWAYS_INLINE ATTR_ARTIFICIAL static inline uint64_t
+bf256_bit_to_uint64_mask(const bf256_t* value, unsigned int bit) {
+  const unsigned int byte_idx = bit / 64;
+  const unsigned int bit_idx  = bit % 64;
+
+  return -((value->values[byte_idx] >> bit_idx) & 1);
+}
+
 static inline void bf256_dbl_inplace(bf256_t* lhs) {
   uint64_t mask = bf256_bit_to_uint64_mask(lhs, 256 - 1);
   bf256_shift_left_1(lhs);
