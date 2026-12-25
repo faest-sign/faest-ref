@@ -67,39 +67,54 @@ static void bf_square_reduce_10_5_2(uint64_t* square) {
   }
 }
 
-ATTR_ALWAYS_INLINE static inline void bf128_select_if(bf128_t* dst, const bf128_t* lhs,
-                                                      uint64_t selection_bit) {
+ATTR_ALWAYS_INLINE static inline void bf_select_if(uint64_t* dst, const uint64_t* src,
+                                                   uint64_t selection_bit, size_t len) {
 #if defined(__clang__) && (defined(__x86_64__) || defined(_M_X64))
   uint64_t mask = selection_bit;
-  uint64_t r0   = lhs->values[0];
-  uint64_t r1   = lhs->values[1];
-  __asm__("neg{q %0| %0}\n\t"
-          "and{q %0, %1| %1, %0}\n\t"
-          "and{q %0, %2| %2, %0}"
-          : "+&r"(mask), "+r"(r0), "+r"(r1)
-          :
-          : "cc");
-  dst->values[0] = r0;
-  dst->values[1] = r1;
+  __asm__ volatile("test{ %[len], %[len]| %[len], %[len]}\n\t"
+                   "jz .Lbf_select_done%=\n\t"
+                   "neg{q %[mask]| %[mask]}\n\t"
+                   ".Lbf_select_loop%=:\n\t"
+                   "mov{q (%[src]), %%rax| rax, QWORD PTR [%[src]]}\n\t"
+                   "and{q %[mask], %%rax| rax, %[mask]}\n\t"
+                   "mov{q %%rax, (%[dst])| QWORD PTR [%[dst]], rax}\n\t"
+                   "add{q $8, %[src]| %[src], 8}\n\t"
+                   "add{q $8, %[dst]| %[dst], 8}\n\t"
+                   "dec %[len]\n\t"
+                   "jnz .Lbf_select_loop%=\n\t"
+                   ".Lbf_select_done%=:"
+                   : [dst] "+&r"(dst), [src] "+&r"(src), [mask] "+&r"(mask), [len] "+&r"(len)
+                   :
+                   : "rax", "cc", "memory");
 #elif defined(__clang__) && (defined(__i386__) || defined(_M_IX86))
   uint32_t mask = (uint32_t)selection_bit;
-  uint32_t result;
-#define BF128_SELECT_WORD(offset)                                                                  \
-  "mov{l " #offset "(%[src]), %[result]| %[result], DWORD PTR [%[src] + " #offset "]}\n\t"         \
-  "and{l %[mask], %[result]| %[result], %[mask]}\n\t"                                              \
-  "mov{l %[result], " #offset "(%[dst])| DWORD PTR [%[dst] + " #offset "], %[result]}\n\t"
-  __asm__("neg{l %[mask]| %[mask]}\n\t" BF128_SELECT_WORD(0) BF128_SELECT_WORD(4)
-              BF128_SELECT_WORD(8) BF128_SELECT_WORD(12)
-          : [mask] "+&r"(mask), [result] "=&r"(result)
-          : [src] "r"(lhs), [dst] "r"(dst)
-          : "cc", "memory");
-#undef BF128_SELECT_WORD
+  len *= 2;
+  __asm__ volatile("test{ %[len], %[len]| %[len], %[len]}\n\t"
+                   "jz .Lbf_select_done%=\n\t"
+                   "neg{l %[mask]| %[mask]}\n\t"
+                   ".Lbf_select_loop%=:\n\t"
+                   "mov{l (%[src]), %%eax| eax, DWORD PTR [%[src]]}\n\t"
+                   "and{l %[mask], %%eax| eax, %[mask]}\n\t"
+                   "mov{l %%eax, (%[dst])| DWORD PTR [%[dst]], eax}\n\t"
+                   "add{l $4, %[src]| %[src], 4}\n\t"
+                   "add{l $4, %[dst]| %[dst], 4}\n\t"
+                   "dec %[len]\n\t"
+                   "jnz .Lbf_select_loop%=\n\t"
+                   ".Lbf_select_done%=:"
+                   : [dst] "+&r"(dst), [src] "+&r"(src), [mask] "+&r"(mask), [len] "+&r"(len)
+                   :
+                   : "eax", "cc", "memory");
 #else
-  const uint64_t rhs = -(uint64_t)selection_bit;
-  for (unsigned int i = 0; i != ARRAY_SIZE(lhs->values); ++i) {
-    dst->values[i] = lhs->values[i] & rhs;
+  const uint64_t mask = -(uint64_t)selection_bit;
+  for (unsigned int i = 0; i != len; ++i) {
+    dst[i] = src[i] & mask;
   }
 #endif
+}
+
+ATTR_ALWAYS_INLINE static inline void bf128_select_if(bf128_t* dst, const bf128_t* lhs,
+                                                      uint64_t selection_bit) {
+  bf_select_if(dst->values, lhs->values, selection_bit, ARRAY_SIZE(lhs->values));
 }
 
 static inline void bf128_shift_left_1(bf128_t* value) {
@@ -198,42 +213,10 @@ void bf128_sum_poly(bf128_t* dst, const bf128_t* xs) {
   }
 }
 #endif
+
 ATTR_ALWAYS_INLINE static inline void bf192_select_if(bf192_t* dst, const bf192_t* lhs,
                                                       uint64_t selection_bit) {
-#if defined(__clang__) && (defined(__x86_64__) || defined(_M_X64))
-  uint64_t mask = selection_bit;
-  uint64_t r0   = lhs->values[0];
-  uint64_t r1   = lhs->values[1];
-  uint64_t r2   = lhs->values[2];
-  __asm__("neg{q %0| %0}\n\t"
-          "and{q %0, %1| %1, %0}\n\t"
-          "and{q %0, %2| %2, %0}\n\t"
-          "and{q %0, %3| %3, %0}"
-          : "+&r"(mask), "+r"(r0), "+r"(r1), "+r"(r2)
-          :
-          : "cc");
-  dst->values[0] = r0;
-  dst->values[1] = r1;
-  dst->values[2] = r2;
-#elif defined(__clang__) && (defined(__i386__) || defined(_M_IX86))
-  uint32_t mask = (uint32_t)selection_bit;
-  uint32_t result;
-#define BF192_SELECT_WORD(offset)                                                                  \
-  "mov{l " #offset "(%[src]), %[result]| %[result], DWORD PTR [%[src] + " #offset "]}\n\t"         \
-  "and{l %[mask], %[result]| %[result], %[mask]}\n\t"                                              \
-  "mov{l %[result], " #offset "(%[dst])| DWORD PTR [%[dst] + " #offset "], %[result]}\n\t"
-  __asm__("neg{l %[mask]| %[mask]}\n\t" BF192_SELECT_WORD(0) BF192_SELECT_WORD(4)
-              BF192_SELECT_WORD(8) BF192_SELECT_WORD(12) BF192_SELECT_WORD(16) BF192_SELECT_WORD(20)
-          : [mask] "+&r"(mask), [result] "=&r"(result)
-          : [src] "r"(lhs), [dst] "r"(dst)
-          : "cc", "memory");
-#undef BF192_SELECT_WORD
-#else
-  const uint64_t rhs = -(uint64_t)selection_bit;
-  for (unsigned int i = 0; i != ARRAY_SIZE(lhs->values); ++i) {
-    dst->values[i] = lhs->values[i] & rhs;
-  }
-#endif
+  bf_select_if(dst->values, lhs->values, selection_bit, ARRAY_SIZE(lhs->values));
 }
 
 static inline void bf192_shift_left_1(bf192_t* value) {
@@ -334,46 +317,10 @@ void bf192_sum_poly(bf192_t* dst, const bf192_t* xs) {
   }
 }
 #endif
+
 ATTR_ALWAYS_INLINE static inline void bf256_select_if(bf256_t* dst, const bf256_t* lhs,
                                                       uint64_t selection_bit) {
-#if defined(__clang__) && (defined(__x86_64__) || defined(_M_X64))
-  uint64_t mask = selection_bit;
-  uint64_t r0   = lhs->values[0];
-  uint64_t r1   = lhs->values[1];
-  uint64_t r2   = lhs->values[2];
-  uint64_t r3   = lhs->values[3];
-  __asm__("neg{q %0| %0}\n\t"
-          "and{q %0, %1| %1, %0}\n\t"
-          "and{q %0, %2| %2, %0}\n\t"
-          "and{q %0, %3| %3, %0}\n\t"
-          "and{q %0, %4| %4, %0}"
-          : "+&r"(mask), "+r"(r0), "+r"(r1), "+r"(r2), "+r"(r3)
-          :
-          : "cc");
-  dst->values[0] = r0;
-  dst->values[1] = r1;
-  dst->values[2] = r2;
-  dst->values[3] = r3;
-#elif defined(__clang__) && (defined(__i386__) || defined(_M_IX86))
-  uint32_t mask = (uint32_t)selection_bit;
-  uint32_t result;
-#define BF256_SELECT_WORD(offset)                                                                  \
-  "mov{l " #offset "(%[src]), %[result]| %[result], DWORD PTR [%[src] + " #offset "]}\n\t"         \
-  "and{l %[mask], %[result]| %[result], %[mask]}\n\t"                                              \
-  "mov{l %[result], " #offset "(%[dst])| DWORD PTR [%[dst] + " #offset "], %[result]}\n\t"
-  __asm__("neg{l %[mask]| %[mask]}\n\t" BF256_SELECT_WORD(0) BF256_SELECT_WORD(4)
-              BF256_SELECT_WORD(8) BF256_SELECT_WORD(12) BF256_SELECT_WORD(16) BF256_SELECT_WORD(20)
-                  BF256_SELECT_WORD(24) BF256_SELECT_WORD(28)
-          : [mask] "+&r"(mask), [result] "=&r"(result)
-          : [src] "r"(lhs), [dst] "r"(dst)
-          : "cc", "memory");
-#undef BF256_SELECT_WORD
-#else
-  const uint64_t rhs = -(uint64_t)selection_bit;
-  for (unsigned int i = 0; i != ARRAY_SIZE(lhs->values); ++i) {
-    dst->values[i] = lhs->values[i] & rhs;
-  }
-#endif
+  bf_select_if(dst->values, lhs->values, selection_bit, ARRAY_SIZE(lhs->values));
 }
 
 static inline void bf256_shift_left_1(bf256_t* value) {
@@ -484,53 +431,10 @@ void bf256_sum_poly(bf256_t* dst, const bf256_t* xs) {
   }
 }
 #endif
+
 ATTR_ALWAYS_INLINE static inline void bf384_select_if(bf384_t* dst, const bf384_t* lhs,
                                                       uint64_t selection_bit) {
-#if defined(__clang__) && (defined(__x86_64__) || defined(_M_X64))
-  uint64_t mask = selection_bit;
-  uint64_t r0   = lhs->values[0];
-  uint64_t r1   = lhs->values[1];
-  uint64_t r2   = lhs->values[2];
-  uint64_t r3   = lhs->values[3];
-  uint64_t r4   = lhs->values[4];
-  uint64_t r5   = lhs->values[5];
-  __asm__("neg{q %0| %0}\n\t"
-          "and{q %0, %1| %1, %0}\n\t"
-          "and{q %0, %2| %2, %0}\n\t"
-          "and{q %0, %3| %3, %0}\n\t"
-          "and{q %0, %4| %4, %0}\n\t"
-          "and{q %0, %5| %5, %0}\n\t"
-          "and{q %0, %6| %6, %0}"
-          : "+&r"(mask), "+r"(r0), "+r"(r1), "+r"(r2), "+r"(r3), "+r"(r4), "+r"(r5)
-          :
-          : "cc");
-  dst->values[0] = r0;
-  dst->values[1] = r1;
-  dst->values[2] = r2;
-  dst->values[3] = r3;
-  dst->values[4] = r4;
-  dst->values[5] = r5;
-#elif defined(__clang__) && (defined(__i386__) || defined(_M_IX86))
-  uint32_t mask = (uint32_t)selection_bit;
-  uint32_t result;
-#define BF384_SELECT_WORD(offset)                                                                  \
-  "mov{l " #offset "(%[src]), %[result]| %[result], DWORD PTR [%[src] + " #offset "]}\n\t"         \
-  "and{l %[mask], %[result]| %[result], %[mask]}\n\t"                                              \
-  "mov{l %[result], " #offset "(%[dst])| DWORD PTR [%[dst] + " #offset "], %[result]}\n\t"
-  __asm__("neg{l %[mask]| %[mask]}\n\t" BF384_SELECT_WORD(0) BF384_SELECT_WORD(4)
-              BF384_SELECT_WORD(8) BF384_SELECT_WORD(12) BF384_SELECT_WORD(16) BF384_SELECT_WORD(20)
-                  BF384_SELECT_WORD(24) BF384_SELECT_WORD(28) BF384_SELECT_WORD(32)
-                      BF384_SELECT_WORD(36) BF384_SELECT_WORD(40) BF384_SELECT_WORD(44)
-          : [mask] "+&r"(mask), [result] "=&r"(result)
-          : [src] "r"(lhs), [dst] "r"(dst)
-          : "cc", "memory");
-#undef BF384_SELECT_WORD
-#else
-  const uint64_t rhs = -(uint64_t)selection_bit;
-  for (unsigned int i = 0; i != ARRAY_SIZE(lhs->values); ++i) {
-    dst->values[i] = lhs->values[i] & rhs;
-  }
-#endif
+  bf_select_if(dst->values, lhs->values, selection_bit, ARRAY_SIZE(lhs->values));
 }
 
 static inline void bf384_shift_left_1(bf384_t* value) {
@@ -567,63 +471,7 @@ void bf384_mul_128_inplace(bf384_t* lhs, const bf128_t* rhs) {
 
 ATTR_ALWAYS_INLINE static inline void bf576_select_if(bf576_t* dst, const bf576_t* lhs,
                                                       uint64_t selection_bit) {
-#if defined(__clang__) && (defined(__x86_64__) || defined(_M_X64))
-  uint64_t mask = selection_bit;
-  uint64_t r0   = lhs->values[0];
-  uint64_t r1   = lhs->values[1];
-  uint64_t r2   = lhs->values[2];
-  uint64_t r3   = lhs->values[3];
-  uint64_t r4   = lhs->values[4];
-  uint64_t r5   = lhs->values[5];
-  uint64_t r6   = lhs->values[6];
-  uint64_t r7   = lhs->values[7];
-  uint64_t r8   = lhs->values[8];
-  __asm__("neg{q %0| %0}\n\t"
-          "and{q %0, %1| %1, %0}\n\t"
-          "and{q %0, %2| %2, %0}\n\t"
-          "and{q %0, %3| %3, %0}\n\t"
-          "and{q %0, %4| %4, %0}\n\t"
-          "and{q %0, %5| %5, %0}\n\t"
-          "and{q %0, %6| %6, %0}\n\t"
-          "and{q %0, %7| %7, %0}\n\t"
-          "and{q %0, %8| %8, %0}\n\t"
-          "and{q %0, %9| %9, %0}"
-          : "+&r"(mask), "+r"(r0), "+r"(r1), "+r"(r2), "+r"(r3), "+r"(r4), "+r"(r5), "+r"(r6),
-            "+r"(r7), "+r"(r8)
-          :
-          : "cc");
-  dst->values[0] = r0;
-  dst->values[1] = r1;
-  dst->values[2] = r2;
-  dst->values[3] = r3;
-  dst->values[4] = r4;
-  dst->values[5] = r5;
-  dst->values[6] = r6;
-  dst->values[7] = r7;
-  dst->values[8] = r8;
-#elif defined(__clang__) && (defined(__i386__) || defined(_M_IX86))
-  uint32_t mask = (uint32_t)selection_bit;
-  uint32_t result;
-#define BF576_SELECT_WORD(offset)                                                                  \
-  "mov{l " #offset "(%[src]), %[result]| %[result], DWORD PTR [%[src] + " #offset "]}\n\t"         \
-  "and{l %[mask], %[result]| %[result], %[mask]}\n\t"                                              \
-  "mov{l %[result], " #offset "(%[dst])| DWORD PTR [%[dst] + " #offset "], %[result]}\n\t"
-  __asm__("neg{l %[mask]| %[mask]}\n\t" BF576_SELECT_WORD(0) BF576_SELECT_WORD(4)
-              BF576_SELECT_WORD(8) BF576_SELECT_WORD(12) BF576_SELECT_WORD(16) BF576_SELECT_WORD(20)
-                  BF576_SELECT_WORD(24) BF576_SELECT_WORD(28) BF576_SELECT_WORD(32)
-                      BF576_SELECT_WORD(36) BF576_SELECT_WORD(40) BF576_SELECT_WORD(44)
-                          BF576_SELECT_WORD(48) BF576_SELECT_WORD(52) BF576_SELECT_WORD(56)
-                              BF576_SELECT_WORD(60) BF576_SELECT_WORD(64) BF576_SELECT_WORD(68)
-          : [mask] "+&r"(mask), [result] "=&r"(result)
-          : [src] "r"(lhs), [dst] "r"(dst)
-          : "cc", "memory");
-#undef BF576_SELECT_WORD
-#else
-  const uint64_t rhs = -(uint64_t)selection_bit;
-  for (unsigned int i = 0; i != ARRAY_SIZE(lhs->values); ++i) {
-    dst->values[i] = lhs->values[i] & rhs;
-  }
-#endif
+  bf_select_if(dst->values, lhs->values, selection_bit, ARRAY_SIZE(lhs->values));
 }
 
 static inline void bf576_shift_left_1(bf576_t* value) {
@@ -660,75 +508,7 @@ void bf576_mul_192_inplace(bf576_t* lhs, const bf192_t* rhs) {
 
 ATTR_ALWAYS_INLINE static inline void bf768_select_if(bf768_t* dst, const bf768_t* lhs,
                                                       uint64_t selection_bit) {
-#if defined(__clang__) && (defined(__x86_64__) || defined(_M_X64))
-  uint64_t mask = selection_bit;
-  uint64_t r0   = lhs->values[0];
-  uint64_t r1   = lhs->values[1];
-  uint64_t r2   = lhs->values[2];
-  uint64_t r3   = lhs->values[3];
-  uint64_t r4   = lhs->values[4];
-  uint64_t r5   = lhs->values[5];
-  uint64_t r6   = lhs->values[6];
-  uint64_t r7   = lhs->values[7];
-  uint64_t r8   = lhs->values[8];
-  uint64_t r9   = lhs->values[9];
-  uint64_t r10  = lhs->values[10];
-  uint64_t r11  = lhs->values[11];
-  __asm__("neg{q %0| %0}\n\t"
-          "and{q %0, %1| %1, %0}\n\t"
-          "and{q %0, %2| %2, %0}\n\t"
-          "and{q %0, %3| %3, %0}\n\t"
-          "and{q %0, %4| %4, %0}\n\t"
-          "and{q %0, %5| %5, %0}\n\t"
-          "and{q %0, %6| %6, %0}\n\t"
-          "and{q %0, %7| %7, %0}\n\t"
-          "and{q %0, %8| %8, %0}\n\t"
-          "and{q %0, %9| %9, %0}\n\t"
-          "and{q %0, %10| %10, %0}\n\t"
-          "and{q %0, %11| %11, %0}\n\t"
-          "and{q %0, %12| %12, %0}"
-          : "+&r"(mask), "+r"(r0), "+r"(r1), "+r"(r2), "+r"(r3), "+r"(r4), "+r"(r5), "+r"(r6),
-            "+r"(r7), "+r"(r8), "+r"(r9), "+r"(r10), "+r"(r11)
-          :
-          : "cc");
-  dst->values[0]  = r0;
-  dst->values[1]  = r1;
-  dst->values[2]  = r2;
-  dst->values[3]  = r3;
-  dst->values[4]  = r4;
-  dst->values[5]  = r5;
-  dst->values[6]  = r6;
-  dst->values[7]  = r7;
-  dst->values[8]  = r8;
-  dst->values[9]  = r9;
-  dst->values[10] = r10;
-  dst->values[11] = r11;
-#elif defined(__clang__) && (defined(__i386__) || defined(_M_IX86))
-  uint32_t mask = (uint32_t)selection_bit;
-  uint32_t result;
-#define BF768_SELECT_WORD(offset)                                                                  \
-  "mov{l " #offset "(%[src]), %[result]| %[result], DWORD PTR [%[src] + " #offset "]}\n\t"         \
-  "and{l %[mask], %[result]| %[result], %[mask]}\n\t"                                              \
-  "mov{l %[result], " #offset "(%[dst])| DWORD PTR [%[dst] + " #offset "], %[result]}\n\t"
-  __asm__("neg{l %[mask]| %[mask]}\n\t" BF768_SELECT_WORD(0) BF768_SELECT_WORD(4)
-              BF768_SELECT_WORD(8) BF768_SELECT_WORD(12) BF768_SELECT_WORD(16) BF768_SELECT_WORD(20)
-                  BF768_SELECT_WORD(24) BF768_SELECT_WORD(28) BF768_SELECT_WORD(32)
-                      BF768_SELECT_WORD(36) BF768_SELECT_WORD(40) BF768_SELECT_WORD(44)
-                          BF768_SELECT_WORD(48) BF768_SELECT_WORD(52) BF768_SELECT_WORD(56)
-                              BF768_SELECT_WORD(60) BF768_SELECT_WORD(64) BF768_SELECT_WORD(68)
-                                  BF768_SELECT_WORD(72) BF768_SELECT_WORD(76) BF768_SELECT_WORD(80)
-                                      BF768_SELECT_WORD(84) BF768_SELECT_WORD(88)
-                                          BF768_SELECT_WORD(92)
-          : [mask] "+&r"(mask), [result] "=&r"(result)
-          : [src] "r"(lhs), [dst] "r"(dst)
-          : "cc", "memory");
-#undef BF768_SELECT_WORD
-#else
-  const uint64_t rhs = -(uint64_t)selection_bit;
-  for (unsigned int i = 0; i != ARRAY_SIZE(lhs->values); ++i) {
-    dst->values[i] = lhs->values[i] & rhs;
-  }
-#endif
+  bf_select_if(dst->values, lhs->values, selection_bit, ARRAY_SIZE(lhs->values));
 }
 
 static inline void bf768_shift_left_1(bf768_t* value) {
