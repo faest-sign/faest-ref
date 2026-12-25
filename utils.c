@@ -292,6 +292,53 @@ ATTR_TARGET_NEON static inline void masked_xor_u8_array_128(uint8_t* out, const 
 static inline void masked_xor_u8_array_64(uint8_t* out, const uint8_t* a, const uint8_t* b,
                                           uint8_t mask_bit, size_t len) {
   const size_t blocks = len / sizeof(uint64_t);
+#if defined(__clang__) && (defined(__x86_64__) || defined(_M_X64))
+  size_t remaining = blocks;
+  uint64_t mask = mask_bit;
+  __asm__ volatile("test{ %[remaining], %[remaining]| %[remaining], %[remaining]}\n\t"
+                   "jz .Lmasked_xor_64_done%=\n\t"
+                   "neg{q %[mask]| %[mask]}\n\t"
+                   ".Lmasked_xor_64_loop%=:\n\t"
+                   "mov{q (%[b]), %%rax| rax, QWORD PTR [%[b]]}\n\t"
+                   "and{q %[mask], %%rax| rax, %[mask]}\n\t"
+                   "xor{q (%[a]), %%rax| rax, QWORD PTR [%[a]]}\n\t"
+                   "mov{q %%rax, (%[out])| QWORD PTR [%[out]], rax}\n\t"
+                   "add{q $8, %[a]| %[a], 8}\n\t"
+                   "add{q $8, %[b]| %[b], 8}\n\t"
+                   "add{q $8, %[out]| %[out], 8}\n\t"
+                   "dec %[remaining]\n\t"
+                   "jnz .Lmasked_xor_64_loop%=\n\t"
+                   ".Lmasked_xor_64_done%=:"
+                   : [out] "+&r"(out), [a] "+&r"(a), [b] "+&r"(b),
+                     [remaining] "+&r"(remaining), [mask] "+&r"(mask)
+                   :
+                   : "rax", "cc", "memory");
+#elif defined(__clang__) && (defined(__i386__) || defined(_M_IX86))
+  size_t remaining = blocks;
+  uint32_t mask = mask_bit;
+  __asm__ volatile("test{ %[remaining], %[remaining]| %[remaining], %[remaining]}\n\t"
+                   "jz .Lmasked_xor_64_done%=\n\t"
+                   "neg{l %[mask]| %[mask]}\n\t"
+                   ".Lmasked_xor_64_loop%=:\n\t"
+                   "mov{l (%[b]), %%eax| eax, DWORD PTR [%[b]]}\n\t"
+                   "and{l %[mask], %%eax| eax, %[mask]}\n\t"
+                   "xor{l (%[a]), %%eax| eax, DWORD PTR [%[a]]}\n\t"
+                   "mov{l %%eax, (%[out])| DWORD PTR [%[out]], eax}\n\t"
+                   "mov{l 4(%[b]), %%eax| eax, DWORD PTR [%[b] + 4]}\n\t"
+                   "and{l %[mask], %%eax| eax, %[mask]}\n\t"
+                   "xor{l 4(%[a]), %%eax| eax, DWORD PTR [%[a] + 4]}\n\t"
+                   "mov{l %%eax, 4(%[out])| DWORD PTR [%[out] + 4], eax}\n\t"
+                   "add{l $8, %[a]| %[a], 8}\n\t"
+                   "add{l $8, %[b]| %[b], 8}\n\t"
+                   "add{l $8, %[out]| %[out], 8}\n\t"
+                   "dec %[remaining]\n\t"
+                   "jnz .Lmasked_xor_64_loop%=\n\t"
+                   ".Lmasked_xor_64_done%=:"
+                   : [out] "+&r"(out), [a] "+&r"(a), [b] "+&r"(b),
+                     [remaining] "+&r"(remaining), [mask] "+&r"(mask)
+                   :
+                   : "eax", "cc", "memory");
+#else
   const uint64_t mask = -(uint64_t)mask_bit;
   for (size_t idx = 0; idx != blocks;
        ++idx, a += sizeof(uint64_t), b += sizeof(uint64_t), out += sizeof(uint64_t)) {
@@ -302,6 +349,7 @@ static inline void masked_xor_u8_array_64(uint8_t* out, const uint8_t* a, const 
     lhs ^= rhs & mask;
     memcpy(out, &lhs, sizeof(lhs));
   }
+#endif
 
   masked_xor_small_u8_array(out, a, b, mask_bit, len - blocks * sizeof(uint64_t));
 }
