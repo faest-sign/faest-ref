@@ -84,11 +84,14 @@ reference implementations:
 * `sse2`: Uses SSE2 instructions
 * `neon`: Uses ARM NEON instructions
 * `vector`: Uses GCC vector extensions
-* `u64`: Uses `uint64_t`
+* `u64`: Uses `uint64_t` (this implementation is potentially not constant-time on 32 bit targets)
+* `u32`: Uses `uint32_t`
 
-With Meson's default `-Dfields=auto`, the library builds the `u64` (and
-`vector`) backend and supported backends for the target architecture. At runtime
-it selects `avx512`, `avx2`, `sse2`, or `neon` according to CPU capabilities.
+With Meson's default `-Dfields=auto`, the library builds a baseline backend and
+supported backends for the target architecture. At runtime it selects `avx512`,
+`avx2`, `sse2`, or `neon` according to CPU capabilities, with `vector` as a
+fallback when available. The scalar fallback is `u32` on 32-bit targets and
+`u64` on 64-bit targets. Tests include both scalar backends on either target.
 
-Use `-Dfields=u64`, `vector`, `sse2`, `avx2`, `avx512`, or `neon` to build a
+Use `-Dfields=u32`, `u64`, `vector`, `sse2`, `avx2`, `avx512`, or `neon` to build a
 single implementation without runtime dispatch.

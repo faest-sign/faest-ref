@@ -86,24 +86,6 @@ ATTR_ALWAYS_INLINE static inline void bf_select_if(uint64_t* dst, const uint64_t
                    : [dst] "+&r"(dst), [src] "+&r"(src), [mask] "+&r"(mask), [len] "+&r"(len)
                    :
                    : "rax", "cc", "memory");
-#elif defined(__clang__) && (defined(__i386__) || defined(_M_IX86))
-  uint32_t mask = (uint32_t)selection_bit;
-  len *= 2;
-  __asm__ volatile("test{ %[len], %[len]| %[len], %[len]}\n\t"
-                   "jz .Lbf_select_done%=\n\t"
-                   "neg{l %[mask]| %[mask]}\n\t"
-                   ".Lbf_select_loop%=:\n\t"
-                   "mov{l (%[src]), %%eax| eax, DWORD PTR [%[src]]}\n\t"
-                   "and{l %[mask], %%eax| eax, %[mask]}\n\t"
-                   "mov{l %%eax, (%[dst])| DWORD PTR [%[dst]], eax}\n\t"
-                   "add{l $4, %[src]| %[src], 4}\n\t"
-                   "add{l $4, %[dst]| %[dst], 4}\n\t"
-                   "dec %[len]\n\t"
-                   "jnz .Lbf_select_loop%=\n\t"
-                   ".Lbf_select_done%=:"
-                   : [dst] "+&r"(dst), [src] "+&r"(src), [mask] "+&r"(mask), [len] "+&r"(len)
-                   :
-                   : "eax", "cc", "memory");
 #else
   const uint64_t mask = -(uint64_t)selection_bit;
   for (unsigned int i = 0; i != len; ++i) {

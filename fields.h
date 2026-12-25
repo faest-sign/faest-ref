@@ -44,6 +44,7 @@ ATTR_CONST uint8_t bits_sq(uint8_t x);
 #define FAEST_FIELDS_USE_SSE2 2
 #define FAEST_FIELDS_USE_VECTOR 1
 #define FAEST_FIELDS_USE_U64 0
+#define FAEST_FIELDS_USE_U32 6
 
 // Each backend group fixes FAEST_FIELDS. Standalone builds select the best candidate from
 // compile-time settings.
@@ -67,6 +68,9 @@ ATTR_CONST uint8_t bits_sq(uint8_t x);
 #elif defined(HAVE_ATTR_VECTOR_SIZE)
 // If GCC vector extensions are available, use them.
 #define FAEST_FIELDS FAEST_FIELDS_USE_VECTOR
+#elif UINTPTR_MAX <= UINT32_MAX
+// Fallback to the uint32_t implementation on 32 bit systems
+#define FAEST_FIELDS FAEST_FIELDS_USE_U32
 #else
 // Fallback to the uint64_t implementation
 #define FAEST_FIELDS FAEST_FIELDS_USE_U64
@@ -87,6 +91,8 @@ ATTR_CONST uint8_t bits_sq(uint8_t x);
 #include "fields_neon.h"
 #elif FAEST_FIELDS == FAEST_FIELDS_USE_VECTOR
 #include "fields_vector.h"
+#elif FAEST_FIELDS == FAEST_FIELDS_USE_U32
+#include "fields_u32.h"
 #else
 #include "fields_u64.h"
 #endif

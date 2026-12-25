@@ -982,6 +982,7 @@ endif
 
 # additional flags required for backends
 field_backend_flags = {
+  'u32': [],
   'u64': [],
   'vector': [],
   'sse2': sse2_flag,
@@ -1029,6 +1030,9 @@ elif fields_impl == 'vector'
 elif fields_impl == 'u64'
   defines += ['-DFAEST_FIELDS=FAEST_FIELDS_USE_U64']
   faest_sources += files('fields_u64.c')
+elif fields_impl == 'u32'
+  defines += ['-DFAEST_FIELDS=FAEST_FIELDS_USE_U32']
+  faest_sources += files('fields_u32.c')
 endif
 
 # if automatic selection of the fields was requested, build supported backends
@@ -1040,7 +1044,7 @@ if fields_impl == 'auto'
   defines += ['-DFAEST_RUNTIME_FIELDS']
   faest_sources += files('field_dispatch.c')
 
-  field_baseline = 'u64'
+  field_baseline = size_of_voidp < 8 ? 'u32' : 'u64'
   if host_machine.cpu_family() == 'x86_64' and supports_sse2
     # SSE2 is part of the x86-64 baseline
     field_baseline = 'sse2'
@@ -1069,7 +1073,7 @@ if fields_impl == 'auto'
   endif
 
   field_backends = [field_baseline]
-  field_test_backends = ['u64']
+  field_test_backends = ['u32', 'u64']
   if supports_vector
     field_test_backends += ['vector']
   endif

@@ -85,6 +85,9 @@ typedef struct {
   faest_leaf_hash_256_fn leaf_hash_256;
 } faest_field_backend_t;
 
+#if defined(FAEST_HAVE_BACKEND_U32)
+extern const faest_field_backend_t faest_backend_u32;
+#endif
 #if defined(FAEST_HAVE_BACKEND_U64)
 extern const faest_field_backend_t faest_backend_u64;
 #endif
