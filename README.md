@@ -84,7 +84,7 @@ reference implementations:
 * `sse2`: Uses SSE2 instructions
 * `neon`: Uses ARM NEON instructions
 * `vector`: Uses GCC vector extensions
-* `u64`: Uses `uint64_t` (this implementation is potentially not constant-time on 32 bit targets)
+* `u64`: Uses `uint64_t`
 * `u32`: Uses `uint32_t`
 
 With Meson's default `-Dfields=auto`, the library builds a baseline backend and
@@ -95,3 +95,7 @@ fallback when available. The scalar fallback is `u32` on 32-bit targets and
 
 Use `-Dfields=u32`, `u64`, `vector`, `sse2`, `avx2`, `avx512`, or `neon` to build a
 single implementation without runtime dispatch.
+
+The `u32` and `u64` backends assume that native-width integer multiplication is
+constant-time. Define `FAEST_FIELDS_NO_CT_INTEGER_MUL` when compiling for targets
+where this assumption does not hold.

@@ -67,6 +67,102 @@ static void bf_square_reduce_10_5_2(uint64_t* square) {
   }
 }
 
+#if !defined(FAEST_FIELDS_NO_CT_INTEGER_MUL)
+// Carryless multiplication using integer products with three-bit holes, as described in
+// https://www.bearssl.org/constanttime.html#ghash-for-gcm.
+ATTR_CONST static inline uint64_t bf_clmul_low(uint64_t lhs, uint64_t rhs) {
+  const uint64_t mask = UINT64_C(0x1111111111111111);
+  uint64_t left[4], right[4];
+  for (unsigned int i = 0; i < 4; ++i) {
+    left[i]  = lhs & (mask << i);
+    right[i] = rhs & (mask << i);
+  }
+
+  uint64_t result = 0;
+  for (unsigned int lane = 0; lane < 4; ++lane) {
+    uint64_t product = 0;
+    for (unsigned int i = 0; i < 4; ++i) {
+      product ^= left[i] * right[(lane - i) & 3u];
+    }
+    result |= product & (mask << lane);
+  }
+  return result;
+}
+
+ATTR_CONST static inline uint64_t bf_reverse_bits(uint64_t value) {
+#if __has_builtin(__builtin_bitreverse64)
+  return __builtin_bitreverse64(value);
+#else
+  value =
+      ((value >> 1) & UINT64_C(0x5555555555555555)) | ((value & UINT64_C(0x5555555555555555)) << 1);
+  value =
+      ((value >> 2) & UINT64_C(0x3333333333333333)) | ((value & UINT64_C(0x3333333333333333)) << 2);
+  value =
+      ((value >> 4) & UINT64_C(0x0f0f0f0f0f0f0f0f)) | ((value & UINT64_C(0x0f0f0f0f0f0f0f0f)) << 4);
+  value =
+      ((value >> 8) & UINT64_C(0x00ff00ff00ff00ff)) | ((value & UINT64_C(0x00ff00ff00ff00ff)) << 8);
+  value = ((value >> 16) & UINT64_C(0x0000ffff0000ffff)) |
+          ((value & UINT64_C(0x0000ffff0000ffff)) << 16);
+  value = ((value >> 32) & UINT64_C(0x00000000ffffffff)) |
+          ((value & UINT64_C(0x00000000ffffffff)) << 32);
+  return value;
+#endif
+}
+
+static inline void bf_clmul(uint64_t* dst, uint64_t lhs, uint64_t rhs) {
+  dst[0] = bf_clmul_low(lhs, rhs);
+  dst[1] = bf_reverse_bits(bf_clmul_low(bf_reverse_bits(lhs), bf_reverse_bits(rhs))) >> 1;
+}
+
+static inline void bf_poly_mul_1(uint64_t* dst, const uint64_t* lhs, const uint64_t* rhs) {
+  bf_clmul(dst, lhs[0], rhs[0]);
+}
+
+static inline void bf_poly_mul_2(uint64_t* dst, const uint64_t* lhs, const uint64_t* rhs) {
+  uint64_t middle[2];
+  bf_clmul(dst, lhs[0], rhs[0]);
+  bf_clmul(dst + 2, lhs[1], rhs[1]);
+  bf_clmul(middle, lhs[0] ^ lhs[1], rhs[0] ^ rhs[1]);
+  middle[0] ^= dst[0] ^ dst[2];
+  middle[1] ^= dst[1] ^ dst[3];
+  dst[1] ^= middle[0];
+  dst[2] ^= middle[1];
+}
+
+static inline void bf_poly_mul_3(uint64_t* dst, const uint64_t* lhs, const uint64_t* rhs) {
+  uint64_t diagonal[6];
+  for (unsigned int i = 0; i < 3; ++i) {
+    bf_clmul(diagonal + 2 * i, lhs[i], rhs[i]);
+  }
+  memcpy(dst, diagonal, sizeof(diagonal));
+  for (unsigned int i = 0; i < 3; ++i) {
+    for (unsigned int j = i + 1; j < 3; ++j) {
+      uint64_t cross[2];
+      bf_clmul(cross, lhs[i] ^ lhs[j], rhs[i] ^ rhs[j]);
+      dst[i + j] ^= cross[0] ^ diagonal[2 * i] ^ diagonal[2 * j];
+      dst[i + j + 1] ^= cross[1] ^ diagonal[2 * i + 1] ^ diagonal[2 * j + 1];
+    }
+  }
+}
+
+static inline void bf_poly_mul_4(uint64_t* dst, const uint64_t* lhs, const uint64_t* rhs) {
+  uint64_t left[2], right[2], middle[4];
+  for (unsigned int i = 0; i < 2; ++i) {
+    left[i]  = lhs[i] ^ lhs[i + 2];
+    right[i] = rhs[i] ^ rhs[i + 2];
+  }
+  bf_poly_mul_2(dst, lhs, rhs);
+  bf_poly_mul_2(dst + 4, lhs + 2, rhs + 2);
+  bf_poly_mul_2(middle, left, right);
+  for (unsigned int i = 0; i < 4; ++i) {
+    middle[i] ^= dst[i] ^ dst[i + 4];
+  }
+  for (unsigned int i = 0; i < 4; ++i) {
+    dst[i + 2] ^= middle[i];
+  }
+}
+#endif
+
 ATTR_ALWAYS_INLINE static inline void bf_select_if(uint64_t* dst, const uint64_t* src,
                                                    uint64_t selection_bit, size_t len) {
 #if defined(__clang__) && (defined(__x86_64__) || defined(_M_X64))
@@ -102,6 +198,7 @@ ATTR_ALWAYS_INLINE static inline void bf128_select_if(bf128_t* dst, const bf128_
   bf_select_if(dst->values, lhs->values, selection_bit, ARRAY_SIZE(lhs->values));
 }
 
+#if defined(FAEST_FIELDS_NO_CT_INTEGER_MUL) || defined(FAEST_TESTS)
 static inline void bf128_shift_left_1(bf128_t* value) {
   value->values[1] = (value->values[1] << 1) | (value->values[0] >> 63);
   value->values[0] = value->values[0] << 1;
@@ -115,7 +212,10 @@ bf128_get_bit(const bf128_t* value, unsigned int bit) {
   return (value->values[byte_idx] >> bit_idx) & UINT64_C(1);
 }
 
+#endif
+
 void bf128_mul(bf128_t* dst, const bf128_t* lhs, const bf128_t* rhs) {
+#if defined(FAEST_FIELDS_NO_CT_INTEGER_MUL)
   bf128_t tmp;
   bf128_copy(&tmp, lhs);
   bf128_select_if(dst, lhs, bf128_get_bit(rhs, 0));
@@ -128,6 +228,20 @@ void bf128_mul(bf128_t* dst, const bf128_t* lhs, const bf128_t* rhs) {
     bf128_select_if(&tmp1, &tmp, bf128_get_bit(rhs, idx));
     bf128_add_inplace(dst, &tmp1);
   }
+#else
+  uint64_t product[4];
+  bf_poly_mul_2(product, lhs->values, rhs->values);
+
+  // Reduce modulo X^128 + X^7 + X^2 + X^1 + 1.
+  for (unsigned int i = 4; i-- > 2;) {
+    const uint64_t high    = product[i];
+    const unsigned int low = i - 2;
+    product[i]             = 0;
+    product[low] ^= high ^ (high << 1) ^ (high << 2) ^ (high << 7);
+    product[low + 1] ^= (high >> 63) ^ (high >> 62) ^ (high >> 57);
+  }
+  memcpy(dst->values, product, sizeof(dst->values));
+#endif
 }
 
 void bf128_square(bf128_t* dst, const bf128_t* lhs) {
@@ -142,6 +256,7 @@ void bf128_square(bf128_t* dst, const bf128_t* lhs) {
 }
 
 void bf128_mul_inplace(bf128_t* lhs, const bf128_t* rhs) {
+#if defined(FAEST_FIELDS_NO_CT_INTEGER_MUL)
   bf128_t tmp;
   bf128_copy(&tmp, lhs);
   bf128_select_if(lhs, lhs, bf128_get_bit(rhs, 0));
@@ -154,9 +269,13 @@ void bf128_mul_inplace(bf128_t* lhs, const bf128_t* rhs) {
     bf128_select_if(&tmp1, &tmp, bf128_get_bit(rhs, idx));
     bf128_add_inplace(lhs, &tmp1);
   }
+#else
+  bf128_mul(lhs, lhs, rhs);
+#endif
 }
 
 void bf128_mul_64_inplace(bf128_t* lhs, bf64_t rhs) {
+#if defined(FAEST_FIELDS_NO_CT_INTEGER_MUL)
   bf128_t tmp;
   bf128_copy(&tmp, lhs);
   bf128_select_if(lhs, lhs, bf64_get_bit(rhs, 0));
@@ -169,6 +288,26 @@ void bf128_mul_64_inplace(bf128_t* lhs, bf64_t rhs) {
     bf128_select_if(&tmp1, &tmp, bf64_get_bit(rhs, idx));
     bf128_add_inplace(lhs, &tmp1);
   }
+#else
+  uint64_t product[3] = {0};
+  uint64_t block[2];
+  for (unsigned int offset = 0; offset < 2; offset += 1) {
+    bf_poly_mul_1(block, lhs->values + offset, &rhs);
+    for (unsigned int i = 0; i < 2; ++i) {
+      product[offset + i] ^= block[i];
+    }
+  }
+
+  // Reduce modulo X^128 + X^7 + X^2 + X^1 + 1.
+  for (unsigned int i = 3; i-- > 2;) {
+    const uint64_t high    = product[i];
+    const unsigned int low = i - 2;
+    product[i]             = 0;
+    product[low] ^= high ^ (high << 1) ^ (high << 2) ^ (high << 7);
+    product[low + 1] ^= (high >> 63) ^ (high >> 62) ^ (high >> 57);
+  }
+  memcpy(lhs->values, product, sizeof(lhs->values));
+#endif
 }
 
 void bf128_mul_bit(bf128_t* dst, const bf128_t* lhs, uint8_t rhs) {
@@ -204,6 +343,7 @@ ATTR_ALWAYS_INLINE static inline void bf192_select_if(bf192_t* dst, const bf192_
   bf_select_if(dst->values, lhs->values, selection_bit, ARRAY_SIZE(lhs->values));
 }
 
+#if defined(FAEST_FIELDS_NO_CT_INTEGER_MUL) || defined(FAEST_TESTS)
 static inline void bf192_shift_left_1(bf192_t* value) {
   value->values[2] = (value->values[2] << 1) | (value->values[1] >> 63);
   value->values[1] = (value->values[1] << 1) | (value->values[0] >> 63);
@@ -218,7 +358,10 @@ bf192_get_bit(const bf192_t* value, unsigned int bit) {
   return (value->values[byte_idx] >> bit_idx) & UINT64_C(1);
 }
 
+#endif
+
 void bf192_mul(bf192_t* dst, const bf192_t* lhs, const bf192_t* rhs) {
+#if defined(FAEST_FIELDS_NO_CT_INTEGER_MUL)
   bf192_t tmp;
   bf192_copy(&tmp, lhs);
   bf192_select_if(dst, lhs, bf192_get_bit(rhs, 0));
@@ -231,6 +374,20 @@ void bf192_mul(bf192_t* dst, const bf192_t* lhs, const bf192_t* rhs) {
     bf192_select_if(&tmp1, &tmp, bf192_get_bit(rhs, idx));
     bf192_add_inplace(dst, &tmp1);
   }
+#else
+  uint64_t product[6];
+  bf_poly_mul_3(product, lhs->values, rhs->values);
+
+  // Reduce modulo X^192 + X^7 + X^2 + X^1 + 1.
+  for (unsigned int i = 6; i-- > 3;) {
+    const uint64_t high    = product[i];
+    const unsigned int low = i - 3;
+    product[i]             = 0;
+    product[low] ^= high ^ (high << 1) ^ (high << 2) ^ (high << 7);
+    product[low + 1] ^= (high >> 63) ^ (high >> 62) ^ (high >> 57);
+  }
+  memcpy(dst->values, product, sizeof(dst->values));
+#endif
 }
 
 void bf192_square(bf192_t* dst, const bf192_t* lhs) {
@@ -246,6 +403,7 @@ void bf192_square(bf192_t* dst, const bf192_t* lhs) {
 }
 
 void bf192_mul_inplace(bf192_t* lhs, const bf192_t* rhs) {
+#if defined(FAEST_FIELDS_NO_CT_INTEGER_MUL)
   bf192_t tmp;
   bf192_copy(&tmp, lhs);
   bf192_select_if(lhs, lhs, bf192_get_bit(rhs, 0));
@@ -258,9 +416,13 @@ void bf192_mul_inplace(bf192_t* lhs, const bf192_t* rhs) {
     bf192_select_if(&tmp1, &tmp, bf192_get_bit(rhs, idx));
     bf192_add_inplace(lhs, &tmp1);
   }
+#else
+  bf192_mul(lhs, lhs, rhs);
+#endif
 }
 
 void bf192_mul_64_inplace(bf192_t* lhs, bf64_t rhs) {
+#if defined(FAEST_FIELDS_NO_CT_INTEGER_MUL)
   bf192_t tmp;
   bf192_copy(&tmp, lhs);
   bf192_select_if(lhs, lhs, bf64_get_bit(rhs, 0));
@@ -273,6 +435,26 @@ void bf192_mul_64_inplace(bf192_t* lhs, bf64_t rhs) {
     bf192_select_if(&tmp1, &tmp, bf64_get_bit(rhs, idx));
     bf192_add_inplace(lhs, &tmp1);
   }
+#else
+  uint64_t product[4] = {0};
+  uint64_t block[2];
+  for (unsigned int offset = 0; offset < 3; offset += 1) {
+    bf_poly_mul_1(block, lhs->values + offset, &rhs);
+    for (unsigned int i = 0; i < 2; ++i) {
+      product[offset + i] ^= block[i];
+    }
+  }
+
+  // Reduce modulo X^192 + X^7 + X^2 + X^1 + 1.
+  for (unsigned int i = 4; i-- > 3;) {
+    const uint64_t high    = product[i];
+    const unsigned int low = i - 3;
+    product[i]             = 0;
+    product[low] ^= high ^ (high << 1) ^ (high << 2) ^ (high << 7);
+    product[low + 1] ^= (high >> 63) ^ (high >> 62) ^ (high >> 57);
+  }
+  memcpy(lhs->values, product, sizeof(lhs->values));
+#endif
 }
 
 void bf192_mul_bit(bf192_t* dst, const bf192_t* lhs, uint8_t rhs) {
@@ -308,6 +490,7 @@ ATTR_ALWAYS_INLINE static inline void bf256_select_if(bf256_t* dst, const bf256_
   bf_select_if(dst->values, lhs->values, selection_bit, ARRAY_SIZE(lhs->values));
 }
 
+#if defined(FAEST_FIELDS_NO_CT_INTEGER_MUL) || defined(FAEST_TESTS)
 static inline void bf256_shift_left_1(bf256_t* value) {
   value->values[3] = (value->values[3] << 1) | (value->values[2] >> 63);
   value->values[2] = (value->values[2] << 1) | (value->values[1] >> 63);
@@ -322,8 +505,10 @@ bf256_get_bit(const bf256_t* value, unsigned int bit) {
 
   return (value->values[byte_idx] >> bit_idx) & UINT64_C(1);
 }
+#endif
 
 void bf256_mul(bf256_t* dst, const bf256_t* lhs, const bf256_t* rhs) {
+#if defined(FAEST_FIELDS_NO_CT_INTEGER_MUL)
   bf256_t tmp;
   bf256_copy(&tmp, lhs);
   bf256_select_if(dst, lhs, bf256_get_bit(rhs, 0));
@@ -336,6 +521,20 @@ void bf256_mul(bf256_t* dst, const bf256_t* lhs, const bf256_t* rhs) {
     bf256_select_if(&tmp1, &tmp, bf256_get_bit(rhs, idx));
     bf256_add_inplace(dst, &tmp1);
   }
+#else
+  uint64_t product[8];
+  bf_poly_mul_4(product, lhs->values, rhs->values);
+
+  // Reduce modulo X^256 + X^10 + X^5 + X^2 + 1.
+  for (unsigned int i = 8; i-- > 4;) {
+    const uint64_t high    = product[i];
+    const unsigned int low = i - 4;
+    product[i]             = 0;
+    product[low] ^= high ^ (high << 2) ^ (high << 5) ^ (high << 10);
+    product[low + 1] ^= (high >> 62) ^ (high >> 59) ^ (high >> 54);
+  }
+  memcpy(dst->values, product, sizeof(dst->values));
+#endif
 }
 
 void bf256_square(bf256_t* dst, const bf256_t* lhs) {
@@ -352,6 +551,7 @@ void bf256_square(bf256_t* dst, const bf256_t* lhs) {
 }
 
 void bf256_mul_inplace(bf256_t* lhs, const bf256_t* rhs) {
+#if defined(FAEST_FIELDS_NO_CT_INTEGER_MUL)
   bf256_t tmp;
   bf256_copy(&tmp, lhs);
   bf256_select_if(lhs, lhs, bf256_get_bit(rhs, 0));
@@ -364,9 +564,13 @@ void bf256_mul_inplace(bf256_t* lhs, const bf256_t* rhs) {
     bf256_select_if(&tmp1, &tmp, bf256_get_bit(rhs, idx));
     bf256_add_inplace(lhs, &tmp1);
   }
+#else
+  bf256_mul(lhs, lhs, rhs);
+#endif
 }
 
 void bf256_mul_64_inplace(bf256_t* lhs, bf64_t rhs) {
+#if defined(FAEST_FIELDS_NO_CT_INTEGER_MUL)
   bf256_t tmp;
   bf256_copy(&tmp, lhs);
   bf256_select_if(lhs, lhs, bf64_get_bit(rhs, 0));
@@ -379,6 +583,26 @@ void bf256_mul_64_inplace(bf256_t* lhs, bf64_t rhs) {
     bf256_select_if(&tmp1, &tmp, bf64_get_bit(rhs, idx));
     bf256_add_inplace(lhs, &tmp1);
   }
+#else
+  uint64_t product[5] = {0};
+  uint64_t block[2];
+  for (unsigned int offset = 0; offset < 4; offset += 1) {
+    bf_poly_mul_1(block, lhs->values + offset, &rhs);
+    for (unsigned int i = 0; i < 2; ++i) {
+      product[offset + i] ^= block[i];
+    }
+  }
+
+  // Reduce modulo X^256 + X^10 + X^5 + X^2 + 1.
+  for (unsigned int i = 5; i-- > 4;) {
+    const uint64_t high    = product[i];
+    const unsigned int low = i - 4;
+    product[i]             = 0;
+    product[low] ^= high ^ (high << 2) ^ (high << 5) ^ (high << 10);
+    product[low + 1] ^= (high >> 62) ^ (high >> 59) ^ (high >> 54);
+  }
+  memcpy(lhs->values, product, sizeof(lhs->values));
+#endif
 }
 
 void bf256_mul_bit(bf256_t* dst, const bf256_t* lhs, uint8_t rhs) {
@@ -394,16 +618,8 @@ void bf256_mul_bit_8(bf256_t* dst, const bf256_t* lhs, uint8_t rhs) {
 }
 
 #if defined(FAEST_TESTS)
-ATTR_PURE ATTR_ALWAYS_INLINE ATTR_ARTIFICIAL static inline uint64_t
-bf256_bit_to_uint64_mask(const bf256_t* value, unsigned int bit) {
-  const unsigned int byte_idx = bit / 64;
-  const unsigned int bit_idx  = bit % 64;
-
-  return -((value->values[byte_idx] >> bit_idx) & 1);
-}
-
 static inline void bf256_dbl_inplace(bf256_t* lhs) {
-  uint64_t mask = bf256_bit_to_uint64_mask(lhs, 256 - 1);
+  uint64_t mask = -bf256_get_bit(lhs, 256 - 1);
   bf256_shift_left_1(lhs);
   lhs->values[0] ^= mask & BF256_MODULUS;
 }
@@ -417,6 +633,7 @@ void bf256_sum_poly(bf256_t* dst, const bf256_t* xs) {
 }
 #endif
 
+#if defined(FAEST_FIELDS_NO_CT_INTEGER_MUL)
 ATTR_ALWAYS_INLINE static inline void bf384_select_if(bf384_t* dst, const bf384_t* lhs,
                                                       uint64_t selection_bit) {
   bf_select_if(dst->values, lhs->values, selection_bit, ARRAY_SIZE(lhs->values));
@@ -437,7 +654,10 @@ bf384_get_bit(const bf384_t* value, unsigned int bit) {
   return (value->values[byte_idx] >> bit_idx) & UINT64_C(1);
 }
 
+#endif
+
 void bf384_mul_128_inplace(bf384_t* lhs, const bf128_t* rhs) {
+#if defined(FAEST_FIELDS_NO_CT_INTEGER_MUL)
   bf384_t tmp;
   bf384_copy(&tmp, lhs);
   bf384_select_if(lhs, lhs, bf128_get_bit(rhs, 0));
@@ -450,10 +670,31 @@ void bf384_mul_128_inplace(bf384_t* lhs, const bf128_t* rhs) {
     bf384_select_if(&tmp1, &tmp, bf128_get_bit(rhs, idx));
     bf384_add_inplace(lhs, &tmp1);
   }
+#else
+  uint64_t product[8] = {0};
+  uint64_t block[4];
+  for (unsigned int offset = 0; offset < 6; offset += 2) {
+    bf_poly_mul_2(block, lhs->values + offset, rhs->values);
+    for (unsigned int i = 0; i < 4; ++i) {
+      product[offset + i] ^= block[i];
+    }
+  }
+
+  // Reduce modulo X^384 + X^12 + X^3 + X^2 + 1.
+  for (unsigned int i = 8; i-- > 6;) {
+    const uint64_t high    = product[i];
+    const unsigned int low = i - 6;
+    product[i]             = 0;
+    product[low] ^= high ^ (high << 2) ^ (high << 3) ^ (high << 12);
+    product[low + 1] ^= (high >> 62) ^ (high >> 61) ^ (high >> 52);
+  }
+  memcpy(lhs->values, product, sizeof(lhs->values));
+#endif
 }
 
 // GF(2^576)
 
+#if defined(FAEST_FIELDS_NO_CT_INTEGER_MUL)
 ATTR_ALWAYS_INLINE static inline void bf576_select_if(bf576_t* dst, const bf576_t* lhs,
                                                       uint64_t selection_bit) {
   bf_select_if(dst->values, lhs->values, selection_bit, ARRAY_SIZE(lhs->values));
@@ -474,7 +715,10 @@ bf576_get_bit(const bf576_t* value, unsigned int bit) {
   return (value->values[byte_idx] >> bit_idx) & UINT64_C(1);
 }
 
+#endif
+
 void bf576_mul_192_inplace(bf576_t* lhs, const bf192_t* rhs) {
+#if defined(FAEST_FIELDS_NO_CT_INTEGER_MUL)
   bf576_t tmp;
   bf576_copy(&tmp, lhs);
   bf576_select_if(lhs, lhs, bf192_get_bit(rhs, 0));
@@ -487,10 +731,31 @@ void bf576_mul_192_inplace(bf576_t* lhs, const bf192_t* rhs) {
     bf576_select_if(&tmp1, &tmp, bf192_get_bit(rhs, idx));
     bf576_add_inplace(lhs, &tmp1);
   }
+#else
+  uint64_t product[12] = {0};
+  uint64_t block[6];
+  for (unsigned int offset = 0; offset < 9; offset += 3) {
+    bf_poly_mul_3(block, lhs->values + offset, rhs->values);
+    for (unsigned int i = 0; i < 6; ++i) {
+      product[offset + i] ^= block[i];
+    }
+  }
+
+  // Reduce modulo X^576 + X^13 + X^4 + X^3 + 1.
+  for (unsigned int i = 12; i-- > 9;) {
+    const uint64_t high    = product[i];
+    const unsigned int low = i - 9;
+    product[i]             = 0;
+    product[low] ^= high ^ (high << 3) ^ (high << 4) ^ (high << 13);
+    product[low + 1] ^= (high >> 61) ^ (high >> 60) ^ (high >> 51);
+  }
+  memcpy(lhs->values, product, sizeof(lhs->values));
+#endif
 }
 
 // GF(2^768)
 
+#if defined(FAEST_FIELDS_NO_CT_INTEGER_MUL)
 ATTR_ALWAYS_INLINE static inline void bf768_select_if(bf768_t* dst, const bf768_t* lhs,
                                                       uint64_t selection_bit) {
   bf_select_if(dst->values, lhs->values, selection_bit, ARRAY_SIZE(lhs->values));
@@ -511,7 +776,10 @@ bf768_get_bit(const bf768_t* value, unsigned int bit) {
   return (value->values[byte_idx] >> bit_idx) & UINT64_C(1);
 }
 
+#endif
+
 void bf768_mul_256_inplace(bf768_t* lhs, const bf256_t* rhs) {
+#if defined(FAEST_FIELDS_NO_CT_INTEGER_MUL)
   bf768_t tmp;
   bf768_copy(&tmp, lhs);
   bf768_select_if(lhs, lhs, bf256_get_bit(rhs, 0));
@@ -524,6 +792,26 @@ void bf768_mul_256_inplace(bf768_t* lhs, const bf256_t* rhs) {
     bf768_select_if(&tmp1, &tmp, bf256_get_bit(rhs, idx));
     bf768_add_inplace(lhs, &tmp1);
   }
+#else
+  uint64_t product[16] = {0};
+  uint64_t block[8];
+  for (unsigned int offset = 0; offset < 12; offset += 4) {
+    bf_poly_mul_4(block, lhs->values + offset, rhs->values);
+    for (unsigned int i = 0; i < 8; ++i) {
+      product[offset + i] ^= block[i];
+    }
+  }
+
+  // Reduce modulo X^768 + X^19 + X^17 + X^4 + 1.
+  for (unsigned int i = 16; i-- > 12;) {
+    const uint64_t high    = product[i];
+    const unsigned int low = i - 12;
+    product[i]             = 0;
+    product[low] ^= high ^ (high << 4) ^ (high << 17) ^ (high << 19);
+    product[low + 1] ^= (high >> 60) ^ (high >> 47) ^ (high >> 45);
+  }
+  memcpy(lhs->values, product, sizeof(lhs->values));
+#endif
 }
 
 void bf128_sq_bit(bf128_t* out_tag, const bf128_t* in_tag) {
