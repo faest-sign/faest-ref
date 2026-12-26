@@ -167,9 +167,7 @@ ATTR_ALWAYS_INLINE static inline void bf_select_if(uint64_t* dst, const uint64_t
                                                    uint64_t selection_bit, size_t len) {
 #if defined(__clang__) && (defined(__x86_64__) || defined(_M_X64))
   uint64_t mask = selection_bit;
-  __asm__ volatile("test{ %[len], %[len]| %[len], %[len]}\n\t"
-                   "jz .Lbf_select_done%=\n\t"
-                   "neg{q %[mask]| %[mask]}\n\t"
+  __asm__ volatile("neg{q %[mask]| %[mask]}\n\t"
                    ".Lbf_select_loop%=:\n\t"
                    "mov{q (%[src]), %%rax| rax, QWORD PTR [%[src]]}\n\t"
                    "and{q %[mask], %%rax| rax, %[mask]}\n\t"
@@ -177,8 +175,7 @@ ATTR_ALWAYS_INLINE static inline void bf_select_if(uint64_t* dst, const uint64_t
                    "add{q $8, %[src]| %[src], 8}\n\t"
                    "add{q $8, %[dst]| %[dst], 8}\n\t"
                    "dec %[len]\n\t"
-                   "jnz .Lbf_select_loop%=\n\t"
-                   ".Lbf_select_done%=:"
+                   "jnz .Lbf_select_loop%="
                    : [dst] "+&r"(dst), [src] "+&r"(src), [mask] "+&r"(mask), [len] "+&r"(len)
                    :
                    : "rax", "cc", "memory");
