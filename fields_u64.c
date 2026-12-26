@@ -87,6 +87,9 @@ ATTR_ALWAYS_INLINE static inline void bf_select_if(uint64_t* dst, const uint64_t
                    :
                    : "rax", "cc", "memory");
 #else
+#if defined(__clang__)
+  __asm__("" : "+r"(selection_bit));
+#endif
   const uint64_t mask = -(uint64_t)selection_bit;
   for (unsigned int i = 0; i != len; ++i) {
     dst[i] = src[i] & mask;

@@ -294,7 +294,7 @@ static inline void masked_xor_u8_array_64(uint8_t* out, const uint8_t* a, const 
   const size_t blocks = len / sizeof(uint64_t);
 #if defined(__clang__) && (defined(__x86_64__) || defined(_M_X64))
   size_t remaining = blocks;
-  uint64_t mask = mask_bit;
+  uint64_t mask    = mask_bit;
   __asm__ volatile("test{ %[remaining], %[remaining]| %[remaining], %[remaining]}\n\t"
                    "jz .Lmasked_xor_64_done%=\n\t"
                    "neg{q %[mask]| %[mask]}\n\t"
@@ -309,13 +309,13 @@ static inline void masked_xor_u8_array_64(uint8_t* out, const uint8_t* a, const 
                    "dec %[remaining]\n\t"
                    "jnz .Lmasked_xor_64_loop%=\n\t"
                    ".Lmasked_xor_64_done%=:"
-                   : [out] "+&r"(out), [a] "+&r"(a), [b] "+&r"(b),
-                     [remaining] "+&r"(remaining), [mask] "+&r"(mask)
+                   : [out] "+&r"(out), [a] "+&r"(a), [b] "+&r"(b), [remaining] "+&r"(remaining),
+                     [mask] "+&r"(mask)
                    :
                    : "rax", "cc", "memory");
 #elif defined(__clang__) && (defined(__i386__) || defined(_M_IX86))
   size_t remaining = blocks;
-  uint32_t mask = mask_bit;
+  uint32_t mask    = mask_bit;
   __asm__ volatile("test{ %[remaining], %[remaining]| %[remaining], %[remaining]}\n\t"
                    "jz .Lmasked_xor_64_done%=\n\t"
                    "neg{l %[mask]| %[mask]}\n\t"
@@ -334,11 +334,14 @@ static inline void masked_xor_u8_array_64(uint8_t* out, const uint8_t* a, const 
                    "dec %[remaining]\n\t"
                    "jnz .Lmasked_xor_64_loop%=\n\t"
                    ".Lmasked_xor_64_done%=:"
-                   : [out] "+&r"(out), [a] "+&r"(a), [b] "+&r"(b),
-                     [remaining] "+&r"(remaining), [mask] "+&r"(mask)
+                   : [out] "+&r"(out), [a] "+&r"(a), [b] "+&r"(b), [remaining] "+&r"(remaining),
+                     [mask] "+&r"(mask)
                    :
                    : "eax", "cc", "memory");
 #else
+#if defined(__clang__)
+  __asm__("" : "+r"(mask_bit));
+#endif
   const uint64_t mask = -(uint64_t)mask_bit;
   for (size_t idx = 0; idx != blocks;
        ++idx, a += sizeof(uint64_t), b += sizeof(uint64_t), out += sizeof(uint64_t)) {

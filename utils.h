@@ -44,7 +44,10 @@ static inline uint32_t ct_select_if_u32(uint32_t v, uint32_t b) {
           : "cc");
   return v;
 #else
-  return v & (-(uint32_t)b);
+#if defined(__clang__)
+  __asm__("" : "+r"(b));
+#endif
+  return v & (-b);
 #endif
 }
 
@@ -69,6 +72,9 @@ static inline uint64_t ct_select_if_u64(uint64_t v, uint64_t b) {
           : "cc");
   return (uint64_t)low | ((uint64_t)high << 32);
 #else
+#if defined(__clang__)
+  __asm__("" : "+r"(b));
+#endif
   return v & (-b);
 #endif
 }
@@ -98,26 +104,29 @@ static inline void masked_xor_small_u8_array(uint8_t* out, const uint8_t* a, con
 #if defined(__clang__) &&                                                                          \
     (defined(__x86_64__) || defined(__i386__) || defined(_M_X64) || defined(_M_IX86))
   uint8_t mask = mask_bit & 1u;
-  __asm__ volatile("test{ %[len], %[len]| %[len], %[len]}\n\t"
-                   "jz .Lmasked_xor_done%=\n\t"
-                   "neg{b %[mask]| %[mask]}\n\t"
-                   ".Lmasked_xor_loop%=:\n\t"
-                   "mov{b (%[b]), %%al| al, BYTE PTR [%[b]]}\n\t"
-                   "and{b %[mask], %%al| al, %[mask]}\n\t"
-                   "xor{b (%[a]), %%al| al, BYTE PTR [%[a]]}\n\t"
-                   "mov{b %%al, (%[out])| BYTE PTR [%[out]], al}\n\t"
-                   "inc %[a]\n\t"
-                   "inc %[b]\n\t"
-                   "inc %[out]\n\t"
-                   "dec %[len]\n\t"
-                   "jnz .Lmasked_xor_loop%=\n\t"
-                   ".Lmasked_xor_done%=:"
-                   : [out] "+&r"(out), [a] "+&r"(a), [b] "+&r"(b), [len] "+&r"(len),
-                     [mask] "+&q"(mask)
-                   :
-                   : "eax", "cc", "memory");
+  __asm__ volatile(
+      "test{ %[len], %[len]| %[len], %[len]}\n\t"
+      "jz .Lmasked_xor_done%=\n\t"
+      "neg{b %[mask]| %[mask]}\n\t"
+      ".Lmasked_xor_loop%=:\n\t"
+      "mov{b (%[b]), %%al| al, BYTE PTR [%[b]]}\n\t"
+      "and{b %[mask], %%al| al, %[mask]}\n\t"
+      "xor{b (%[a]), %%al| al, BYTE PTR [%[a]]}\n\t"
+      "mov{b %%al, (%[out])| BYTE PTR [%[out]], al}\n\t"
+      "inc %[a]\n\t"
+      "inc %[b]\n\t"
+      "inc %[out]\n\t"
+      "dec %[len]\n\t"
+      "jnz .Lmasked_xor_loop%=\n\t"
+      ".Lmasked_xor_done%=:"
+      : [out] "+&r"(out), [a] "+&r"(a), [b] "+&r"(b), [len] "+&r"(len), [mask] "+&q"(mask)
+      :
+      : "eax", "cc", "memory");
 #else
-  const uint8_t mask = -(mask_bit & 1u);
+#if defined(__clang__)
+  __asm__("" : "+r"(mask_bit));
+#endif
+  const uint8_t mask = -mask_bit;
   for (size_t i = 0; i < len; ++i) {
     out[i] = a[i] ^ (b[i] & mask);
   }
