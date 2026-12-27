@@ -26,7 +26,7 @@ jobs:
         mkdir build
         meson setup build -Dbenchmarks=disabled --buildtype=debugoptimized
         ninja -C build
-        ninja -C build test
+        meson test -C build --verbose
 
   build-base-arm64:
     name: Test on Ubuntu with gcc (arm64)
@@ -44,7 +44,7 @@ jobs:
         mkdir build
         meson setup build -Dbenchmarks=disabled --buildtype=debugoptimized
         ninja -C build
-        ninja -C build test
+        meson test -C build --verbose
 
   build-base-i386:
     name: Test on Ubuntu with gcc (32 bit)
@@ -64,7 +64,7 @@ jobs:
         mkdir build
         meson setup --cross-file .github/workflows/i686-cross-build.meson build -Dbenchmarks=disabled --buildtype=release
         ninja -C build
-        ninja -C build test
+        meson test -C build --verbose
 
   build-ubuntu-compilers:
     name: Test on ${{ matrix.cfg.os }} with ${{ matrix.cfg.compiler }}
@@ -99,7 +99,7 @@ jobs:
         mkdir build
         meson setup build -Dbenchmarks=disabled -Db_lto=false --buildtype=release
         ninja -C build
-        ninja -C build test
+        meson test -C build --verbose
       env:
         CC: ${{ matrix.cfg.compiler }}
         CXX: ${{ matrix.cfg.cxxcompiler }}
@@ -136,7 +136,7 @@ jobs:
         mkdir build
         meson setup build -Dbenchmarks=disabled --buildtype=release
         ninja -C build
-        ninja -C build test
+        meson test -C build --verbose
 
   build-windows:
     name: Test on Windows with MSVC
@@ -168,21 +168,21 @@ jobs:
         mkdir build-debug
         meson setup build-debug --vsenv -Dbenchmarks=disabled --buildtype=debug
         meson compile -C build-debug
-        meson test -C build-debug
+        meson test -C build-debug --verbose
     - name: Build and test
       run: |
         $env:PATH = "$env:DEPS_ROOT/bin;$env:PATH"
         mkdir build-release
         meson setup build-release --vsenv -Dbenchmarks=disabled --buildtype=release
         meson compile -C build-release
-        meson test -C build-release
+        meson test -C build-release --verbose
     - name: Build and test (no openssl, no AES-NI)
       run: |
         $env:PATH = "$env:DEPS_ROOT/bin;$env:PATH"
         mkdir build-release-no-openssl-aesni
         meson setup build-release-no-openssl-aesni --vsenv -Dbenchmarks=disabled --buildtype=release -Dopenssl=disabled -Daesni=disabled
         meson compile -C build-release-no-openssl-aesni
-        meson test -C build-release-no-openssl-aesni
+        meson test -C build-release-no-openssl-aesni --verbose
 
   build-scan-build:
     name: Test on Ubuntu with scan-build
@@ -234,7 +234,7 @@ jobs:
             mkdir build
             meson setup build -Dbenchmarks=disabled -Db_lto=false --buildtype=release
             ninja -C build
-            ninja -C build test
+            meson test -C build --verbose
           env: |
             CC: ${{ matrix.cfg.compiler }}
             CXX: ${{ matrix.cfg.cxxcompiler }}
@@ -263,7 +263,7 @@ jobs:
         mkdir build
         meson setup build -Dbenchmarks=disabled -Db_lto=false --buildtype=release ${{ matrix.flag }}
         ninja -C build
-        ninja -C build test
+        meson test -C build --verbose
 
   build-fields-implementations:
     name: Test with fields implementation ${{ matrix.cfg.impl }}
@@ -294,4 +294,4 @@ jobs:
         mkdir build
         meson setup build -Dbenchmarks=disabled -Db_lto=false --buildtype=release -Dfields=${{ matrix.cfg.impl }}
         ninja -C build
-        ninja -C build test
+        meson test -C build --verbose
