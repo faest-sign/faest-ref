@@ -77,7 +77,7 @@ namespace faest_basic {
   TEST_CASE("faest_@PARAM_L@/test_keygen", "[faest_@PARAM_L@]") {
     pk_t pk;
     sk_t sk;
-    CHECK(keygen(pk.data(), sk.data()) == 0);
+    REQUIRE(keygen(pk.data(), sk.data()) == 0);
     CHECK(validate_keypair(pk.data(), sk.data()) == 0);
   }
 
@@ -195,7 +195,7 @@ namespace faest_basic {
   TEST_CASE("faest_@PARAM_L@/test_sign", "[faest_@PARAM_L@]") {
     pk_t pk;
     sk_t sk;
-    CHECK(keygen(pk.data(), sk.data()) == 0);
+    REQUIRE(keygen(pk.data(), sk.data()) == 0);
 
     std::vector<uint8_t> sig;
     size_t sig_size = signature_size;
@@ -204,7 +204,7 @@ namespace faest_basic {
     std::vector<uint8_t> msg;
     msg.resize(1024);
     rand_bytes(msg);
-    CHECK(sign(sk.data(), msg.data(), msg.size(), sig.data(), &sig_size) == 0);
+    REQUIRE(sign(sk.data(), msg.data(), msg.size(), sig.data(), &sig_size) == 0);
     CHECK(sig_size == signature_size);
     CHECK(verify(pk.data(), msg.data(), msg.size(), sig.data(), sig.size()) == 0);
   }
@@ -212,7 +212,7 @@ namespace faest_basic {
   TEST_CASE("faest_@PARAM_L@/test_rand_verify_fails", "[faest_@PARAM_L@]") {
     pk_t pk;
     sk_t sk;
-    CHECK(keygen(pk.data(), sk.data()) == 0);
+    REQUIRE(keygen(pk.data(), sk.data()) == 0);
 
     std::vector<uint8_t> sig;
     sig.resize(signature_size);
@@ -255,16 +255,16 @@ namespace faest_basic {
   }
 
   TEST_CASE("faest_@PARAM_L@/test_sign_tv", "[faest_@PARAM_L@]") {
-    CHECK(tv::sk.size() == private_key_size);
-    CHECK(tv::pk.size() == public_key_size);
-    CHECK(tv::signature.size() == signature_size);
+    static_assert(tv::sk.size() == private_key_size);
+    static_assert(tv::pk.size() == public_key_size);
+    static_assert(tv::signature.size() == signature_size);
 
     std::vector<uint8_t> sig, tv_sig{tv::signature.begin(), tv::signature.end()};
     sig.resize(signature_size, 0xff);
 
     size_t sig_size = signature_size;
-    CHECK(validate_keypair(tv::pk.data(), tv::sk.data()) == 0);
-    CHECK(sign_with_randomness(tv::sk.data(), message.data(), message.size(), random_seed.data(),
+    REQUIRE(validate_keypair(tv::pk.data(), tv::sk.data()) == 0);
+    REQUIRE(sign_with_randomness(tv::sk.data(), message.data(), message.size(), random_seed.data(),
                                random_seed.size(), sig.data(), &sig_size) == 0);
     CHECK(verify(tv::pk.data(), message.data(), message.size(), sig.data(), sig.size()) == 0);
     CHECK(sig == tv_sig);
