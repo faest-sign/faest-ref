@@ -66,6 +66,35 @@ jobs:
         ninja -C build
         meson test -C build --verbose
 
+  build-base-armv7:
+    name: Test on Ubuntu with gcc (armhf)
+    needs: [build-base-arm64]
+    runs-on: ubuntu-26.04-arm
+    steps:
+    - uses: actions/checkout@v7
+      with:
+        submodules: recursive
+    - name: Install Linux dependencies
+      run: |
+        sudo dpkg --add-architecture armhf
+        sudo sed -i '/^Architectures:/d; /^Types:/a Architectures: arm64' /etc/apt/sources.list.d/ubuntu.sources
+        sudo tee /etc/apt/sources.list.d/armhf.sources > /dev/null <<'EOF'
+        Types: deb
+        URIs: http://ports.ubuntu.com/ubuntu-ports/
+        Suites: resolute resolute-updates resolute-security
+        Components: main universe
+        Architectures: armhf
+        Signed-By: /usr/share/keyrings/ubuntu-archive-keyring.gpg
+        EOF
+        sudo apt-get -q update
+        sudo apt-get -q -y install --no-install-recommends meson ninja-build pkgconf libssl-dev:armhf libstdc++6:armhf gcc-arm-linux-gnueabihf g++-arm-linux-gnueabihf
+    - name: Build and test
+      run: |
+        mkdir build
+        meson setup --cross-file .github/workflows/armv7-cross-build.meson build -Dbenchmarks=disabled --buildtype=release
+        ninja -C build
+        meson test -C build --verbose
+
   build-ubuntu-compilers:
     name: Test on ${{ matrix.cfg.os }} with ${{ matrix.cfg.compiler }}
     needs: [build-base, build-base-arm64]
@@ -210,7 +239,6 @@ jobs:
       fail-fast: false
       matrix:
         cfg:
-        - { arch: armv7, compiler: gcc, cxxcompiler: g++ }
         - { arch: ppc64le, compiler: gcc, cxxcompiler: g++ }
         - { arch: riscv64, compiler: gcc, cxxcompiler: g++ }
         - { arch: s390x, compiler: gcc, cxxcompiler: g++ }
