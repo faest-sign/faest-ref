@@ -83,7 +83,8 @@ bool cpu_supports(unsigned int caps);
 // building with -mavx512vl -mavx512f
 #define CPU_SUPPORTS_AVX512VL 1
 #elif defined(BUILTIN_CPU_SUPPORTED)
-#define CPU_SUPPORTS_AVX512VL (__builtin_cpu_supports("avx512vl") && __builtin_cpu_supports("avx512f"))
+#define CPU_SUPPORTS_AVX512VL                                                                      \
+  (__builtin_cpu_supports("avx512vl") && __builtin_cpu_supports("avx512f"))
 #else
 #define CPU_SUPPORTS_AVX512VL cpu_supports(CPU_CAP_AVX512VL | CPU_CAP_AVX512F)
 #endif

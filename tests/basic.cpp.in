@@ -265,7 +265,7 @@ namespace faest_basic {
     size_t sig_size = signature_size;
     REQUIRE(validate_keypair(tv::pk.data(), tv::sk.data()) == 0);
     REQUIRE(sign_with_randomness(tv::sk.data(), message.data(), message.size(), random_seed.data(),
-                               random_seed.size(), sig.data(), &sig_size) == 0);
+                                 random_seed.size(), sig.data(), &sig_size) == 0);
     CHECK(verify(tv::pk.data(), message.data(), message.size(), sig.data(), sig.size()) == 0);
     CHECK(sig == tv_sig);
     CHECK(verify(tv::pk.data(), message.data(), message.size(), tv::signature.data(),
@@ -279,7 +279,8 @@ namespace faest_basic {
     }
 
     static_assert(tv::signature_large_message.size() == signature_size);
-    const std::vector<uint8_t> tv_sig{tv::signature_large_message.begin(), tv::signature_large_message.end()};
+    const std::vector<uint8_t> tv_sig{tv::signature_large_message.begin(),
+                                      tv::signature_large_message.end()};
     std::vector<uint8_t> sig(signature_size, 0xff);
     size_t sig_size = signature_size;
     REQUIRE(sign_deterministic(tv::sk.data(), msg.data(), msg.size(), sig.data(), &sig_size) == 0);
