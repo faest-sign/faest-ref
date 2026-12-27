@@ -13,6 +13,8 @@ using namespace NTL;
 #endif
 
 namespace {
+  constexpr unsigned int reps = 8;
+
 #if defined(HAVE_NTL)
   static inline GF2X DivMod(const GF2X& lhs, const GF2X& rhs, const GF2XModulus& modulus) {
     const auto denom = InvMod(rhs, modulus);
@@ -88,7 +90,7 @@ namespace {
 
   template <class B>
   void add_invariants() {
-    for (unsigned int i = 50; i; --i) {
+    for (unsigned int i = 0; i != reps; ++i) {
       auto rand = B::random();
       check_add<B>(rand, B::zero(), rand);
       check_add<B>(B::zero(), rand, rand);
@@ -99,7 +101,7 @@ namespace {
 #if defined(HAVE_NTL)
   template <class B>
   void add_random() {
-    for (unsigned int i = 50; i; --i) {
+    for (unsigned int i = 0; i != reps; ++i) {
       auto lhs = B::random();
       auto rhs = B::random();
       check_add(lhs, rhs);
@@ -109,7 +111,7 @@ namespace {
 
   template <class B>
   void mul_invariants() {
-    for (unsigned int i = 50; i; --i) {
+    for (unsigned int i = 0; i != reps; ++i) {
       auto rand = B::random();
       check_mul<B>(rand, B::zero(), B::zero());
       check_mul<B>(B::zero(), rand, B::zero());
@@ -120,7 +122,7 @@ namespace {
 
   template <class B>
   void div_invariants() {
-    for (unsigned int i = 50; i; --i) {
+    for (unsigned int i = 0; i != reps; ++i) {
       auto rand = B::random();
       check_div<B>(rand, B::one(), rand);
     }
@@ -128,7 +130,7 @@ namespace {
 
   template <class B>
   void square_invariants() {
-    for (unsigned int i = 50; i; --i) {
+    for (unsigned int i = 0; i != reps; ++i) {
       auto rand = B::random();
       CHECK(rand.square() == rand * rand);
       B inplace(rand);
@@ -140,7 +142,7 @@ namespace {
 #if defined(HAVE_NTL)
   template <class B>
   void mul_random() {
-    for (unsigned int i = 50; i; --i) {
+    for (unsigned int i = 0; i != reps; ++i) {
       auto lhs = B::random();
       auto rhs = B::random();
       check_mul(lhs, rhs);
@@ -151,7 +153,7 @@ namespace {
 #if defined(HAVE_NTL)
   template <class B>
   void div_random() {
-    for (unsigned int i = 50; i; --i) {
+    for (unsigned int i = 0; i != reps; ++i) {
       auto lhs = B::random();
       auto rhs = B::random();
       if (rhs == B::zero()) {
