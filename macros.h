@@ -225,17 +225,6 @@
 #define ATTR_ARTIFICIAL
 #endif
 
-/* vector_size attribute */
-#if GNUC_CHECK(4, 8) || __has_attribute(vector_size)
-#define HAVE_ATTR_VECTOR_SIZE
-#define ATTR_VECTOR_SIZE(s) __attribute__((vector_size(s)))
-#elif __has_attribute(__vector_size__)
-#define HAVE_ATTR_VECTOR_SIZE
-#define ATTR_VECTOR_SIZE(s) __attribute__((__vector_size__(s)))
-#else
-#define ATTR_VECTOR_SIZE(s)
-#endif
-
 /* malloc attribute */
 #if GNUC_CHECK(11, 0)
 #define ATTR_MALLOC(arg) __attribute__((malloc, malloc(arg)))

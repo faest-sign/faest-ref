@@ -275,7 +275,6 @@ jobs:
         cfg:
         - { os: ubuntu-26.04, impl: avx2 }
         - { os: ubuntu-26.04, impl: sse2 }
-        - { os: ubuntu-26.04, impl: vector }
         - { os: ubuntu-26.04, impl: u64 }
         - { os: ubuntu-26.04, impl: u32 }
         - { os: ubuntu-26.04, impl: auto }

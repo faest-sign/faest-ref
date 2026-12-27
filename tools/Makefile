@@ -28,7 +28,7 @@ RUNTIME_CFLAGS=$(filter-out -march=native -mcpu=native,$(CFLAGS))
 RUNTIME_CPPFLAGS=$(CPPFLAGS) -DFAEST_RUNTIME_FIELDS
 BACKEND_SOURCES=field_backend.c fields.c leaf_hash.c universal_hashing.c vole_hash.c \
 	faest_aes_128.c faest_aes_192.c faest_aes_256.c
-FIELD_IMPLEMENTATIONS=$(wildcard fields_u32.c fields_u64.c fields_vector.c fields_sse2.c fields_avx2.c fields_avx512.c fields_neon.c)
+FIELD_IMPLEMENTATIONS=$(wildcard fields_u32.c fields_u64.c fields_sse2.c fields_avx2.c fields_avx512.c fields_neon.c)
 RUNTIME_SOURCES=$(filter-out $(BACKEND_SOURCES) $(FIELD_IMPLEMENTATIONS),$(SOURCES))
 RUNTIME_OBJECTS=$(addprefix $(RUNTIME_DIR)/,$(RUNTIME_SOURCES:.c=.o))
 
@@ -46,9 +46,6 @@ AVX2_FLAGS=-mavx2 -mpclmul $(SSE2_FLAGS)
 AVX512_FLAGS=-mavx512vl -mavx512f -mvpclmulqdq $(AVX2_FLAGS)
 
 BACKENDS=U32 U64
-ifeq ($(call probe_backend,vector,VECTOR),yes)
-BACKENDS+=VECTOR
-endif
 ifeq ($(call probe_backend,sse2,SSE2,$(SSE2_FLAGS)),yes)
 BACKENDS+=SSE2
 endif
@@ -86,7 +83,6 @@ endef
 add_backend = $(if $(filter $(2),$(BACKENDS)),$(eval $(call build_backend,$(1),$(2))))
 $(call add_backend,u32,U32)
 $(call add_backend,u64,U64)
-$(call add_backend,vector,VECTOR)
 $(call add_backend,sse2,SSE2)
 $(call add_backend,avx2,AVX2)
 $(call add_backend,avx512,AVX512)

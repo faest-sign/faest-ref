@@ -91,9 +91,6 @@ extern const faest_field_backend_t faest_backend_u32;
 #if defined(FAEST_HAVE_BACKEND_U64)
 extern const faest_field_backend_t faest_backend_u64;
 #endif
-#if defined(FAEST_HAVE_BACKEND_VECTOR)
-extern const faest_field_backend_t faest_backend_vector;
-#endif
 #if defined(FAEST_HAVE_BACKEND_SSE2)
 extern const faest_field_backend_t faest_backend_sse2;
 #endif

@@ -27,11 +27,6 @@ bool faest_is_field_backend_supported(const char* name) {
     return true;
   }
 #endif
-#if defined(FAEST_HAVE_BACKEND_VECTOR)
-  if (!strcmp(name, faest_backend_vector.name)) {
-    return true;
-  }
-#endif
 #if defined(FAEST_HAVE_BACKEND_SSE2)
   if (!strcmp(name, faest_backend_sse2.name)) {
     return CPU_SUPPORTS_SSE2;
@@ -88,9 +83,7 @@ const faest_field_backend_t* faest_select_field_backend(void) {
     return &faest_backend_neon;
   }
 #endif
-#if defined(FAEST_HAVE_BACKEND_VECTOR)
-  return &faest_backend_vector;
-#elif defined(FAEST_HAVE_BACKEND_U32) && UINTPTR_MAX <= UINT32_MAX
+#if defined(FAEST_HAVE_BACKEND_U32) && UINTPTR_MAX <= UINT32_MAX
   return &faest_backend_u32;
 #elif defined(FAEST_HAVE_BACKEND_U64)
   return &faest_backend_u64;

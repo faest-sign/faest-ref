@@ -42,7 +42,6 @@ ATTR_CONST uint8_t bits_sq(uint8_t x);
 #define FAEST_FIELDS_USE_NEON 4
 #define FAEST_FIELDS_USE_AVX2 3
 #define FAEST_FIELDS_USE_SSE2 2
-#define FAEST_FIELDS_USE_VECTOR 1
 #define FAEST_FIELDS_USE_U64 0
 #define FAEST_FIELDS_USE_U32 6
 
@@ -65,9 +64,6 @@ ATTR_CONST uint8_t bits_sq(uint8_t x);
     (defined(__ARM_NEON) || defined(__ARM_NEON__) || defined(_M_ARM64) || defined(_M_ARM64EC))
 // If NEON is supported, and we are building with it enabled, use the NENO implementation.
 #define FAEST_FIELDS FAEST_FIELDS_USE_NEON
-#elif defined(HAVE_ATTR_VECTOR_SIZE)
-// If GCC vector extensions are available, use them.
-#define FAEST_FIELDS FAEST_FIELDS_USE_VECTOR
 #elif UINTPTR_MAX <= UINT32_MAX
 // Fallback to the uint32_t implementation on 32 bit systems
 #define FAEST_FIELDS FAEST_FIELDS_USE_U32
@@ -89,8 +85,6 @@ ATTR_CONST uint8_t bits_sq(uint8_t x);
 #include "fields_sse2.h"
 #elif FAEST_FIELDS == FAEST_FIELDS_USE_NEON
 #include "fields_neon.h"
-#elif FAEST_FIELDS == FAEST_FIELDS_USE_VECTOR
-#include "fields_vector.h"
 #elif FAEST_FIELDS == FAEST_FIELDS_USE_U32
 #include "fields_u32.h"
 #else

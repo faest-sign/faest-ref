@@ -92,34 +92,6 @@ has_usable_builtin = cc.compiles(
   include_directories: include_directories('.'),
 )
 
-# check if compiler supports __attribute__((vector_size(...)))
-supports_vector = cc.compiles(
-  '''
-#include <stdint.h>
-typedef uint64_t field_vector __attribute__((vector_size(32)));
-int main(void) {
-  field_vector a = {1, 2, 3, 4};
-  field_vector b = a ^ (a << 1);
-  return (int)b[0];
-}
-''',
-  name: 'compiler supports __attribute__((vector_size(...)))',
-)
-if not supports_vector
-  supports_vector = cc.compiles(
-    '''
-  #include <stdint.h>
-  typedef uint64_t field_vector __attribute__((__vector_size__(32)));
-  int main(void) {
-    field_vector a = {1, 2, 3, 4};
-    field_vector b = a ^ (a << 1);
-    return (int)b[0];
-  }
-  ''',
-    name: 'compiler supports __attribute__((__vector_size__(...)))',
-  )
-endif
-
 # check if compiler supports SSE2
 sse2_flag = cc.get_supported_arguments('-msse2')
 supports_sse2 = cc.links(
@@ -984,7 +956,6 @@ endif
 field_backend_flags = {
   'u32': [],
   'u64': [],
-  'vector': [],
   'sse2': sse2_flag,
   'avx2': avx2_flag + pclmul_flag,
   'avx512': avx512vl_flag + vpclmulqdq_flag,
@@ -1024,9 +995,6 @@ elif fields_impl == 'neon'
   endif
   defines += ['-DFAEST_FIELDS=FAEST_FIELDS_USE_NEON']
   faest_sources += files('fields_neon.c')
-elif fields_impl == 'vector'
-  defines += ['-DFAEST_FIELDS=FAEST_FIELDS_USE_VECTOR']
-  faest_sources += files('fields_vector.c')
 elif fields_impl == 'u64'
   defines += ['-DFAEST_FIELDS=FAEST_FIELDS_USE_U64']
   faest_sources += files('fields_u64.c')
@@ -1051,8 +1019,6 @@ if fields_impl == 'auto'
   elif host_machine.cpu_family() == 'aarch64' and host_machine.endian() == 'little' and supports_neon
     # NEON is part of the Aarch64 baseline
     field_baseline = 'neon'
-  elif supports_vector
-    field_baseline = 'vector'
   endif
 
   field_platform_backends = []
@@ -1074,9 +1040,6 @@ if fields_impl == 'auto'
 
   field_backends = [field_baseline]
   field_test_backends = ['u32', 'u64']
-  if supports_vector
-    field_test_backends += ['vector']
-  endif
   field_test_backends += field_platform_backends
   foreach backend : field_platform_backends
     if backend != field_baseline
