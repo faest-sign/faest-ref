@@ -87,18 +87,19 @@ namespace aes_prover_verifier {
 
         const auto& reference = FAEST_BACKEND_TABLE(FAEST_TEST_REFERENCE_BACKEND);
         const auto& backend   = FAEST_BACKEND_TABLE(FAEST_FIELD_BACKEND);
-        prover(reference)(expected_a0.data(), expected_coefficients.data(), witness.data(), &matrix,
-                          u.data(), v.data(), in.data(), out.data(), challenge.data(), params);
-        verifier(reference)(expected.data(), witness.data(), &matrix, v.data(), in.data(),
-                            out.data(), challenge.data(), delta.data(),
-                            expected_coefficients.data(), params);
         INFO("reference " << reference.name << ", parameter set " << faest_get_param_name(id));
+        REQUIRE(prover(reference)(expected_a0.data(), expected_coefficients.data(), witness.data(),
+                                  &matrix, u.data(), v.data(), in.data(), out.data(),
+                                  challenge.data(), params) == 0);
+        REQUIRE(verifier(reference)(expected.data(), witness.data(), &matrix, v.data(), in.data(),
+                                    out.data(), challenge.data(), delta.data(),
+                                    expected_coefficients.data(), params) == 0);
         CHECK(expected == expected_a0);
 
         INFO("backend " FAEST_FIELD_TEST_STRING(FAEST_FIELD_BACKEND) " parameter set "
              << faest_get_param_name(id));
-        prover(backend)(a0.data(), coefficients.data(), witness.data(), &matrix, u.data(), v.data(),
-                        in.data(), out.data(), challenge.data(), params);
+        REQUIRE(prover(backend)(a0.data(), coefficients.data(), witness.data(), &matrix, u.data(),
+                                v.data(), in.data(), out.data(), challenge.data(), params) == 0);
         CHECK(a0 == expected_a0);
         for (unsigned int degree = 1; degree < D_ZK; ++degree) {
           const auto offset               = (degree - 1) * bytes;
@@ -109,8 +110,9 @@ namespace aes_prover_verifier {
                 std::vector<uint8_t>(expected_coefficient, expected_coefficient + bytes));
         }
 
-        verifier(backend)(actual.data(), witness.data(), &matrix, v.data(), in.data(), out.data(),
-                          challenge.data(), delta.data(), expected_coefficients.data(), params);
+        REQUIRE(verifier(backend)(actual.data(), witness.data(), &matrix, v.data(), in.data(),
+                                  out.data(), challenge.data(), delta.data(),
+                                  expected_coefficients.data(), params) == 0);
         CHECK(actual == expected);
       }
     }
