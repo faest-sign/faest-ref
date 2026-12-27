@@ -24,13 +24,17 @@ namespace instances {
 
       CHECK(faest_param.tau1 == (faest_param.lambda - faest_param.w_grind) % faest_param.tau);
       CHECK(faest_param.tau0 == faest_param.tau - faest_param.tau1);
-      CHECK(faest_param.k == std::floor((faest_param.lambda - faest_param.w_grind) /
-                                        (static_cast<double>(faest_param.tau))) +
-                                 1);
+
+      const uint16_t k = std::floor((faest_param.lambda - faest_param.w_grind) /
+                                    (static_cast<double>(faest_param.tau))) +
+                         1;
+      CHECK(faest_param.k == k);
       CHECK(faest_param.lambda - faest_param.w_grind ==
             (faest_param.k - 1) * faest_param.tau0 + faest_param.k * faest_param.tau1);
-      CHECK(faest_param.L == faest_param.tau1 * (1u << faest_param.k) +
-                                 faest_param.tau0 * (1u << (faest_param.k - 1)));
+
+      const auto l =
+          faest_param.tau1 * (1u << faest_param.k) + faest_param.tau0 * (1u << (faest_param.k - 1));
+      CHECK(faest_param.L == l);
       CHECK(faest_param.Lke % 8 == 0);
       CHECK(faest_param.Lenc % 8 == 0);
       CHECK(faest_param.ell % 8 == 0);
@@ -50,7 +54,8 @@ namespace instances {
       CHECK(sig_size == faest_param.sig_size);
 
       const auto beta = faest_is_em(&faest_param) ? 1 : (faest_param.lambda + 127) / 128;
-      CHECK(faest_param.ell == faest_param.Lke + beta * faest_param.Lenc);
+      const auto ell  = faest_param.Lke + beta * faest_param.Lenc;
+      CHECK(faest_param.ell == ell);
     }
   }
 

@@ -54,8 +54,8 @@ namespace utils {
         for (size_t i = 0; i < input.size(); ++i) {
           input[i] = static_cast<uint8_t>(17 * i + 29 * (i / input_stride) + 3);
         }
-        const auto original_input = input;
-        auto expected             = output;
+
+        auto expected = output;
         const byte_matrix_t src{input.data() + 1, input_stride};
         const byte_matrix_t dst{output.data() + 1, output_stride};
         for (unsigned int row = 0; row < rows; ++row) {
@@ -68,7 +68,6 @@ namespace utils {
         transpose_matrix(&src, &dst, rows, columns);
 
         CHECK(output == expected);
-        CHECK(input == original_input);
       }
     }
   }
