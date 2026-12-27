@@ -87,8 +87,10 @@ static_assert(FAEST_EM_@SSS@F_LAMBDA * (FAEST_EM_@SSS@F_R + 1) / 8 ==
               "Invalid parameters");
 // clang-format on
 
-/* pad sizes to multiples of some value; assumes that a is a power of 2 */
-#define BF_ALLOC(s) faest_aligned_alloc(BF_ALIGN, ALIGN_TO((s) * sizeof(bf_t), BF_ALIGN))
+/* Some aligned allocators require at least pointer alignment, even for smaller field limbs. */
+#define BF_ALLOC_ALIGN MAX(BF_ALIGN, sizeof(void*))
+#define BF_ALLOC(s)                                                                                \
+  faest_aligned_alloc(BF_ALLOC_ALIGN, ALIGN_TO((s) * sizeof(bf_t), BF_ALLOC_ALIGN))
 
 #define RCON_EVERY (4 * (FAEST_LAMBDA / 128))
 
