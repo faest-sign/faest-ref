@@ -278,15 +278,14 @@ namespace faest_basic {
       SKIP("Unable to map the large zero message");
     }
 
-    const auto& expected = tv::signature_large_message;
-    REQUIRE(expected.size() == signature_size);
-    const std::vector<uint8_t> tv_sig{expected.begin(), expected.end()};
+    static_assert(tv::signature_large_message.size() == signature_size);
+    const std::vector<uint8_t> tv_sig{tv::signature_large_message.begin(), tv::signature_large_message.end()};
     std::vector<uint8_t> sig(signature_size, 0xff);
     size_t sig_size = signature_size;
     REQUIRE(sign_deterministic(tv::sk.data(), msg.data(), msg.size(), sig.data(), &sig_size) == 0);
     CHECK(sig_size == signature_size);
     CHECK(sig == tv_sig);
-    CHECK(verify(tv::pk.data(), msg.data(), msg.size(), expected.data(), expected.size()) == 0);
+    CHECK(verify(tv::pk.data(), msg.data(), msg.size(), sig.data(), sig.size()) == 0);
   }
 
   TEST_CASE("faest_@PARAM_L@/determinstic", "[faest_@PARAM_L@]") {
