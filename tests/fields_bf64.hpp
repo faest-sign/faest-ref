@@ -46,21 +46,12 @@ namespace {
       return *this += other;
     }
 
-    bf64& operator*=(bf64 other) {
-      value = bf64_mul(value, other.value);
-      return *this;
-    }
-
     bf64 operator+(bf64 other) const {
       return {bf64_add(value, other.value)};
     }
 
     bf64 operator-(bf64 other) const {
       return *this + other;
-    }
-
-    bf64 operator*(bf64 other) const {
-      return {bf64_mul(value, other.value)};
     }
 
     bool operator==(bf64 other) const {

@@ -852,7 +852,6 @@ faest_sources = files(
   'cpu.c',
   'faest_impl.c',
   'fields_bf2.c',
-  'fields_bf64.c',
   'fields_bf8.c',
   'fields_constants.c',
   'instances.c',
