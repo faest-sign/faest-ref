@@ -20,7 +20,7 @@ This repository currently represents the reference implementation of FAEST and o
 | Version / Branch | Supported          |
 | ---------------- | ------------------ |
 | `main`           | Yes                |
-| `3.0.x`          | Yes                |
+| `3.x.y`          | Yes                |
 | < `3.0.0`        | No                 |
 
 ## Disclosure Timeline
