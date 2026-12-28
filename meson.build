@@ -1,7 +1,7 @@
 project(
   'faest-ref',
   ['c', 'cpp'],
-  version: '3.1.1',
+  version: '3.1.2',
   meson_version: '>=1.1',
   default_options: [
     'c_std=c11',

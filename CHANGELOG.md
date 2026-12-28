@@ -1,5 +1,11 @@
 # Changelog
 
+## Version 3.1.2 -- 2026-12-28
+
+* Improve constant-time arithmetic of scalar fields implementantion.
+* Add 32-bit scalar field implementation.
+* Remove vector finite fields implementation.
+
 ## Version 3.1.1 -- 2026-12-21
 
 * Require AVX-512VL for AVX512 fields implementation.
